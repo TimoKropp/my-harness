@@ -16,3 +16,25 @@ is implemented unless marked.
   is a single sample. Idea: two samples, keep the minimum, cost permitting.
 - **Learning across tasks** is out of scope for this version (no state outside
   the workspace).
+
+## Iterative, importance-ranked spec and evals (user note, 2026-12-04)
+
+Observation: in run 2 the Spec role ran out of time before writing anything
+(failure journal, 2026-12-04, spec phase), and in run 1 the Eval role left a
+constant-false eval.py. Both write one big file at the end of the step.
+
+Idea (from the user):
+- Write specs and evals **iteratively and early**: the Spec role first writes a
+  minimal spec and saves it immediately, then adds to it in small steps.
+- Every spec item and every eval check carries an **importance label** (rank).
+  The minimal spec is sorted by importance first; each new item is inserted into
+  the list at its importance rank, so the list stays sorted.
+- The sorted list doubles as a **runbook**: it orders the work (Workers fix the
+  most important failed checks first, the checks tie-break can weight by
+  importance) and can be reused as a template for later tasks of the same kind.
+  Reuse across tasks is outside this version's scope (no state outside the
+  workspace), so that part needs a decision on what may carry over.
+
+Possible shape: spec.md items as `- [P1] <requirement> (check: <name>)`, eval.py
+checks with `"importance": 1..3`, the controller re-sorts and commits after each
+write; a step that times out still leaves the items written so far.
