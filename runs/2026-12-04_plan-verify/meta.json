@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-04_plan-verify",
+  "date": "2026-12-04T13:25:42Z",
+  "source_run": "plan-verify-wind-1",
+  "harness_base": "plan-verify",
+  "harness_commit": "c06454b96ddef41bc23b971a90b8b0e50983ea00",
+  "harness_dirty": false,
+  "harness_tree": "137d358344bb912810dc7f15ad9f989650dd0d7401eff6820122ede09f5b3172",
+  "model": "google-cloud/gemini-3.8-flash",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.136508
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.136508,
+      "reward": 0.136508,
+      "measured": true,
+      "status": "ok",
+      "seconds": 5422,
+      "tokens": {
+        "input": 35426921,
+        "cache": 33522082,
+        "output": 417122
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__Rz6KzSW"
+    }
+  },
+  "mean_score": 0.136508,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 5422,
+  "tokens": {
+    "input": 35426921,
+    "cache": 33522082,
+    "output": 417122
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). plan-verify vs. Baseline, gleicher Task. Kosten ~$5.51 nur Schätzung aus Listenpreisen, daher n/a."
+}

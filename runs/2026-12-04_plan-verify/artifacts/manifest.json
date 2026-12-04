@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-04T13:25:42Z",
+  "harness": {
+    "name": "plan-verify",
+    "model_api": "google-cloud/gemini-3.8-flash",
+    "tree": "137d358344bb912810dc7f15ad9f989650dd0d7401eff6820122ede09f5b3172",
+    "files": {
+      ".gitignore": "100644 43f18724eceb55f65b26542871af3ccc47cd064d",
+      "README.md": "100644 9dc6428ddd9d2822d70477e4ff7c8bf466e150f8",
+      "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
+      "runs/2026-12-04_minimal_baseline/export.json": "100644 c5fb83eceef4c780772d679794f1020c6fcdf82a",
+      "runs/2026-12-04_minimal_baseline/meta.json": "100644 1400dfe8560c94b794ae721015accc11462038f8",
+      "runs/2026-12-04_minimal_baseline/results.json": "100644 df7c432f915b7b359eaa149c920472fc0e4ecefa",
+      "runs/RUNS.md": "100644 1ae6252d94fdbbdf4330a37f37dddc26a3cc42ab",
+      "runs/runs.csv": "100644 33d7e14b3ea6da4368fa7b8926890b05b71a6e2b",
+      "scripts/record_run.py": "100644 2bec349a1dab5e242a91ed78102f51700c6ad008",
+      "serve.py": "100644 926eaf50452a74804aed8c5a658bd6ec91f44601",
+      "submission.yaml": "100644 b87a0d46eded2ddf4251bfac208110a37d817cc9",
+      "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40"
+    },
+    "commit": "c06454b96ddef41bc23b971a90b8b0e50983ea00",
+    "dirty": false
+  },
+  "tasks": {
+    "wind-diaphragm-shear": {
+      "run": "plan-verify-wind-1",
+      "trial": "wind-diaphragm-shear__Rz6KzSW",
+      "ended": "ok",
+      "reward": 0.136508,
+      "tree": "137d358344bb912810dc7f15ad9f989650dd0d7401eff6820122ede09f5b3172",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "5cada3d9ff74325b161d1524baa3c2724d15ec05"
+      },
+      "final_message": "cfd75c5850cfead1ae340b8260a0be7e4a21f50e",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
