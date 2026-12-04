@@ -111,6 +111,8 @@ typical values and on each input's min and max and flags results outside a plaus
 slips such as kW vs MW (pass the value your run.py printed as `claimed`); calc_table computes a
 small table with units per column. Use unit_equation for every key formula and plausibility for
 every key value before you rely on them; run.py must still compute every deliverable itself.
+run_candidate lists the spec's value items that are not yet verified: a value counts as verified
+when a plausibility call without flags claimed exactly the value its check reports.
 When done, reply with a short summary: each deliverable, its target path and the key results.
 
 """ + CONTRACT
@@ -142,6 +144,8 @@ typical values and on each input's min and max and flags results outside a plaus
 slips such as kW vs MW (pass the value your run.py printed as `claimed`); calc_table computes a
 small table with units per column. Use unit_equation for every key formula and plausibility for
 every key value before you rely on them; run.py must still compute every deliverable itself.
+run_candidate lists the spec's value items that are not yet verified: a value counts as verified
+when a plausibility call without flags claimed exactly the value its check reports.
 When done, reply with a short summary: each deliverable, its target path and the key results.
 
 """ + CONTRACT

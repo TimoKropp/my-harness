@@ -53,7 +53,8 @@ DEFAULTS = {
               "weights": {"checks": 0.35, "judge": 0.30, "agreement": 0.20, "survived": 0.15}},
     # calculation tools (calctools.py: calc_table, unit_check, unit_equation, plausibility)
     "calc_tools_roles": ["worker", "refiner"],
-    "calc_tool_timeout_sec": 30,         # a gate-passing state the judge scores below this counts as gate 0
+    "calc_tool_timeout_sec": 30,
+    "verify_rtol": 0.01,   # a plausibility claim matches a reported value within this tolerance         # a gate-passing state the judge scores below this counts as gate 0
     "role_max_sec": 900,
     "role_max_turns": 25,
     "solution_timeout_sec": 600,
@@ -72,7 +73,8 @@ DEFAULTS = {
         "refine": True,       # Refine phase
         "checks_tiebreak": True,  # score part 5: share of eval checks passed
         "nudge": True,
-        "calc_tools": True,     # calculation and unit tools for calc_tools_roles          # controller nudges for roles that explore without writing
+        "calc_tools": True,     # calculation and unit tools for calc_tools_roles
+        "verify_values": True,  # run_candidate lists value items not yet verified with plausibility          # controller nudges for roles that explore without writing
         "ratchet": True,      # keep only improvements (else every best candidate is merged)
         "early_publish": True,  # publish main after every accepted candidate
     },

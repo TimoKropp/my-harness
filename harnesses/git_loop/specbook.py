@@ -311,12 +311,12 @@ for t in sorted(pathlib.Path("tests").glob("check_P*.py")):
     text, code = r.stdout + r.stderr, r.returncode
   except subprocess.TimeoutExpired:
     text, code = "timed out", 1
-  score = None
+  score, own = None, {{}}
   for line in text.splitlines():
     v = re.match(r"VALUE\\s+(\\w+)\\s+(-?[0-9.eE+-]+)", line.strip())
     if v:
       try:
-        values[v.group(1)] = float(v.group(2))
+        values[v.group(1)] = own[v.group(1)] = float(v.group(2))
       except ValueError:
         pass
     sc = re.match(r"SCORE\\s+(-?[0-9.eE+-]+)", line.strip())
@@ -326,6 +326,8 @@ for t in sorted(pathlib.Path("tests").glob("check_P*.py")):
       except ValueError:
         pass
   add(t.stem, imp, code == 0, text.strip(), score)
+  if own:
+    checks[-1]["values"] = own
 
 checks.sort(key=lambda c: c["importance"])
 gate = all(c["ok"] for c in checks if c["importance"] == 1)
@@ -335,3 +337,13 @@ print(json.dumps({{"gate": gate, "checks": checks, "values": values}}))
 
 def render_eval(deliverables):
   return EVAL_TEMPLATE.format(deliverables=list(deliverables), min_bytes=MIN_BYTES)
+
+
+def item_values(checks):
+  """{spec item id: {value name: number}} from the checks' own VALUE lines."""
+  out = {}
+  for c in checks or []:
+    i = check_item(c.get("name", "") + ".py")
+    if i is not None and isinstance(c.get("values"), dict):
+      out.setdefault(i, {}).update(c["values"])
+  return out

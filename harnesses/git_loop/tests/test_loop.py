@@ -382,6 +382,11 @@ def test_worker_calc_tools_and_try_events(tmp_path, env, fake_model):
   assert loop.ws.unchanged("eval/v1", "main", ["eval.py"])
   tries = [e for e in ev if e["event"] == "try"]
   assert tries and tries[0]["gate"] is True and tries[0]["checks"] == 1.0 and tries[0]["p1"] == 1.0
+  # value item #4 (area) was claimed as 12 m^2 in a clean plausibility call: verified
+  assert tries[0]["verified"] == 1.0 and tries[0]["value_status"] == {"4": "verified"}
+  cands = {e["label"]: e for e in ev if e["event"] == "candidate"}
+  assert cands["i1c0"]["verified"] == 1.0
+  assert cands["i1c1"]["verified"] == 0.0 and cands["i1c1"]["value_status"] == {"4": "unchecked"}
 
 
 def test_calc_tools_switch_off(tmp_path, env):
@@ -449,3 +454,22 @@ def test_spec_rank_rules_are_enforced(tmp_path, env, fake_model, obey):
     assert imp[7] == 3  # the assumption nothing depends on goes to P3
   spec = (loop.ws.path / "spec.md").read_text()
   assert spec.index("#2 (input)") < spec.index("#3 (method)")  # roots first
+
+
+def test_verification_statuses(tmp_path, env):
+  sess, _ = make_session(tmp_path)
+  loop = GitLoop(sess, make_cfg(tmp_path), env)
+  loop.book.add(1, "input", "w, h in m")
+  loop.book.add(1, "value", "area [m2]", depends_on="1")
+  loop.book.add(2, "value", "perimeter [m]", depends_on="1")
+  loop.book.add(3, "value", "diagonal [m]", depends_on="1")
+  checks = [{"name": "check_P1_01_i2_area", "values": {"area": 12.0}},
+            {"name": "check_P2_02_i3_perimeter", "values": {"perimeter": 14.0}}]
+  loop.plaus["x"] = [{"claimed": "0.000012 km^2", "expected": "m^2 [1 .. 100]", "flagged": False},
+                     {"claimed": "14 m", "expected": "m", "flagged": True}]
+  rows, share = loop.verification("x", checks)
+  assert [r["status"] for r in rows] == ["verified", "flagged", "no value"] and share == 1 / 3
+  text = loop.verification_text(rows)
+  assert "#3 perimeter [m] (perimeter = 14): flagged" in text and "#2" not in text
+  assert "#4 diagonal [m] (no VALUE reported by its check): no value" in text
+  assert loop.verification("other", checks)[1] == 0.0

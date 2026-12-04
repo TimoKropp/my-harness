@@ -109,7 +109,14 @@ parsed with `ast`, never `eval`, and each call has `calc_tool_timeout_sec`):
 | `unit_equation` | equations, a unit per input, expected unit or quantity | units only: derived unit per line, SI simplification, symbolic form (earlier lines substituted), OK / SCALE DIFFERS (with factor and likely slip, e.g. kN·m vs N·m) / MISMATCH |
 | `plausibility` | equations, `name = typical \| min \| max`, expected unit with range, claimed value | happy path, each input at min and max, all-min, all-max; sensitivities d ln y/d ln x; flags out-of-range values, non-finite results, and unit slips (×1000, 3.6, 9.81, 2π, ...) when a slip factor brings a value into range or explains the ratio to the claimed value |
 
-Every call is logged as a `calc_tool` event with `flagged` and `error`. The tools need
+Every call is logged as a `calc_tool` event with `flagged` and `error`.
+
+Value verification (`components.verify_values`): each `run_candidate` result lists the spec's
+value items that are not yet verified. A value item is *verified* when a `plausibility` call
+of the same candidate without flags claimed the value its check reports (`VALUE` line of the
+item's check, `verify_rtol` 1%, in the claimed or the expected unit); *flagged* when only
+flagged calls matched; *unchecked* or *no value* otherwise. The verified share is logged in
+the `try` and `candidate` events (`verified`, `value_status`) but is not part of the score. The tools need
 `harnesses/git_loop/requirements.txt` (shared requirements plus pinned pint and sympy);
 the runner's `submission.yaml` installs that file.
 
@@ -166,6 +173,7 @@ characters) identifies the resolved config.
 | `score.min_gain` | 0.01 | progress a candidate must gain over main to be accepted (same gate) |
 | `calc_tools_roles` | `["worker", "refiner"]` | roles that get the calculation tools |
 | `calc_tool_timeout_sec` | 30 | time limit per calculation tool call |
+| `verify_rtol` | 0.01 | tolerance for matching a plausibility claim to a reported value |
 | `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `checks_tiebreak`, `refine`, `nudge`, `calc_tools`, `ratchet`, `early_publish` |
 
 The preset `{"preset": "all_off"}` switches every component off and sets 1 worker,

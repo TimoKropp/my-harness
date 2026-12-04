@@ -591,3 +591,19 @@ def calc_table(table, formulas):
     return txt, buf.getvalue()
   except Exception as exc:
     return f"error: {exc}", ""
+
+
+def claimed_matches(claimed, expected, number, rtol=0.01):
+  """Does a plausibility call's claimed value ('562 Pa') match a reported number? The number may
+  be in the claimed unit or in the expected unit."""
+  try:
+    q = parse_value(claimed)
+  except Exception:
+    return False
+  mags = [q.magnitude]
+  try:
+    unit, _, _, _ = parse_range(expected)
+    mags.append(q.to(unit).magnitude)
+  except Exception:
+    pass
+  return any(abs(m - number) <= rtol * max(abs(m), abs(number), 1e-12) for m in mags)

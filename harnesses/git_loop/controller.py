@@ -114,6 +114,7 @@ class GitLoop:
     self.published_sha = None
     self.book = specbook.SpecBook()
     self.progress = {}  # label -> {"calls": n, "wrote": bool} for the worker nudge
+    self.plaus = {}     # label -> plausibility calls with a claimed value (for verification)
 
   # -- runtime interface for llm.run_agent -------------------------------------
   def model_for(self, role):
@@ -213,7 +214,7 @@ class GitLoop:
         p.write_text(str(args.get("content", "")))
         return f"wrote {p.stat().st_size} bytes to {rel}"
       if name in CALC_NAMES and self.on["calc_tools"] and role in self.cfg["calc_tools_roles"]:
-        return await self.calc(name, args, rule, tree)
+        return await self.calc(name, args, rule, tree, label)
       if name == "run_candidate" and role in ("worker", "refiner"):
         return await self.try_candidate(label, tree)
       if name == "spec_add" and rule == "spec":
@@ -333,7 +334,7 @@ class GitLoop:
     return "\n[controller: " + text.format(calls=st["calls"], since=st["since"], made=st["made"],
                                             k=k, prefix=st["prefix"]) + "]"
 
-  async def calc(self, name, args, rule, tree):
+  async def calc(self, name, args, rule, tree, label=None):
     """Runs a calctools function off the event loop, with a time limit."""
     a = {k: str(v) for k, v in args.items()}
     fn = {"unit_check": lambda: calctools.unit_check(a.get("value", ""), a.get("to", "")),
@@ -361,7 +362,11 @@ class GitLoop:
           p.parent.mkdir(parents=True, exist_ok=True)
           p.write_text(csv_text)
           out += f"\nsaved {len(csv_text)} bytes to {rel}"
-    self.metrics.emit("calc_tool", name=name, flagged=flagged, error=str(out).startswith("error"))
+    error = str(out).startswith("error")
+    if name == "plausibility" and not error and a.get("claimed", "").strip():
+      self.plaus.setdefault(label, []).append(
+          {"claimed": a["claimed"], "expected": a.get("expected", ""), "flagged": flagged})
+    self.metrics.emit("calc_tool", name=name, flagged=flagged, error=error, label=label)
     return out
 
   @staticmethod
@@ -410,6 +415,38 @@ class GitLoop:
   def save_spec(self):
     self.book.save(self.ws.path / "spec.json", self.ws.path / "spec.md")
 
+  def verification(self, label, checks):
+    """Per value item: verified (a clean plausibility call claimed its reported value), flagged
+    (only flagged calls matched), unchecked, or no value (no check reported one)."""
+    if not (self.on["calc_tools"] and self.on["verify_values"]):
+      return [], None
+    got = specbook.item_values(checks)
+    calls, tol = self.plaus.get(label, []), self.cfg["verify_rtol"]
+    rows = []
+    for it in self.book.items:
+      if it["kind"] != "value":
+        continue
+      vals = got.get(it["id"], {})
+      status = "no value"
+      for name, num in vals.items():
+        hits = [c for c in calls if calctools.claimed_matches(c["claimed"], c["expected"], num, tol)]
+        st = ("verified" if any(not c["flagged"] for c in hits) else "flagged" if hits else "unchecked")
+        status = st if status == "no value" or st == "unchecked" else status
+      rows.append({"id": it["id"], "text": it["text"][:80], "values": vals, "status": status})
+    share = (sum(r["status"] == "verified" for r in rows) / len(rows)) if rows else None
+    return rows, share
+
+  def verification_text(self, rows):
+    todo = [r for r in rows if r["status"] != "verified"]
+    if not todo:
+      return "\nvalue items: all verified with plausibility." if rows else ""
+    lines = []
+    for r in todo:
+      v = ", ".join(f"{k} = {n:g}" for k, n in r["values"].items()) or "no VALUE reported by its check"
+      lines.append(f"- #{r['id']} {r['text']} ({v}): {r['status']}")
+    return ("\n\nNot yet verified (call plausibility with your equations, typical/min/max inputs and "
+            "claimed = the value with its unit; a flagged result needs a fix):\n" + "\n".join(lines))
+
   async def try_candidate(self, label, tree):
     lbl = f"{label}-try"
     await self.box.sync(lbl, tree)
@@ -417,14 +454,17 @@ class GitLoop:
     ev = await self.box.run_eval(lbl)
     failed = [c for c in ev["checks"] if not c.get("ok")]
     partial = self.scheme.weighted
+    rows, verified = self.verification(label, ev["checks"])
     self.metrics.emit("try", label=label, run_exit=run["exit_code"], gate=ev["gate"],
                       checks=round(score_mod.checks_passed(ev["checks"], partial), 4),
                       p1=round(score_mod.checks_passed(ev["checks"], partial, importance=1), 4),
-                      n_checks=len(ev["checks"]), n_failed=len(failed))
+                      n_checks=len(ev["checks"]), n_failed=len(failed), verified=verified,
+                      value_status={r["id"]: r["status"] for r in rows})
     return (f"run.py exit code {run['exit_code']}\n{run['output'][-3000:]}\n\n"
             f"eval: parsed={ev['ok']} gate={ev['gate']}\nfailed checks: "
             f"{json.dumps(failed)[:3000]}\nvalues: {json.dumps(ev['values'])[:1500]}"
-            + ("" if ev["ok"] else f"\neval output: {ev['output'][-1500:]}"))
+            + ("" if ev["ok"] else f"\neval output: {ev['output'][-1500:]}")
+            + self.verification_text(rows))
 
   async def agent(self, role, system, user, tree, label=None, rule=None, max_sec=None, max_turns=None):
     defs, execute = self.tools(role, tree, label, rule)
@@ -674,7 +714,9 @@ class GitLoop:
       elif s.sha and s.reason != "no change":
         self.attempts += 1
         self.ws.keep_attempt(self.attempts, s.sha)
+      vrows, verified = self.verification(s.label, (s.eval or {}).get("checks", []))
       self.metrics.emit("candidate", label=s.label, commit=s.sha, decision=decision,
+                        verified=verified, value_status={r["id"]: r["status"] for r in vrows},
                         score=s.score.as_dict(), key=list(key(s.score)), main_before=list(before),
                         main_before_score=main_before.as_dict(),
                         run_exit=(s.run or {}).get("exit_code"), eval_parsed=(s.eval or {}).get("ok"),
