@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-04_minimal_baseline",
+  "date": "2026-12-04T10:33:31Z",
+  "source_run": "minimal-20261204-094531",
+  "harness_base": "minimal",
+  "harness_commit": "aae5107be102d5603f20b6243fcb01ce974f0316",
+  "harness_dirty": false,
+  "harness_tree": "9e500fbd8cf658590da6cae16b63455cc4f3dda37c431ad10973c15859171591",
+  "model": "google-cloud/gemini-3.8-flash",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.179365
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.179365,
+      "reward": 0.179365,
+      "measured": true,
+      "status": "ok",
+      "seconds": 2807,
+      "tokens": {
+        "input": 20019290,
+        "cache": 19200043,
+        "output": 261780
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__JYUKUVo"
+    }
+  },
+  "mean_score": 0.179365,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 2807,
+  "tokens": {
+    "input": 20019290,
+    "cache": 19200043,
+    "output": 261780
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Fehlversuch minimal-20261204-092321 (Vertex-Billing-403, unmeasured) nicht gewertet. Kosten ~$3.04 nur Schätzung aus Listenpreisen, daher n/a."
+}

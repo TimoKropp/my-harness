@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-04T10:33:31Z",
+  "harness": {
+    "name": "minimal",
+    "model_api": "google-cloud/gemini-3.8-flash",
+    "tree": "9e500fbd8cf658590da6cae16b63455cc4f3dda37c431ad10973c15859171591",
+    "files": {
+      ".gitignore": "100644 fda3ba9bfb473fac576abce66431240652b74131",
+      "README.md": "100644 16c622341f5fc78a465dc8027803355fee4c27fd",
+      "requirements.txt": "100644 13ba6dbe5a230d71da63dd42ee49e86f580056dc",
+      "serve.py": "100644 6ff3a26363ece6ed6d7a8ed1b3f2113440e27263",
+      "submission.yaml": "100644 46e88b4d7f897dd4778a885fab116c4634805b75",
+      "taskbridge.py": "100644 26cc3d6cf8dbcaed859731ce9a6881f4ca8bfe40"
+    },
+    "commit": "aae5107be102d5603f20b6243fcb01ce974f0316",
+    "dirty": false
+  },
+  "tasks": {
+    "wind-diaphragm-shear": {
+      "run": "minimal-20261204-094531",
+      "trial": "wind-diaphragm-shear__JYUKUVo",
+      "ended": "ok",
+      "reward": 0.179365,
+      "tree": "9e500fbd8cf658590da6cae16b63455cc4f3dda37c431ad10973c15859171591",
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "31e79bc7d52fb90a2d203035a3d466677be0d9f1"
+      },
+      "final_message": "c52c457915bca92513291895cff825dcd59c34bd",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}
