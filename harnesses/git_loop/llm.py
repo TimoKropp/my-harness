@@ -73,7 +73,7 @@ async def run_agent(rt, role, system, user, tools, execute, max_turns, max_sec):
   waits, text, turns, nudged = iter(RETRY_WAITS), "", 0, False
   while True:
     left = deadline - time.monotonic()
-    wrap = turns >= max_turns or left < 30 or rt.over_budget()
+    wrap = turns >= max_turns or left < 30 or rt.over_budget(role)
     if wrap and messages[-1] != WRAP_UP:
       messages.append(dict(WRAP_UP))
     timeout = WRAP_UP_SEC if wrap else max(left, 30)

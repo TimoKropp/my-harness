@@ -8,8 +8,9 @@ A CELL is a runner cell folder (holding metrics.jsonl and cell.json); a bare
 metrics.jsonl or serve.log also works. Writes:
   fig1_architecture.png  phases, roles, ratchet (needs no data)
   fig2_cost_by_role.png  list-price cost per role, stacked per cell
-  fig3_cost_trajectory.png  cumulative cost over time, with every candidate
-                         decision marked (accepted / discarded / invalid)
+  fig3_score_by_cost.png internal score tuple (one panel per part) over the
+                         cumulative cost, i.e. time weighted by step cost; main
+                         as a step line, every candidate decision marked
 Costs are list-price costs computed from token counts (data/prices.json);
 a cell without prices is left out of fig 2 and 3 and named in the caption.
 """
@@ -152,41 +153,77 @@ def fig_cost_by_role(cells, out):
 
 
 # -- fig 3 ---------------------------------------------------------------------
-def fig_cost_trajectory(cells, out):
+PARTS = ("gate", "agreement", "survived", "judge", "checks")
+PART_RANGE = {"gate": (-1.15, 1.15), "agreement": (-0.05, 1.05), "survived": (-0.05, 1.05),
+              "judge": (-0.4, 10.4), "checks": (-0.05, 1.05)}
+
+
+def key_parts(k):
+  """Score key as a dict; 4-element keys (before the checks tie-break) get checks n/a."""
+  k = list(k or [])
+  return {p: (k[i] if i < len(k) else None) for i, p in enumerate(PARTS)}
+
+
+def fig_score_by_cost(cells, out):
+  """Internal score tuple over cumulative list-price cost: time weighted by what each step cost."""
   cells = [c for c in cells if priced(c["events"])]
-  fig, ax = plt.subplots(figsize=(8, 4))
+  fig, axes = plt.subplots(len(PARTS), 1, figsize=(8, 7.2), sharex=True)
   marker = {"accepted": ("o", True), "discarded": ("o", False), "invalid": ("x", True)}
   for i, c in enumerate(cells):
     color = SERIES[i % len(SERIES)]
-    xs, ys, cum = [0.0], [0.0], 0.0
+    cum, cost_at = 0.0, []
     for e in c["events"]:
       if e.get("event") == "model_call":
         cum += e["cost_usd"]
-        xs.append(e["t"] / 60)
-        ys.append(cum)
-    ax.plot(xs, ys, color=color, lw=2, drawstyle="steps-post", label=c["name"] if len(cells) > 1 else None)
-    # accepted last and on top: candidates of one round share the same point
-    cands = sorted((e for e in c["events"] if e.get("event") == "candidate"),
-                   key=lambda e: e["decision"] == "accepted")
-    for e in cands:
-      m, filled = marker.get(e["decision"], ("o", False))
-      y = e.get("cost_total_usd") or 0
-      ax.scatter(e["t"] / 60, y, s=46, marker=m, zorder=4 if filled else 3, linewidths=1.5,
-                 facecolors=(color if filled else SURFACE) if m != "x" else color,
-                 edgecolors=color if m != "x" else None)
+      cost_at.append(cum)
+    total = cum
+    cands = [(cost_at[j], e) for j, e in enumerate(c["events"]) if e.get("event") == "candidate"]
+    # main over cost: starts at the empty main, changes only where a candidate is accepted
+    main_x, main_k = [0.0], [cands[0][1].get("main_before") if cands else [-1, 0, 0, 0, 0]]
+    for x, e in cands:
       if e["decision"] == "accepted":
-        k = e["key"]
-        ax.annotate(f"{e['label']} {tuple(k)}", (e["t"] / 60, y), xytext=(4, 6),
-                    textcoords="offset points", fontsize=6.5, color=TEXT2)
-  ax.set_xlabel("elapsed time (min)")
-  ax.set_ylabel("cumulative list-price cost (USD)")
-  ax.grid(color=GRID, lw=0.8)
-  ax.set_axisbelow(True)
-  ax.set_title("Cost over the run; candidates: filled = accepted, hollow = discarded, x = invalid",
-               loc="left", fontsize=9, weight="bold")
-  if len(cells) > 1:
-    ax.legend(frameon=False, fontsize=7)
-  fig.savefig(out / "fig3_cost_trajectory.png", dpi=DPI, bbox_inches="tight")
+        main_x.append(x)
+        main_k.append(e["key"])
+    main_x.append(total)
+    main_k.append(main_k[-1])
+    for ax, part in zip(axes, PARTS):
+      ys = [key_parts(k)[part] for k in main_k]
+      pts = [(x, y) for x, y in zip(main_x, ys) if y is not None]
+      if pts:
+        ax.plot(*zip(*pts), color=color, lw=2, drawstyle="steps-post",
+                label=(c["name"] if len(cells) > 1 else "main") if part == "gate" else None)
+      for x, e in sorted(cands, key=lambda xe: xe[1]["decision"] == "accepted"):
+        y = key_parts(e.get("key"))[part]
+        if y is None:
+          continue
+        m, filled = marker.get(e["decision"], ("o", False))
+        ax.scatter(x, y, s=40, marker=m, zorder=4 if filled else 3, linewidths=1.5,
+                   facecolors=(color if filled else SURFACE) if m != "x" else color,
+                   edgecolors=color if m != "x" else None)
+    # elapsed minutes at each round's decision, so the cost axis can be read as time
+    seen = set()
+    for x, e in cands:
+      if e.get("iteration") in seen:
+        continue
+      seen.add(e.get("iteration"))
+      axes[0].annotate(("refine" if e.get('phase') == 'refine' else f"round {e.get('iteration', '')}") + f" · {e['t'] / 60:.0f} min",
+                       (x, 1.15), xytext=(0, 4), textcoords="offset points", ha="center",
+                       fontsize=6.5, color=TEXT2, annotation_clip=False)
+  for ax, part in zip(axes, PARTS):
+    ax.set_ylim(*PART_RANGE[part])
+    ax.set_ylabel(part, rotation=0, ha="right", va="center")
+    ax.grid(color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+  axes[0].set_yticks([-1, 0, 1])
+  axes[3].set_yticks([0, 5, 10])
+  axes[-1].set_xlabel("cumulative list-price cost (USD), from token counts")
+  axes[0].set_title("Internal score over cost (time weighted by step cost)\n"
+                    "line = main; candidates: filled = accepted, hollow = discarded, x = invalid; "
+                    "labels: round · elapsed min",
+                    loc="left", fontsize=9, weight="bold", pad=18)
+  axes[0].legend(frameon=False, fontsize=7, loc="lower right")
+  fig.align_ylabels(axes)
+  fig.savefig(out / "fig3_score_by_cost.png", dpi=DPI, bbox_inches="tight")
   plt.close(fig)
 
 
@@ -200,7 +237,7 @@ def main():
   cells = load(args.inputs)
   if cells:
     fig_cost_by_role(cells, args.out)
-    fig_cost_trajectory(cells, args.out)
+    fig_score_by_cost(cells, args.out)
     skipped = [c["name"] for c in cells if not priced(c["events"])]
     if skipped:
       print(f"no prices (left out of fig 2/3): {skipped}")

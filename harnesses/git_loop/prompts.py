@@ -22,6 +22,10 @@ each call is saved at once, so add the most important items first and do not wai
 Kinds: deliverable (text starts with the absolute target path, then format and required parts),
 requirement (checkable from the deliverables alone), value (a key numeric result: snake_case name, unit,
 how it is obtained), input (the file and location in the project files), method, assumption.
+Importance: P1 only for what the task explicitly demands (each deliverable and its required parts, and
+the key results the task asks for); P2 for what correctness depends on (inputs, intermediate values,
+code provisions, consistency between parts); P3 for presentation and extras. Usually a minority of the
+items are P1. Add one value item for every key numeric result.
 Order of work: 1) within your first turns, the deliverables and the P1 requirements you can see in the
 task text; 2) then inspect the task's files (bash starts in {workdir}; change nothing) and add inputs,
 key values and further requirements at their importance. Do not solve the task. Reply with a short
@@ -51,7 +55,10 @@ holds and non-zero with a short message if not; it may print `VALUE <name> <numb
 spec.md. Good checks need no full re-solution: required parts present (sheets, columns, sections, files
 in a zip), units and orders of magnitude, consistency between parts, sums, bounds stated in the task,
 hand calculations of simple cases. Importance: P1 only for what the task strictly requires (a failing P1
-check fails the gate), P2 for important correctness checks, P3 for the rest. Checks must not crash on
+check fails the gate), P2 for important correctness checks, P3 for the rest. For every value item of
+spec.md add one check that reads that value from the deliverables, prints `VALUE <name> <number>` and
+checks its plausibility (sign, unit, order of magnitude, bounds from the task); these value checks let
+independent solutions be compared. Checks must not crash on
 missing outputs (exit non-zero instead) and use only the standard library and installed packages.
 Use try_eval to run eval.py against an empty output folder. Reply with a short summary when done.
 
@@ -113,7 +120,10 @@ JUDGE_RUBRIC = """Score 0 to 10, in whole points:
 
 JUDGE = """You grade the outputs of a solution to an engineering task with a fixed rubric. The task is in
 the message; the outputs are in {outputs_dir} in the task container (bash and read_file, starting in
-{workdir}; change nothing). Inspect them, recompute key values where you can.
+{workdir}; change nothing). Before you score, recompute at least two of the key results yourself from
+the project files with code (python3 in bash) and compare them with the outputs. Correctness points
+count only for values you verified; if you could not verify any key value, give at most 1 of the 4
+correctness points. Name in your reasons the values you checked and the deviations you found.
 
 """ + JUDGE_RUBRIC + """
 

@@ -36,7 +36,10 @@ DEFAULTS = {
     "reserve_sec": 1200,    # the loop stops when this much task time is left
     "worker_max_sec": 2400,
     "worker_max_turns": 60,
-    "worker_nudge_after": 12,  # tool calls without a solution/ write before the controller nudges
+    # nudge per role: [first, rolling]. first: tool calls without any output before the first
+    # nudge; rolling: tool calls since the last output (write, run, item) before the next one.
+    # The Critic is also nudged when its remaining turns get close to the attacks still missing.
+    "nudge": {"worker": [12, 15], "refiner": [12, 15], "critic": [8, 5], "spec": [6, 8], "eval": [6, 8]},
     "judge_veto": 2.0,         # a gate-passing state the judge scores below this counts as gate 0
     "role_max_sec": 900,
     "role_max_turns": 25,
@@ -55,6 +58,7 @@ DEFAULTS = {
         "judge": True,        # score part 4
         "refine": True,       # Refine phase
         "checks_tiebreak": True,  # score part 5: share of eval checks passed
+        "nudge": True,          # controller nudges for roles that explore without writing
         "ratchet": True,      # keep only improvements (else every best candidate is merged)
         "early_publish": True,  # publish main after every accepted candidate
     },

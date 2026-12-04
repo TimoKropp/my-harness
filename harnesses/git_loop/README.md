@@ -37,10 +37,15 @@ task.md  spec.md  spec.json  eval.py  tests/  solution/  attacks/  notes.md  res
 
 1. gate: every P1 check passes (1) or not (0). Main starts at -1, which means no solution yet. If the
    judge scores a gate-passing state below `judge_veto` (default 2), its gate counts as 0. This catches
-   placeholder outputs that pass the built-in checks.
-2. agreement: the share of the solution's key values that lie within `agree_rtol`
+   placeholder outputs that pass the built-in checks. The judge must recompute at least two key
+   results; correctness points count only for verified values. The judge is exempt from the cost
+   budget, and an unparsed judge reply scores 0 but never vetoes.
+2. agreement (from the `VALUE <name> <number>` lines of the checks; the Eval role writes one
+   value check per `value` item of the spec): the share of the solution's key values that lie within `agree_rtol`
    of the median of the other gate-passing solutions.
-3. survived: the share of the Critic's attacks the outputs withstand (exit 0).
+3. survived: the share of the Critic's attacks the outputs withstand (exit 0). The Critic gets a
+   short context (task, main's output files, P1 items, main's checks, the judge's reasons) and
+   writes each attack as soon as it is ready; a round without attacks emits `critic_empty`.
 4. judge: an LLM judge score from 0 to 10 on a fixed rubric (`prompts.JUDGE_RUBRIC`),
    cached per commit.
 5. checks: importance-weighted share of checks passed (P1 ×3, P2 ×2, P3 ×1). This part only breaks ties. With gate 1
@@ -95,9 +100,9 @@ characters) identifies the resolved config.
 | `reserve_sec` | 1200 | no new iteration once less time than this remains |
 | `models.<role>` | `null` = `MODEL_NAME` | applies only with `submission_mode: false` (local) |
 | `worker_max_turns` | 60 | turn limit per Worker/Refiner step |
-| `worker_nudge_after` | 12 | after this many tool calls without a `solution/` write, every tool result tells the worker to write run.py now |
+| `nudge.<role>` | worker/refiner `[12, 15]`, critic `[8, 5]`, spec/eval `[6, 8]` | `[first, rolling]`: after `first` tool calls without progress, and after `rolling` calls without new progress since the last one, the tool result gets a `[controller: ...]` line telling the role to write now. Progress = a `solution/` write or run (worker, refiner), an `attacks/` write (critic, until `critic_k` attacks), `spec_add` (spec), `add_check` (eval). The critic is also nudged when its turns left fall to 2 × missing attacks. Switch off with `components.nudge` |
 | `judge_veto` | 2.0 | a gate-passing state judged below this counts as gate 0 |
-| `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `checks_tiebreak`, `refine`, `ratchet`, `early_publish` |
+| `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `checks_tiebreak`, `refine`, `nudge`, `ratchet`, `early_publish` |
 
 The preset `{"preset": "all_off"}` switches every component off and sets 1 worker,
 1 iteration and 0 refine rounds. The result is a single pass: one worker writes
@@ -149,6 +154,6 @@ generates that file for each cell.
 | `config.py` | defaults, overrides, presets, hash |
 | `metrics.py` | JSONL metrics, list-price cost ledger, bundle in the log |
 | `experiments/run_matrix.py` | matrix runner with resume |
-| `analysis/plots.py` | fig 1 architecture, fig 2 cost by role, fig 3 cost over time |
+| `analysis/plots.py` | fig 1 architecture, fig 2 cost by role, fig 3 internal score tuple over cumulative cost (time weighted by step cost) |
 | `analysis/trajectory.py` | per-candidate trajectory as Markdown |
 | `analysis/failure_journal.md`, `analysis/ideas_log.md` | observations and ideas |

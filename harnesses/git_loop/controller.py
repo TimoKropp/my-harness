@@ -94,7 +94,11 @@ class GitLoop:
   def deadline_for(self, max_sec):
     return min(time.monotonic() + max_sec, self.task_deadline - FINAL_RESERVE_SEC)
 
-  def over_budget(self):
+  def over_budget(self, role=None):
+    # the judge finishes its verdict: a round that started is scored completely (a judge cut
+    # off by the budget answered empty in run 3 and vetoed both candidates)
+    if role == "judge":
+      return False
     return self.ledger.over(self.cfg["budget_usd"])
 
   @property
@@ -140,9 +144,7 @@ class GitLoop:
     async def execute(name, args):
       self.metrics.emit("tool", role=role, name=name, label=label)
       result = await run(name, args)
-      if role in ("worker", "refiner"):
-        result += self.nudge(label, name, args)
-      return result
+      return result + self.nudge(rule, label, name, args, result)
 
     async def run(name, args):
       if name == "bash":
@@ -200,18 +202,72 @@ class GitLoop:
 
     return defs, execute
 
-  def nudge(self, label, name, args):
-    """A worker that keeps exploring without writing solution/ is told to code now."""
-    st = self.progress.setdefault(label, {"calls": 0, "wrote": False})
+  NUDGE_TEXT = {
+      "worker": ("{calls} tool calls and no solution/ file written yet. Stop exploring: write a "
+                 "complete first solution/run.py now from the spec, then run_candidate.",
+                 "{since} tool calls since your last change or run. Apply what you found to "
+                 "solution/ now and run_candidate; fix the highest-ranked failed check first."),
+      "critic": ("{calls} tool calls and no attack written yet. Write attacks/{prefix}_1.py now for "
+                 "the weakest point you have found.",
+                 "{made} of {k} attacks written, {since} tool calls since the last one. Write the "
+                 "next attack now."),
+      "spec": ("{calls} tool calls and no spec item added yet. Add the deliverables and P1 "
+               "requirements now with spec_add.",
+               "{since} tool calls since your last spec_add. Add what you found now."),
+      "eval": ("{calls} tool calls and no check added yet. Add the P1 checks now with add_check.",
+               "{since} tool calls since your last add_check. Add what you found now."),
+  }
+  NUDGE_TEXT["refiner"] = NUDGE_TEXT["worker"]
+
+  def start_progress(self, rule, label, max_turns, prefix=""):
+    self.progress[(rule, label)] = {"calls": 0, "since": 0, "made": 0, "max_turns": max_turns,
+                                    "prefix": prefix}
+
+  def nudge(self, rule, label, name, args, result):
+    """Appends a controller note to a tool result when a role explores without output.
+
+    Output per role: Worker/Refiner a solution/ write or run_candidate; Critic an attack
+    written; Spec a spec item; Eval a check. First nudge after `first` calls without any
+    output, then again after `rolling` calls since the last output. The Critic is also
+    nudged when its remaining turns are at most twice the attacks still missing.
+    """
+    if not self.on["nudge"] or rule not in self.cfg["nudge"]:
+      return ""
+    st = self.progress.setdefault((rule, label), {"calls": 0, "since": 0, "made": 0,
+                                                  "max_turns": 0, "prefix": ""})
     st["calls"] += 1
-    if name == "ws_write" and str(args.get("path", "")).startswith("solution/"):
-      st["wrote"] = True
-    after = self.cfg["worker_nudge_after"]
-    if not st["wrote"] and after and st["calls"] >= after:
-      self.metrics.emit("worker_nudge", label=label, calls=st["calls"])
-      return (f"\n[controller: {st['calls']} tool calls and no solution/ file written yet. Stop "
-              "exploring: write a complete first solution/run.py now from the spec, then run_candidate.]")
-    return ""
+    st["since"] += 1
+    ok = not str(result).startswith("error")
+    path = str(args.get("path", ""))
+    produced = ok and (
+        (rule in ("worker", "refiner") and (name == "run_candidate"
+                                            or (name == "ws_write" and path.startswith("solution/"))))
+        or (rule == "critic" and name == "ws_write" and path.startswith("attacks/"))
+        or (rule == "spec" and name == "spec_add")
+        or (rule == "eval" and name == "add_check"))
+    if produced:
+      st["made"] += 1
+      st["since"] = 0
+      return ""
+    first, rolling = self.cfg["nudge"][rule]
+    k = self.cfg["critic_k"]
+    first_text, rolling_text = self.NUDGE_TEXT[rule]
+    text = None
+    if st["made"] == 0 and st["calls"] >= first:
+      text = first_text
+    elif st["made"] > 0 and st["since"] >= rolling and (rule != "critic" or st["made"] < k):
+      text = rolling_text
+    if rule == "critic" and st["made"] < k and st["max_turns"]:
+      left, missing = st["max_turns"] - st["calls"], k - st["made"]
+      if left <= 2 * missing:
+        text = (f"{left} turns left and {missing} of {k} attacks missing: write them now; simple, "
+                "specific checks are fine.")
+    if text is None:
+      return ""
+    self.metrics.emit("nudge", role=rule, label=label, calls=st["calls"], since=st["since"],
+                      made=st["made"])
+    return "\n[controller: " + text.format(calls=st["calls"], since=st["since"], made=st["made"],
+                                            k=k, prefix=st["prefix"]) + "]"
 
   def save_spec(self):
     self.book.save(self.ws.path / "spec.json", self.ws.path / "spec.md")
@@ -231,10 +287,11 @@ class GitLoop:
     defs, execute = self.tools(role, tree, label, rule)
     big = role in ("worker", "refiner")
     t0 = time.monotonic()
+    turns = max_turns or (self.cfg["worker_max_turns"] if big else self.cfg["role_max_turns"])
+    self.start_progress(rule or role, label, turns, prefix=label or "")
     text = await llm.run_agent(
         self, role, system.format(workdir=self.s.workdir, outputs_dir="", k="", prefix=""),
-        user, defs, execute,
-        max_turns or (self.cfg["worker_max_turns"] if big else self.cfg["role_max_turns"]),
+        user, defs, execute, turns,
         max_sec or (self.cfg["worker_max_sec"] if big else self.cfg["role_max_sec"]))
     self.metrics.emit("role_end", role=role, label=label, seconds=round(time.monotonic() - t0, 1),
                       reply=(text or "")[:500])
@@ -308,8 +365,9 @@ class GitLoop:
     if self.on["judge"] and st.score.gate == 1:
       if st.sha not in self.judge_cache:
         self.judge_cache[st.sha] = await self.judge(st)
-      st.score.judge, st.judge_reasons = self.judge_cache[st.sha]
-      if st.score.judge < self.cfg["judge_veto"]:
+      judged, st.judge_reasons = self.judge_cache[st.sha]
+      st.score.judge = judged if judged is not None else 0.0
+      if judged is not None and judged < self.cfg["judge_veto"]:
         # e.g. placeholder files that pass the built-in checks: not accepted as passing
         st.score.gate = 0
         st.reason = f"judge veto ({st.score.judge:g} < {self.cfg['judge_veto']:g})"
@@ -335,7 +393,7 @@ class GitLoop:
       return val, str(obj.get("reasons", ""))[:600]
     except (ValueError, TypeError):
       self.metrics.emit("judge_unparsed", label=st.label, reply=text[:300])
-      return 0.0, ""
+      return None, ""  # no judgement: counts as 0 in the tuple, never as a veto
 
   def score_agreement(self, states):
     pool = [s for s in states if s.valid and s.score.gate == 1 and s.values]
@@ -399,12 +457,32 @@ class GitLoop:
       self.metrics.emit("candidate_invalid", label=label, reason=st.reason)
     return st
 
+  async def critic_context(self):
+    """What the Critic would otherwise look up: main's outputs, P1 items, check results."""
+    m = self.main
+    files = await self.box.outputs(m.label)
+    p1 = [it for it in self.book.items if it["importance"] == 1]
+    checks = (m.eval or {}).get("checks", [])
+    return (self.task_md()
+            + "\n# Main's output files (path, bytes)\n"
+            + "\n".join(f"- {p} ({n})" for p, n in files[:80])
+            + "\n\n# P1 spec items (attack these first)\n"
+            + "\n".join(f"- ({it['kind']}) {it['text']}" for it in p1)
+            + "\n\n# Eval checks on main\n"
+            + "\n".join(f"- [P{c.get('importance', '?')}] {c.get('name')}: "
+                         f"{'ok' if c.get('ok') else 'FAILED'} {str(c.get('detail', ''))[:120]}"
+                         for c in checks)
+            + (f"\n\n# Judge on main\n{m.judge_reasons}" if m.judge_reasons else "")
+            + "\n\nWrite the attacks now; inspect only what an attack needs.")
+
   async def critic_round(self, it):
     prefix = f"a{it}"
     system = (prompts.CRITIC.replace("{outputs_dir}", self.box.dir(self.main.label) + "/out")
               .replace("{k}", str(self.cfg["critic_k"])).replace("{prefix}", prefix))
-    await self.agent("critic", system, self.task_md(), self.ws.path, label=prefix)
+    await self.agent("critic", system, await self.critic_context(), self.ws.path, label=prefix)
     attacks = sorted((self.ws.path / "attacks").glob(f"{prefix}_*.py"))
+    if not attacks:
+      self.metrics.emit("critic_empty", iteration=it)
     for extra in attacks[self.cfg["critic_k"]:]:
       extra.unlink()
     sha = self.ws.commit(self.ws.path, f"critic: iteration {it}")

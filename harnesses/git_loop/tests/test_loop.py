@@ -3,6 +3,7 @@
 import asyncio
 import json
 import pathlib
+import re
 import subprocess
 
 from harnesses.git_loop import config
@@ -237,7 +238,88 @@ def test_worker_nudge_and_spec_kept_on_timeout(tmp_path, env, fake_model):
   asyncio.run(loop.solve())
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
   assert seen and seen[0] == 12  # nudged after 12 calls without a solution/ write
-  assert any(e["event"] == "worker_nudge" for e in ev)
+  assert any(e["event"] == "nudge" and e["role"] == "worker" for e in ev)
   # the spec step ended after 2 turns, but the items it added are kept
   spec = (loop.ws.path / "spec.md").read_text()
   assert "[P3] (assumption)" in spec and "[P1] (requirement)" in spec
+
+
+def critic_script(target, obey=True):
+  base = full_script(target)
+
+  def script(role, label, step, msgs):
+    if role != "critic":
+      return base(role, label, step, msgs)
+    written = sum(1 for m in msgs if m["role"] == "tool" and m["content"].startswith("wrote"))
+    if written >= 3:
+      return reply("three attacks")
+    if obey and msgs[-1]["role"] == "tool" and "[controller:" in msgs[-1]["content"]:
+      m = re.search(r"attacks/(a\d+)_", msgs[0]["content"] + msgs[1]["content"])
+      prefix = m.group(1) if m else label
+      return reply(None, [call("ws_write", path=f"attacks/{prefix}_{written + 1}.py",
+                               content="import sys; sys.exit(0)")])
+    return reply(None, [call("ws_read", path="task.md")])
+  return script
+
+
+def test_critic_is_nudged_until_k_attacks(tmp_path, env, fake_model):
+  sess, target = make_session(tmp_path)
+  fake_model(critic_script(target))
+  cfg = make_cfg(tmp_path, refine_rounds=0)
+  cfg["components"]["judge"] = False
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  nudges = [e for e in ev if e["event"] == "nudge" and e["role"] == "critic"]
+  # first nudge after 8 calls without an attack, then rolling after 5 calls per missing attack
+  assert [(n["calls"], n["made"]) for n in nudges] == [(8, 0), (14, 1), (20, 2)]
+  crit = next(e for e in ev if e["event"] == "critic")
+  assert crit["attacks"] == ["a2_1.py", "a2_2.py", "a2_3.py"]
+  assert not any(e["event"] == "critic_empty" for e in ev)
+
+
+def test_critic_context_and_empty_critic(tmp_path, env, fake_model):
+  sess, target = make_session(tmp_path)
+  seen = {}
+  base = critic_script(target, obey=False)
+
+  def script(role, label, step, msgs):
+    if role == "critic" and step == 0:
+      seen["ctx"] = msgs[1]["content"]
+    return base(role, label, step, msgs)
+
+  fake_model(script)
+  cfg = make_cfg(tmp_path, refine_rounds=0, role_max_turns=12)
+  cfg["components"]["judge"] = False
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  assert "# Main's output files" in seen["ctx"] and "/output/result.json" in seen["ctx"]
+  assert "(requirement) area = width * height" in seen["ctx"] and "check_P1_01" in seen["ctx"]
+  assert any(e["event"] == "critic_empty" for e in ev)
+  # with 12 turns the remaining-turns rule fires before the turns run out
+  left_rule = [e for e in ev if e["event"] == "nudge" and e["role"] == "critic" and e["calls"] >= 6]
+  assert left_rule
+
+
+def test_unparsed_judge_does_not_veto_and_judge_ignores_budget(tmp_path, env, fake_model):
+  sess, target = make_session(tmp_path)
+  base = full_script(target)
+
+  def script(role, label, step, msgs):
+    if role == "judge":
+      return reply("")  # e.g. cut off: no verdict
+    return base(role, label, step, msgs)
+
+  fake_model(script)
+  cfg = make_cfg(tmp_path, max_iterations=1, refine_rounds=0)
+  cfg["components"]["critic"] = False
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  c0 = next(e for e in ev if e["event"] == "candidate" and e["label"] == "i1c0")
+  assert c0["key"][0] == 1 and c0["key"][3] == 0.0 and c0["decision"] == "accepted"
+  assert not any(e["event"] == "judge_veto" for e in ev)
+  assert any(e["event"] == "judge_unparsed" for e in ev)
+  loop.cfg["budget_usd"] = 0.0
+  assert loop.over_budget() and not loop.over_budget("judge")
