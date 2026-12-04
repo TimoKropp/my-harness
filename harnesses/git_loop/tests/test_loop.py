@@ -54,14 +54,17 @@ def full_script(target):
     if role == "spec":
       steps = [call("spec_add", importance=3, kind="assumption", text="dims.txt holds width and height"),
                call("spec_add", importance=1, kind="requirement", text="area = width * height"),
-               call("spec_add", importance=2, kind="value", text="area in m2"),
+               call("spec_add", importance=2, kind="value", text="area in m2", depends_on="3"),
                call("ws_write", path="spec.md", content="overwrite")]
       return reply(None, [steps[step]]) if step < len(steps) else reply("spec written")
     if role == "spec_review":
       return reply("APPROVE")
+    if role == "eval" and "These value items have no check" in msgs[1]["content"]:
+      steps = [call("add_check", item=4, name="area value", code=CHECK_AREA.format(target=target))]
+      return reply(None, [steps[step]]) if step < len(steps) else reply("value checks written")
     if role == "eval":
-      steps = [call("add_check", importance=1, name="area matches dims", code=CHECK_AREA.format(target=target)),
-               call("add_check", importance=3, name="broken", code="def ("),
+      steps = [call("add_check", item=3, name="area matches dims", code=CHECK_AREA.format(target=target)),
+               call("add_check", item=4, name="broken", code="def ("),
                call("try_eval")]
       return reply(None, [steps[step]]) if step < len(steps) else reply("checks written")
     if role == "worker":
@@ -121,8 +124,13 @@ def test_full_loop(tmp_path, env, fake_model, mode):
       ("worker", "eval.py"), ("critic", "solution/run.py"), ("spec", "spec.md")}
   # the spec is ranked: P1 before P2 before P3, whatever the order of spec_add calls
   spec = (ws.path / "spec.md").read_text()
-  assert spec.index("[P1] (deliverable)") < spec.index("[P1] (requirement)") < spec.index("[P2]") < spec.index("[P3]")
-  assert sorted(p.name for p in (ws.path / "tests").glob("*.py")) == ["check_P1_01_area_matches_dims.py"]
+  assert [(it["importance"], it["kind"]) for it in loop.book.items] == [
+      (1, "deliverable"), (1, "requirement"), (2, "value"), (3, "assumption")]
+  assert "[P2] #4 (value) area in m2 (needs #3)" in spec
+  assert not any(e["event"].startswith("spec_rank") for e in ev)  # the list met the rank rules
+  assert sorted(p.name for p in (ws.path / "tests").glob("*.py")) == [
+      "check_P1_01_i3_area_matches_dims.py", "check_P2_02_i4_area_value.py"]
+  assert any(e["event"] == "eval_missing_values" and e["items"] == [4] for e in ev)
   cands = {e["label"]: e for e in ev if e["event"] == "candidate"}
   assert cands["i1c0"]["decision"] == "accepted" and cands["i1c1"]["decision"] == "discarded"
   assert cands["i1c1"]["score"]["gate"] == 0
@@ -168,7 +176,7 @@ def test_all_off_is_single_pass(tmp_path, env, fake_model):
       "candidate", "publish"]
   assert next(e for e in ev if e["event"] == "candidate")["key"][0] == 1
   # the minimal spec (deliverable named in the task) exists without the Spec role
-  assert "[P1] (deliverable)" in (loop.ws.path / "spec.md").read_text()
+  assert "[P1] #1 (deliverable)" in (loop.ws.path / "spec.md").read_text()
 
 
 def test_failure_keeps_published_main(tmp_path, env, fake_model):
@@ -255,7 +263,7 @@ def test_worker_nudge_and_spec_kept_on_timeout(tmp_path, env, fake_model):
   assert any(e["event"] == "nudge" and e["role"] == "worker" for e in ev)
   # the spec step ended after 2 turns, but the items it added are kept
   spec = (loop.ws.path / "spec.md").read_text()
-  assert "[P3] (assumption)" in spec and "[P1] (requirement)" in spec
+  assert "(assumption) dims.txt" in spec and "[P1] #3 (requirement)" in spec
 
 
 def critic_script(target, obey=True):
@@ -309,7 +317,7 @@ def test_critic_context_and_empty_critic(tmp_path, env, fake_model):
   asyncio.run(loop.solve())
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
   assert "# Main's output files" in seen["ctx"] and "/output/result.json" in seen["ctx"]
-  assert "(requirement) area = width * height" in seen["ctx"] and "check_P1_01" in seen["ctx"]
+  assert "(requirement) area = width * height" in seen["ctx"] and "check_P1_01_i3" in seen["ctx"]
   assert any(e["event"] == "critic_empty" for e in ev)
   # with 12 turns the remaining-turns rule fires before the turns run out
   left_rule = [e for e in ev if e["event"] == "nudge" and e["role"] == "critic" and e["calls"] >= 6]
@@ -387,3 +395,57 @@ def test_calc_tools_switch_off(tmp_path, env):
   assert {"calc_table", "unit_check", "unit_equation", "plausibility"} <= {
       t["function"]["name"] for t in on.tools("worker", tmp_path, "x")[0]}
   assert "plausibility" not in {t["function"]["name"] for t in on.tools("judge", tmp_path, "x")[0]}
+
+
+def rank_script(target, obey):
+  """Spec role writes an unranked list (everything P1, value without dependency)."""
+  base = full_script(target)
+
+  def script(role, label, step, msgs):
+    if role != "spec" or label == "eval" or label.startswith("evalvalues"):
+      return base(role, label, step, msgs)
+    if "breaks these rank rules" in msgs[1]["content"]:
+      if not obey:
+        return reply("left as is")
+      fix = [call("spec_link", id=6, depends_on="2, 3"), call("spec_rank", id=4, importance=3),
+             call("spec_rank", id=5, importance=2), call("spec_rank", id=7, importance=2)]
+      return reply(None, [fix[step]]) if step < len(fix) else reply("ranked")
+    adds = [call("spec_add", importance=1, kind="input", text="dims.txt: width and height in m"),
+            call("spec_add", importance=1, kind="method", text="area = width * height", depends_on="2"),
+            call("spec_add", importance=1, kind="requirement", text="result.json is valid JSON"),
+            call("spec_add", importance=1, kind="requirement", text="area has unit m2"),
+            call("spec_add", importance=1, kind="value", text="area [m2]"),
+            call("spec_add", importance=1, kind="assumption", text="dims are metres")]
+    return reply(None, [adds[step]]) if step < len(adds) else reply("spec written")
+  return script
+
+
+@pytest.mark.parametrize("obey", [True, False])
+def test_spec_rank_rules_are_enforced(tmp_path, env, fake_model, obey):
+  sess, target = make_session(tmp_path)
+  fake_model(rank_script(target, obey))
+  cfg = make_cfg(tmp_path, max_iterations=1, workers=1, refine_rounds=0)
+  cfg["components"].update(critic=False, judge=False, spec_review=False)
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  probs = [e for e in ev if e["event"] == "spec_rank_problems"]
+  assert probs and "P1 on their own" in " ".join(probs[0]["problems"])
+  assert "value items [6] name no dependency" in " ".join(probs[0]["problems"])
+  imp = {it["id"]: it["importance"] for it in loop.book.items}
+  end = next(e for e in ev if e["event"] == "phase_end" and e["phase"] == "spec")
+  assert imp[2] <= imp[3]  # the input stays at least as high as the method built on it
+  if obey:
+    assert len(probs) == 1 and end["forced"] == [] and end["rank_problems"] == []
+    assert loop.book.problems() == []
+    # once linked, the value's roots (input #2, method #3) rank at least as high as the value
+    assert imp[2] <= imp[6] and imp[3] <= imp[6]
+    assert imp == {1: 1, 2: 1, 3: 1, 4: 3, 5: 2, 6: 1, 7: 2}
+  else:
+    assert len(probs) == 2 and end["forced"] and end["rank_problems"]  # 2 re-prompts, then forced
+    forced = next(e for e in ev if e["event"] == "spec_rank_forced")
+    assert forced["left"] == ["value items [6] name no dependency: link each to the inputs, "
+                              "conversions and intermediate values it is computed from (spec_link)"]
+    assert imp[7] == 3  # the assumption nothing depends on goes to P3
+  spec = (loop.ws.path / "spec.md").read_text()
+  assert spec.index("#2 (input)") < spec.index("#3 (method)")  # roots first

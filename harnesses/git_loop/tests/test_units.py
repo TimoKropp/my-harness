@@ -165,3 +165,37 @@ def test_generated_eval_reads_score_lines(tmp_path):
   res = json.loads(r.stdout)
   c = next(c for c in res["checks"] if c["name"] == "check_P2_01_rows")
   assert c["score"] == 0.75 and c["ok"] is False
+
+
+def test_specbook_dependency_rule_roots_rank_highest():
+  b = specbook.SpecBook()
+  b.add(1, "deliverable", "/out/report.xlsx")
+  b.add(3, "input", "power curve in kW")                                     # 2
+  _, conv = b.add(2, "method", "kW x h -> MWh", depends_on="2")              # 3
+  _, energy = b.add(1, "value", "annual_energy_mwh", depends_on="3")          # 4
+  b.add(2, "value", "revenue_eur", depends_on=[4])                            # 5
+  assert [it["id"] for it in b.items] == [1, 2, 3, 4, 5]  # roots first within P1
+  assert b.get(2)["importance"] == 1 and conv["importance"] == 1
+  assert energy["raised"] == [(3, 2, 1), (2, 2, 1)]  # conversion and input raised to P1
+  assert b.rank(2, 3) == ([], "kept at P1: items [3, 4, 5] depend on it")
+  assert b.link(2, "5") == (None, "depends_on [5] would make a cycle with item 2")
+  assert b.add(2, "value", "x", depends_on="99")[0] is None
+  assert "4. [P1] #4 (value) annual_energy_mwh (needs #3)" in b.render()
+  assert b.p1_tops() == [4]  # the input and conversion are P1 only through the energy value
+
+
+def test_specbook_problems_and_force_rank():
+  b = specbook.SpecBook()
+  b.add(1, "deliverable", "/out/a.json")
+  for t in "abcde":
+    b.add(1, "requirement", f"req {t}")
+  b.add(1, "assumption", "dims are metres")
+  probs = b.problems()
+  assert any("P1 on their own" in p for p in probs) and any("no P2 or P3" in p for p in probs)
+  assert any("no value item" in p for p in probs)
+  demoted = b.force_rank()
+  assert demoted and len(b.p1_tops()) <= int(0.4 * 6)
+  assert b.get(7)["importance"] == 3 and b.get(1)["importance"] == 1
+  assert b.problems() == ["no value item: add one per key numeric result (snake_case name, unit, "
+                          "how it is obtained) with spec_add kind=value"]
+  assert specbook.check_item("tests/check_P2_04_i7_area.py") == 7

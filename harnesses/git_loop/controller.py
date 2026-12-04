@@ -161,11 +161,20 @@ class GitLoop:
     if rule == "spec":
       defs.append(llm.tool("spec_add", "Add one spec item at its importance rank; saved at once. "
                            "importance: 1 (P1 required), 2 (P2 important), 3 (P3 nice to have); kind: "
-                           + ", ".join(specbook.KINDS) + ".", importance="integer", kind="string",
-                           text="string"))
+                           + ", ".join(specbook.KINDS) + "; depends_on: ids of the items it builds on "
+                           "(e.g. '3, 5'), or ''. Every item it depends on is raised to at least its "
+                           "importance.", importance="integer", kind="string", text="string",
+                           depends_on="string"))
+      defs.append(llm.tool("spec_rank", "Change the importance of item `id` (1, 2 or 3). An item "
+                           "stays at least as important as every item that depends on it.",
+                           id="integer", importance="integer"))
+      defs.append(llm.tool("spec_link", "Declare that item `id` depends on the items in depends_on "
+                           "(e.g. '2, 4'); those are raised to at least its importance.",
+                           id="integer", depends_on="string"))
     if rule == "eval":
-      defs.append(llm.tool("add_check", "Add one check script (Python source) at its importance; saved "
-                           "at once. Exit 0 = requirement holds.", importance="integer", name="string",
+      defs.append(llm.tool("add_check", "Add one check script (Python source) for spec item `item` "
+                           "(its id #n in spec.md); the check takes that item's importance. Saved at "
+                           "once. Exit 0 = requirement holds.", item="integer", name="string",
                            code="string"))
       defs.append(llm.tool("try_eval", "Run eval.py against an empty output folder."))
     if self.on["calc_tools"] and role in self.cfg["calc_tools_roles"]:
@@ -208,24 +217,47 @@ class GitLoop:
       if name == "run_candidate" and role in ("worker", "refiner"):
         return await self.try_candidate(label, tree)
       if name == "spec_add" and rule == "spec":
-        pos, item = self.book.add(args.get("importance"), args.get("kind"), args.get("text"))
+        pos, item = self.book.add(args.get("importance"), args.get("kind"), args.get("text"),
+                                  depends_on=args.get("depends_on"))
         if pos is None:
           return f"error: {item}"
         self.save_spec()
-        self.metrics.emit("spec_item", importance=item["importance"], kind=item["kind"], rank=pos)
-        return f"added as item {pos} of {len(self.book.items)} ([P{item['importance']}] {item['kind']})"
+        raised = item.pop("raised", [])
+        self.metrics.emit("spec_item", importance=item["importance"], kind=item["kind"], rank=pos,
+                          id=item["id"], depends_on=item["depends_on"], raised=raised)
+        return (f"added #{item['id']} as item {pos} of {len(self.book.items)} "
+                f"([P{item['importance']}] {item['kind']})" + self.raised_text(raised))
+      if name in ("spec_rank", "spec_link") and rule == "spec":
+        if name == "spec_rank":
+          changed, note = self.book.rank(args.get("id"), args.get("importance"))
+        else:
+          changed, note = self.book.link(args.get("id"), args.get("depends_on"))
+        if changed is None:
+          return f"error: {note}"
+        self.save_spec()
+        it = self.book.get(int(args.get("id")))
+        self.metrics.emit(name, id=it["id"], importance=it["importance"], depends_on=it["depends_on"],
+                          raised=changed)
+        return (f"#{it['id']} is now [P{it['importance']}] at position {self.book.position(it)}"
+                + (f"; needs {it['depends_on']}" if it["depends_on"] else "")
+                + (f" ({note})" if note else "") + self.raised_text(changed))
       if name == "add_check" and rule == "eval":
         code = str(args.get("code", ""))
         try:
           compile(code, "check", "exec")
         except SyntaxError as exc:
           return f"error: the check does not compile: {exc}"
+        ids = specbook.parse_ids(args.get("item"))
+        item = self.book.get(ids[0]) if ids else None
+        if item is None:
+          return ("error: name the spec item the check belongs to (item = its id #n); ids: "
+                  + ", ".join(f"#{it['id']} {it['kind']}" for it in self.book.items))
         seq = len(list((tree / "tests").glob("check_P*.py"))) + 1
-        rel = specbook.check_filename(args.get("importance"), seq, args.get("name"))
+        rel = specbook.check_filename(item["importance"], seq, args.get("name"), item["id"])
         (tree / rel).parent.mkdir(parents=True, exist_ok=True)
         (tree / rel).write_text(code)
-        self.metrics.emit("check_added", file=rel)
-        return f"saved {rel}"
+        self.metrics.emit("check_added", file=rel, item=item["id"], importance=item["importance"])
+        return f"saved {rel} (P{item['importance']}, for #{item['id']} {item['kind']})"
       if name == "try_eval" and rule == "eval":
         await self.box.sync("evalcheck", tree)
         ev = await self.box.run_eval("evalcheck")
@@ -275,7 +307,7 @@ class GitLoop:
         (rule in ("worker", "refiner") and (name == "run_candidate"
                                             or (name == "ws_write" and path.startswith("solution/"))))
         or (rule == "critic" and name == "ws_write" and path.startswith("attacks/"))
-        or (rule == "spec" and name == "spec_add")
+        or (rule == "spec" and name in ("spec_add", "spec_rank", "spec_link"))
         or (rule == "eval" and name == "add_check"))
     if produced:
       st["made"] += 1
@@ -332,6 +364,49 @@ class GitLoop:
     self.metrics.emit("calc_tool", name=name, flagged=flagged, error=str(out).startswith("error"))
     return out
 
+  @staticmethod
+  def raised_text(changed):
+    if not changed:
+      return ""
+    return "; raised by the dependency rule: " + ", ".join(
+        f"#{i} P{a}->P{b}" for i, a, b in changed)
+
+  async def rank_spec(self):
+    """Rank rules: re-prompt the Spec role with the problems, then rank the list if still needed."""
+    rules = self.cfg["spec_rules"]
+    problems = self.book.problems(rules["max_p1_share"], rules["min_items"])
+    for n in range(rules["rounds"]):
+      if not problems:
+        break
+      self.metrics.emit("spec_rank_problems", round=n + 1, problems=problems)
+      await self.agent("spec", prompts.SPEC, self.task_md() + "\n# Current spec.md\n"
+                       + (self.ws.path / "spec.md").read_text() + "\n"
+                       + prompts.SPEC_RANK.format(problems="\n".join(f"- {p}" for p in problems)),
+                       self.ws.path, label=f"rank{n + 1}")
+      problems = self.book.problems(rules["max_p1_share"], rules["min_items"])
+    forced = []
+    if problems and rules["force"]:
+      forced = self.book.force_rank(rules["max_p1_share"])
+      self.save_spec()
+      self.metrics.emit("spec_rank_forced", demoted=forced, problems=problems,
+                        left=self.book.problems(rules["max_p1_share"], rules["min_items"]))
+    return problems, forced
+
+  async def add_value_checks(self):
+    """One more Eval round for value items that have no check yet."""
+    for n in range(self.cfg["eval_value_rounds"]):
+      have = {specbook.check_item(p.name) for p in (self.ws.path / "tests").glob("check_P*.py")}
+      missing = [it for it in self.book.items if it["kind"] == "value" and it["id"] not in have]
+      if not missing:
+        return []
+      self.metrics.emit("eval_missing_values", round=n + 1, items=[it["id"] for it in missing])
+      await self.agent("spec", prompts.EVAL, self.task_md() + "\n# spec.md\n"
+                       + (self.ws.path / "spec.md").read_text() + "\n" + prompts.EVAL_MISSING.format(
+                           items="\n".join(f"- #{it['id']} {it['text']}" for it in missing)),
+                       self.ws.path, label=f"evalvalues{n + 1}", rule="eval")
+    have = {specbook.check_item(p.name) for p in (self.ws.path / "tests").glob("check_P*.py")}
+    return [it["id"] for it in self.book.items if it["kind"] == "value" and it["id"] not in have]
+
   def save_spec(self):
     self.book.save(self.ws.path / "spec.json", self.ws.path / "spec.md")
 
@@ -387,13 +462,17 @@ class GitLoop:
           await self.agent("spec", prompts.SPEC, self.task_md() + "\n# Current spec.md\n"
                            + (self.ws.path / "spec.md").read_text() + "\n"
                            + prompts.SPEC_REVISE.format(issues=review), self.ws.path)
+    problems, forced = await self.rank_spec() if self.on["spec"] else ([], [])
     self.deliverables = self.book.deliverables()
     if not self.deliverables:
       self.metrics.emit("spec_fallback", reason="no deliverable path found")
     self.ws.commit(self.ws.path, "spec")
     self.metrics.emit("phase_end", deliverables=self.deliverables, items=len(self.book.items),
                       by_importance={f"P{i}": sum(it["importance"] == i for it in self.book.items)
-                                     for i in (1, 2, 3)})
+                                     for i in (1, 2, 3)},
+                      by_kind={k: sum(it["kind"] == k for it in self.book.items) for k in specbook.KINDS},
+                      links=sum(len(it["depends_on"]) for it in self.book.items),
+                      p1_tops=self.book.p1_tops(), rank_problems=problems, forced=forced)
 
   async def phase_eval(self):
     """eval.py is generated; the Spec role adds ranked check scripts to tests/ one by one."""
@@ -403,6 +482,9 @@ class GitLoop:
       await self.agent("spec", prompts.EVAL, self.task_md() + "\n# spec.md\n"
                        + (self.ws.path / "spec.md").read_text() + "\nAdd the checks.",
                        self.ws.path, label="eval", rule="eval")
+      unchecked = await self.add_value_checks()
+    else:
+      unchecked = []
     await self.box.sync("evalcheck", self.ws.path)
     ev = await self.box.run_eval("evalcheck")
     if not ev["ok"] or ev["gate"]:
@@ -413,7 +495,7 @@ class GitLoop:
     checks = sorted(p.name for p in (self.ws.path / "tests").glob("check_P*.py"))
     self.metrics.emit("phase_end", eval_tag=self.eval_tag, checks=checks,
                       by_importance={f"P{i}": sum(c.startswith(f"check_P{i}") for c in checks)
-                                     for i in (1, 2, 3)})
+                                     for i in (1, 2, 3)}, values_without_check=unchecked)
 
   # -- evaluation ---------------------------------------------------------------
   async def evaluate(self, st, rerun=True):

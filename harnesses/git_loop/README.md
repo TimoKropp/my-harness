@@ -33,6 +33,29 @@ task.md  spec.md  spec.json  eval.py  tests/  solution/  attacks/  notes.md  res
 - `notes.md` and `results.tsv` are written by the controller only, which commits
   them between iterations.
 
+### Ranked spec with dependencies (enforced)
+
+Spec items have ids (`#n`) and may name the items they build on (`spec_add ... depends_on`,
+`spec_link`). Dependency rule: an item something depends on ranks at least as high as that
+item, so the root of a chain (e.g. the power-to-energy conversion under an annual energy
+value, under an economic value) carries the highest rank, and within a rank roots come first
+in spec.md. The controller applies the rule on every change (`spec_rank` cannot push a root
+below an item that needs it; cycles are refused).
+
+After the Spec (and Review) step the controller checks the rank rules (`spec_rules`): at most
+`max_p1_share` (0.4) of the non-deliverable items are P1 on their own (roots raised by a P1
+item do not count), some P2/P3 exist, there is at least one value item, and every value item
+names its dependencies. It re-prompts the Spec role with the problems up to `rounds` (2)
+times; if they remain and `force` is on, `force_rank` demotes P1 items nothing depends on
+(assumptions and methods to P3, others to P2, newest first) until the share fits. Events:
+`spec_rank_problems`, `spec_rank_forced`; `phase_end` (spec) logs P1/P2/P3, kinds, links,
+`p1_tops`, the problems and the forced ids.
+
+Every check belongs to one spec item (`add_check item=<id>`) and takes its importance, so
+checks are ranked exactly like the spec (file `tests/check_P<n>_<seq>_i<id>_<name>.py`).
+Value items without a check get one more Eval round (`eval_value_rounds`); the rest are
+logged as `values_without_check`.
+
 ### Score: two schemes (`score.mode`)
 
 The parts below are measured for every state. How they are compared is set by `score.mode`:
@@ -136,6 +159,8 @@ characters) identifies the resolved config.
 | `worker_max_turns` | 60 | turn limit per Worker/Refiner step |
 | `nudge.<role>` | worker/refiner `[12, 15]`, critic `[8, 5]`, spec/eval `[6, 8]` | `[first, rolling]`: after `first` tool calls without progress, and after `rolling` calls without new progress since the last one, the tool result gets a `[controller: ...]` line telling the role to write now. Progress = a `solution/` write or run (worker, refiner), an `attacks/` write (critic, until `critic_k` attacks), `spec_add` (spec), `add_check` (eval). The critic is also nudged when its turns left fall to 2 × missing attacks. Switch off with `components.nudge` |
 | `judge_veto` | 2.0 | a gate-passing state judged below this counts as gate 0 |
+| `spec_rules` | `max_p1_share` 0.4, `min_items` 4, `rounds` 2, `force` true | rank rules for the spec, re-prompts, forced ranking |
+| `eval_value_rounds` | 1 | extra Eval rounds for value items without a check |
 | `score.mode` | `weighted` | `weighted` = (gate, progress) with `score.weights` and `score.min_gain`; `lexicographic` = the 5-tuple |
 | `score.weights` | checks 0.35, judge 0.30, agreement 0.20, survived 0.15 | weights of the progress parts |
 | `score.min_gain` | 0.01 | progress a candidate must gain over main to be accepted (same gate) |

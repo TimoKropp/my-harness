@@ -41,6 +41,11 @@ DEFAULTS = {
     # The Critic is also nudged when its remaining turns get close to the attacks still missing.
     "nudge": {"worker": [12, 15], "refiner": [12, 15], "critic": [8, 5], "spec": [6, 8], "eval": [6, 8]},
     "judge_veto": 2.0,
+    # rank rules for the spec (specbook.problems): at most max_p1_share of the non-deliverable
+    # items P1 on their own (dependency roots raised by a P1 item do not count), some P2/P3, value
+    # items linked to what they depend on. Up to `rounds` re-prompts, then force_rank if `force`.
+    "spec_rules": {"max_p1_share": 0.4, "min_items": 4, "rounds": 2, "force": True},
+    "eval_value_rounds": 1,    # extra Eval rounds for value items without a check
     # score scheme: "weighted" = (gate, progress), progress a weighted mean of the parts
     # (checks with SCORE partial credit, continuous agreement, survived, judge/10); a candidate
     # needs progress >= main + min_gain. "lexicographic" = the 5-tuple of the first runs.
