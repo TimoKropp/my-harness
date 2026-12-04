@@ -234,7 +234,6 @@ class Registry:
     entry.pop("derived", None)  # only tools create derived entries
     async with self._lock:
       self.entries[entry["id"]] = entry
-    self.tracer.emit("tool_call", None, tool="register_input", id=entry["id"], type=kind)
     if kind == "value":
       await self._check_value(entry)
     elif kind == "table":

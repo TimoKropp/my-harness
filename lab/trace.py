@@ -48,9 +48,8 @@ CONTEXT = contextvars.ContextVar(
 
 
 def set_context(**kw):
-  ctx = {**CONTEXT.get(), **kw}
-  CONTEXT.set(ctx)
-  return ctx
+  """Sets who is acting; returns a token for CONTEXT.reset()."""
+  return CONTEXT.set({**CONTEXT.get(), **kw})
 
 
 def excerpts_allowed():

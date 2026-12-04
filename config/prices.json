@@ -1,0 +1,4 @@
+{
+  "_comment": "USD je Token pro Modell (MODEL_NAME). Quelle: Vertex-AI-Preisseite, global endpoint, Einführungspreise bis 2026-12-31 (Stand 2026-12-04). Fehlt ein Modell, werden Kosten als n/a geloggt.",
+  "gemini-3.8-flash": {"p_in": 7.5e-7, "p_cache": 7.5e-8, "p_out": 3.75e-6}
+}

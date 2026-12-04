@@ -1,0 +1,9 @@
+{
+  "_comment": "Grober Prior pro Experiment (anfangs geschätzt, nach Läufen anpassen). budget_i = expected_cost_usd * margin; zeit_i = expected_time_sec. Nur Messung, kein Abbruch.",
+  "margin": 1.3,
+  "abort_over_budget": 2.0,
+  "forecast_after_share": 0.5,
+  "forecast_over_budget": 1.5,
+  "default": {"expected_cost_usd": 0.15, "expected_time_sec": 1200},
+  "by_discipline": {}
+}
