@@ -59,10 +59,14 @@ def agreement(values, others, rtol):
   return agreed / counted if counted else 0.0
 
 
+WEIGHT = {1: 3, 2: 2, 3: 1}
+
+
 def checks_passed(checks):
-  """Share of eval checks with ok true (0 without checks)."""
+  """Importance-weighted share of eval checks passed (P1 x3, P2 x2, P3 x1; 0 without checks)."""
   checks = [c for c in checks or [] if isinstance(c, dict)]
-  return sum(c.get("ok") is True for c in checks) / len(checks) if checks else 0.0
+  w = [WEIGHT.get(c.get("importance"), 1) for c in checks]
+  return sum(wi for wi, c in zip(w, checks) if c.get("ok") is True) / sum(w) if checks else 0.0
 
 
 def survived(results):

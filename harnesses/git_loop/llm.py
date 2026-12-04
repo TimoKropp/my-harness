@@ -39,7 +39,7 @@ def effort_for(model, configured=None):
   return "max" if any(m in model.lower() for m in MAX_EFFORT_MODELS) else "high"
 
 
-def tool(name, description, **params):
+def tool(name, description, /, **params):
   return {"type": "function", "function": {
       "name": name, "description": description,
       "parameters": {"type": "object", "properties": {k: {"type": v} for k, v in params.items()},

@@ -36,6 +36,8 @@ DEFAULTS = {
     "reserve_sec": 1200,    # the loop stops when this much task time is left
     "worker_max_sec": 2400,
     "worker_max_turns": 60,
+    "worker_nudge_after": 12,  # tool calls without a solution/ write before the controller nudges
+    "judge_veto": 2.0,         # a gate-passing state the judge scores below this counts as gate 0
     "role_max_sec": 900,
     "role_max_turns": 25,
     "solution_timeout_sec": 600,

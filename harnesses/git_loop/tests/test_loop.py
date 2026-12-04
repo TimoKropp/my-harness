@@ -16,21 +16,18 @@ def run_py(target, area, extra=""):
   return (f"import json, os, pathlib\n{extra}\n"
           f"p = pathlib.Path(os.environ['OUT_DIR'] + {target!r})\n"
           "p.parent.mkdir(parents=True, exist_ok=True)\n"
-          f"p.write_text(json.dumps({{'area': {area}}}))\n")
+          f"p.write_text(json.dumps({{'area': {area}, 'note': 'rectangle area from dims.txt, width x height'}}))\n")
 
 
-EVAL_PY = """import json, os, pathlib
+CHECK_AREA = """import json, os, pathlib, sys
 target = {target!r}
-out = pathlib.Path(os.environ["OUT_DIR"] + target)
-checks, values = [], {{}}
+w, h = map(float, pathlib.Path(os.environ["PROJECT_DIR"], "dims.txt").read_text().split())
 try:
-  w, h = map(float, pathlib.Path(os.environ["PROJECT_DIR"], "dims.txt").read_text().split())
-  area = json.loads(out.read_text())["area"]
-  values["area"] = area
-  checks.append({{"name": "area", "ok": abs(area - w * h) < 1e-9, "detail": str(area)}})
+  area = json.loads(pathlib.Path(os.environ["OUT_DIR"] + target).read_text())["area"]
 except Exception as e:
-  checks.append({{"name": "read", "ok": False, "detail": str(e)}})
-print(json.dumps({{"gate": all(c["ok"] for c in checks), "checks": checks, "values": values}}))
+  sys.exit(f"no area: {{e}}")
+print(f"VALUE area {{area}}")
+sys.exit(0 if abs(area - w * h) < 1e-9 else f"area {{area}} != {{w * h}}")
 """
 
 
@@ -52,16 +49,18 @@ def make_cfg(tmp_path, **over):
 def full_script(target):
   def script(role, label, step, msgs):
     if role == "spec":
-      if step == 0:
-        return reply(None, [call("ws_write", path="spec.md", content=(
-            f"```deliverables\n{target}\n```\n## Key values\n- area (m2)\n"))])
-      return reply("spec written")
+      steps = [call("spec_add", importance=3, kind="assumption", text="dims.txt holds width and height"),
+               call("spec_add", importance=1, kind="requirement", text="area = width * height"),
+               call("spec_add", importance=2, kind="value", text="area in m2"),
+               call("ws_write", path="spec.md", content="overwrite")]
+      return reply(None, [steps[step]]) if step < len(steps) else reply("spec written")
     if role == "spec_review":
       return reply("APPROVE")
     if role == "eval":
-      steps = [call("ws_write", path="eval.py", content=EVAL_PY.format(target=target)),
+      steps = [call("add_check", importance=1, name="area matches dims", code=CHECK_AREA.format(target=target)),
+               call("add_check", importance=3, name="broken", code="def ("),
                call("try_eval")]
-      return reply(None, [steps[step]]) if step < len(steps) else reply("eval written")
+      return reply(None, [steps[step]]) if step < len(steps) else reply("checks written")
     if role == "worker":
       plan = {
           "i1c0": [call("ws_write", path="eval.py", content="print('{\"gate\": true}')"),
@@ -97,7 +96,7 @@ def test_full_loop(tmp_path, env, fake_model):
   final = asyncio.run(loop.solve())
   assert final == "refined: area 12"
   # the deliverable of the best state is published
-  assert json.loads(pathlib.Path(target).read_text()) == {"area": 12}
+  assert json.loads(pathlib.Path(target).read_text())["area"] == 12
   ws = loop.ws
   log = ws.out("log", "--format=%s", "main").splitlines()
   assert log[-3:] == ["eval", "spec", "init: task"]
@@ -109,7 +108,12 @@ def test_full_loop(tmp_path, env, fake_model):
   assert ws.unchanged("eval/v1", "main", ["task.md", "spec.md", "eval.py"])
   ev = read_jsonl(ws.base / "metrics.jsonl")
   denied = [e for e in ev if e["event"] == "permission_denied"]
-  assert {(e["role"], e["path"]) for e in denied} == {("worker", "eval.py"), ("critic", "solution/run.py")}
+  assert {(e["role"], e["path"]) for e in denied} == {
+      ("worker", "eval.py"), ("critic", "solution/run.py"), ("spec", "spec.md")}
+  # the spec is ranked: P1 before P2 before P3, whatever the order of spec_add calls
+  spec = (ws.path / "spec.md").read_text()
+  assert spec.index("[P1] (deliverable)") < spec.index("[P1] (requirement)") < spec.index("[P2]") < spec.index("[P3]")
+  assert sorted(p.name for p in (ws.path / "tests").glob("*.py")) == ["check_P1_01_area_matches_dims.py"]
   cands = {e["label"]: e for e in ev if e["event"] == "candidate"}
   assert cands["i1c0"]["decision"] == "accepted" and cands["i1c1"]["decision"] == "discarded"
   assert cands["i1c1"]["score"]["gate"] == 0
@@ -141,12 +145,15 @@ def test_all_off_is_single_pass(tmp_path, env, fake_model):
   cfg = config.deep_merge(cfg, config.all_off())
   loop = GitLoop(sess, cfg, env)
   assert asyncio.run(loop.solve()) == "wrote it"
-  # the default gate only checks that the file exists: the (wrong) answer is delivered
-  assert json.loads(pathlib.Path(target).read_text()) == {"area": 13}
+  # without llm checks the built-in gate only checks the file: the (wrong) answer is delivered
+  assert json.loads(pathlib.Path(target).read_text())["area"] == 13
   assert [c[0] for c in fm.calls] == ["worker", "worker"]
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
   assert [e["event"] for e in ev if e["event"] in ("spec_fallback", "candidate", "publish")] == [
-      "spec_fallback", "candidate", "publish"]
+      "candidate", "publish"]
+  assert next(e for e in ev if e["event"] == "candidate")["key"][0] == 1
+  # the minimal spec (deliverable named in the task) exists without the Spec role
+  assert "[P1] (deliverable)" in (loop.ws.path / "spec.md").read_text()
 
 
 def test_failure_keeps_published_main(tmp_path, env, fake_model):
@@ -162,32 +169,75 @@ def test_failure_keeps_published_main(tmp_path, env, fake_model):
   fake_model(script)
   loop = GitLoop(sess, make_cfg(tmp_path), env)
   asyncio.run(loop.solve())
-  assert json.loads(pathlib.Path(target).read_text()) == {"area": 12}
+  assert json.loads(pathlib.Path(target).read_text())["area"] == 12
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
   assert any(e["event"] == "error" and "boom" in e["error"] for e in ev)
   assert any(e["event"] == "bundle" for e in ev)
 
 
-def test_constant_false_eval_falls_back_to_default_gate(tmp_path, env, fake_model):
-  """An eval.py that always prints gate false is rejected; the default gate is used."""
+def test_placeholder_output_fails_the_builtin_gate(tmp_path, env, fake_model):
   sess, target = make_session(tmp_path)
-  base = full_script(target)
-  constant = "print('{\"gate\": false, \"checks\": [], \"values\": {}}')"
 
   def script(role, label, step, msgs):
-    if role == "eval":
-      return reply(None, [call("ws_write", path="eval.py", content=constant)]) if step == 0 \
-          else reply("done")
+    if step == 0:
+      return reply(None, [call("ws_write", path="solution/run.py", content=(
+          "import os, pathlib\n"
+          f"p = pathlib.Path(os.environ['OUT_DIR'] + {target!r})\n"
+          "p.parent.mkdir(parents=True, exist_ok=True)\np.write_text('dummy')\n"))])
+    return reply("done")
+
+  fake_model(script)
+  loop = GitLoop(sess, config.deep_merge(make_cfg(tmp_path), config.all_off()), env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  cand = next(e for e in ev if e["event"] == "candidate")
+  assert cand["key"][0] == 0 and cand["decision"] == "accepted"  # still beats "no solution"
+
+
+def test_judge_veto_demotes_gate(tmp_path, env, fake_model):
+  sess, target = make_session(tmp_path)
+  base = full_script(target)
+
+  def script(role, label, step, msgs):
+    if role == "judge":
+      return reply(json.dumps({"score": 0, "reasons": "placeholder content"}))
     return base(role, label, step, msgs)
 
   fake_model(script)
   cfg = make_cfg(tmp_path, max_iterations=1, refine_rounds=0)
+  cfg["components"]["critic"] = False
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  c0 = next(e for e in ev if e["event"] == "candidate" and e["label"] == "i1c0")
+  assert c0["key"][0] == 0 and "judge veto" in c0["reason"]
+  assert any(e["event"] == "judge_veto" for e in ev)
+
+
+def test_worker_nudge_and_spec_kept_on_timeout(tmp_path, env, fake_model):
+  sess, target = make_session(tmp_path)
+  base = full_script(target)
+  seen = []
+
+  def script(role, label, step, msgs):
+    if role == "worker":
+      if msgs[-1]["role"] == "tool" and "[controller:" in msgs[-1]["content"]:
+        seen.append(step)
+        if step < 20:
+          return reply(None, [call("ws_write", path="solution/run.py", content=run_py(target, "3*4"))])
+      if step < 14 and not seen:
+        return reply(None, [call("bash", command="ls")])
+      return reply("done")
+    return base(role, label, step, msgs)
+
+  fake_model(script)
+  cfg = make_cfg(tmp_path, max_iterations=1, workers=1, refine_rounds=0, role_max_turns=2)
   cfg["components"].update(critic=False, judge=False)
   loop = GitLoop(sess, cfg, env)
   asyncio.run(loop.solve())
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
-  fb = [e for e in ev if e["event"] == "eval_fallback"]
-  assert fb and "OUT_DIR" in fb[0]["reason"]
-  assert "DELIVERABLES" in (loop.ws.path / "eval.py").read_text()
-  # with the default gate the correct candidate passes
-  assert next(e for e in ev if e["event"] == "candidate" and e["label"] == "i1c0")["key"][0] == 1
+  assert seen and seen[0] == 12  # nudged after 12 calls without a solution/ write
+  assert any(e["event"] == "worker_nudge" for e in ev)
+  # the spec step ended after 2 turns, but the items it added are kept
+  spec = (loop.ws.path / "spec.md").read_text()
+  assert "[P3] (assumption)" in spec and "[P1] (requirement)" in spec

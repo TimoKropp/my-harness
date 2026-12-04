@@ -67,7 +67,7 @@ class Msg:
 _n = [0]
 
 
-def call(name, **args):
+def call(name, /, **args):
   _n[0] += 1
   return {"id": f"c{_n[0]}", "type": "function",
           "function": {"name": name, "arguments": json.dumps(args)}}

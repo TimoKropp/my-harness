@@ -86,8 +86,8 @@ def fig_architecture(out):
   ax.axis("off")
   c = ROLE_COLOR
   # phases
-  box(ax, 0.1, 4.3, 1.8, 0.9, "Spec", "Spec writes spec.md\nSpec-Review checks it", c["spec"])
-  box(ax, 2.3, 4.3, 1.8, 0.9, "Eval", "Spec writes eval.py, tests/\nfrozen: tag eval/v1", c["spec"])
+  box(ax, 0.1, 4.3, 1.8, 0.9, "Spec", "ranked items (P1-P3)\nsaved one by one; Review", c["spec"])
+  box(ax, 2.3, 4.3, 1.8, 0.9, "Eval", "ranked check scripts\neval.py generated, tagged", c["spec"])
   box(ax, 4.5, 4.3, 2.6, 0.9, "Loop (n iterations)", "stop: patience, budget, time", c["worker"])
   box(ax, 7.5, 4.3, 2.3, 0.9, "Refine + publish", "Refiner: 1 candidate\nmain -> deliverables", c["refiner"])
   arrow(ax, (1.9, 4.75), (2.3, 4.75))
@@ -109,10 +109,10 @@ def fig_architecture(out):
   arrow(ax, (9.0, 2.3), (8.85, 1.35), "else")
   arrow(ax, (5.3, 0.85), (3.5, 2.3), "next iteration", rad=-0.25)
   ax.text(0.1, 1.45, "Score tuple, compared in order:", fontsize=8, weight="bold")
-  ax.text(0.1, 0.35, "1  gate (eval.py passes)\n2  agreement between independent solutions\n"
-          "3  share of Critic attacks survived\n4  LLM judge, fixed rubric\n5  share of eval checks passed (tie-break)", fontsize=8,
+  ax.text(0.1, 0.35, "1  gate (all P1 checks pass; judge veto)\n2  agreement between independent solutions\n"
+          "3  share of Critic attacks survived\n4  LLM judge, fixed rubric\n5  weighted share of checks passed (tie-break)", fontsize=8,
           linespacing=1.5, color=TEXT)
-  ax.text(9.9, 5.45, "workspace: task.md spec.md eval.py tests/ solution/ notes.md results.tsv",
+  ax.text(9.9, 5.45, "workspace: task.md spec.md spec.json eval.py tests/ solution/ attacks/ notes.md results.tsv",
           ha="right", fontsize=7, color=TEXT2)
   fig.savefig(out / "fig1_architecture.png", dpi=DPI, bbox_inches="tight")
   plt.close(fig)

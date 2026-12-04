@@ -17,7 +17,7 @@ is implemented unless marked.
 - **Learning across tasks** is out of scope for this version (no state outside
   the workspace).
 
-## Iterative, importance-ranked spec and evals (user note, 2026-12-04)
+## Iterative, importance-ranked spec and evals (user note, 2026-12-04) — implemented (specbook.py), except reuse across tasks
 
 Observation: in run 2 the Spec role ran out of time before writing anything
 (failure journal, 2026-12-04, spec phase), and in run 1 the Eval role left a

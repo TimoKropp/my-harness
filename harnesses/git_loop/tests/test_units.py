@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from harnesses.git_loop import config, gitws, score
+from harnesses.git_loop import config, gitws, score, specbook
 from harnesses.git_loop.controller import allowed
 from harnesses.git_loop.taskbox import deliverables_from_instruction, last_json, parse_deliverables
 
@@ -19,6 +19,8 @@ def test_score_is_lexicographic():
   assert score.Score(0, checks=0.6).better_than(score.Score(0, checks=0.2))
   assert score.Score(1, judge=7, checks=0.0).better_than(score.Score(1, judge=6, checks=1.0))
   assert score.checks_passed([{"ok": True}, {"ok": False}, {"ok": "yes"}, "x"]) == pytest.approx(1 / 3)
+  # weighted by importance: P1 x3, P2 x2, P3 x1
+  assert score.checks_passed([{"ok": True, "importance": 1}, {"ok": False, "importance": 3}]) == 0.75
 
 
 def test_agreement_and_survived():
@@ -55,7 +57,8 @@ def test_write_rules():
   for bad in ("eval.py", "../solution/run.py", "/solution/run.py", "solution/../eval.py",
               "solution/.git/config", ".git/HEAD", ""):
     assert allowed("worker", bad) is None, bad
-  assert allowed("eval", "tests/test_a.py") and allowed("eval", "eval.py")
+  # spec and checks only through spec_add / add_check; eval.py is generated
+  assert allowed("eval", "tests/test_a.py") is None and allowed("spec", "spec.md") is None
   assert allowed("critic", "attacks/a1_1.py") and not allowed("critic", "solution/run.py")
   assert allowed("judge", "notes.md") is None
 
@@ -101,3 +104,18 @@ def test_workspace_ratchet_attempts_bundle_and_no_remotes(tmp_path):
     ws.merge_ff(bad)
   with pytest.raises(gitws.GitError, match="remotes"):
     ws.bundle(tmp_path / "art" / "ws2.bundle")
+
+
+def test_specbook_ranks_items_and_renders_runbook():
+  b = specbook.SpecBook()
+  b.add(1, "deliverable", "/w/out/a.zip (named in the task)", source="controller")
+  assert b.add(3, "assumption", "x")[0] == 2
+  assert b.add(1, "requirement", "must hold")[0] == 2   # goes before the P3 item
+  assert b.add(2, "value", "v in m")[0] == 3
+  assert b.add(9, "weird-kind", "clamped")[1]["importance"] == 3
+  assert b.add(1, "deliverable", "/w/out/a.zip again")[0] is None
+  assert b.add(1, "deliverable", "relative/path.zip")[0] is None
+  assert [it["importance"] for it in b.items] == [1, 1, 2, 3, 3]
+  md = b.render()
+  assert "```deliverables\n/w/out/a.zip\n```" in md and md.index("[P2]") < md.index("[P3]")
+  assert specbook.check_filename(1, 3, "Sheets present!") == "tests/check_P1_03_sheets_present.py"

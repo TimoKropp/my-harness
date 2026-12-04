@@ -21,14 +21,14 @@ import secrets
 import time
 
 from . import config as config_mod
-from . import gitws, llm, prompts, score as score_mod
+from . import gitws, llm, prompts, score as score_mod, specbook
 from .metrics import Ledger, Metrics
 from .taskbox import TaskBox, deliverables_from_instruction, parse_deliverables
 
-FROZEN = ("task.md", "spec.md", "eval.py")
+FROZEN = ("task.md", "spec.md", "spec.json", "eval.py")
 WRITE_RULES = {
-    "spec": ("spec.md",),
-    "eval": ("eval.py", "tests/"),     # the Spec role in the Eval phase
+    "spec": (),          # spec items only through spec_add (ranked, saved at once)
+    "eval": (),          # checks only through add_check; eval.py is generated
     "worker": ("solution/",),
     "refiner": ("solution/",),
     "critic": ("attacks/",),
@@ -37,28 +37,6 @@ WRITE_RULES = {
 }
 RESULTS_HEADER = "iteration\tlabel\tcommit\tgate\tagreement\tsurvived\tjudge\tdecision\tcost_usd\telapsed_s\n"
 FINAL_RESERVE_SEC = 300  # kept free for evaluating, publishing and the bundle
-
-DEFAULT_EVAL = '''"""Default gate (llm_eval off): every deliverable exists, is not empty and opens."""
-import json, os, pathlib, zipfile
-
-DELIVERABLES = {deliverables}
-out = pathlib.Path(os.environ.get("OUT_DIR", "out"))
-checks = []
-for d in DELIVERABLES:
-  p = out / d.lstrip("/")
-  ok, detail = p.is_file() and p.stat().st_size > 0, ""
-  if ok and p.suffix == ".zip":
-    ok = zipfile.is_zipfile(p); detail = "" if ok else "not a zip file"
-  if ok and p.suffix == ".json":
-    try: json.loads(p.read_text())
-    except ValueError: ok, detail = False, "invalid JSON"
-  checks.append({{"name": "exists:" + d, "ok": ok, "detail": detail or ("" if ok else "missing or empty")}})
-if not DELIVERABLES:
-  files = [p for p in out.rglob("*") if p.is_file()]
-  checks.append({{"name": "any output", "ok": bool(files), "detail": f"{{len(files)}} files"}})
-print(json.dumps({{"gate": all(c["ok"] for c in checks), "checks": checks, "values": {{}}}}))
-'''
-
 
 def allowed(rule, rel):
   rel = posixpath.normpath(rel.strip()) if rel and rel.strip() else ""
@@ -106,6 +84,8 @@ class GitLoop:
     self.deliverables = []
     self.eval_tag = "eval/v1"
     self.published_sha = None
+    self.book = specbook.SpecBook()
+    self.progress = {}  # label -> {"calls": n, "wrote": bool} for the worker nudge
 
   # -- runtime interface for llm.run_agent -------------------------------------
   def model_for(self, role):
@@ -146,11 +126,25 @@ class GitLoop:
     if role in ("worker", "refiner"):
       defs.append(llm.tool("run_candidate", "Run solution/run.py and eval.py on your current files "
                            "in the task container; returns the run output and the eval result."))
+    if rule == "spec":
+      defs.append(llm.tool("spec_add", "Add one spec item at its importance rank; saved at once. "
+                           "importance: 1 (P1 required), 2 (P2 important), 3 (P3 nice to have); kind: "
+                           + ", ".join(specbook.KINDS) + ".", importance="integer", kind="string",
+                           text="string"))
     if rule == "eval":
+      defs.append(llm.tool("add_check", "Add one check script (Python source) at its importance; saved "
+                           "at once. Exit 0 = requirement holds.", importance="integer", name="string",
+                           code="string"))
       defs.append(llm.tool("try_eval", "Run eval.py against an empty output folder."))
 
     async def execute(name, args):
       self.metrics.emit("tool", role=role, name=name, label=label)
+      result = await run(name, args)
+      if role in ("worker", "refiner"):
+        result += self.nudge(label, name, args)
+      return result
+
+    async def run(name, args):
       if name == "bash":
         r = await self.box.sh(args.get("command", ""), 120)
         return f"exit code {r.get('exit_code')}\n{r.get('output', '')}"
@@ -179,6 +173,25 @@ class GitLoop:
         return f"wrote {p.stat().st_size} bytes to {rel}"
       if name == "run_candidate" and role in ("worker", "refiner"):
         return await self.try_candidate(label, tree)
+      if name == "spec_add" and rule == "spec":
+        pos, item = self.book.add(args.get("importance"), args.get("kind"), args.get("text"))
+        if pos is None:
+          return f"error: {item}"
+        self.save_spec()
+        self.metrics.emit("spec_item", importance=item["importance"], kind=item["kind"], rank=pos)
+        return f"added as item {pos} of {len(self.book.items)} ([P{item['importance']}] {item['kind']})"
+      if name == "add_check" and rule == "eval":
+        code = str(args.get("code", ""))
+        try:
+          compile(code, "check", "exec")
+        except SyntaxError as exc:
+          return f"error: the check does not compile: {exc}"
+        seq = len(list((tree / "tests").glob("check_P*.py"))) + 1
+        rel = specbook.check_filename(args.get("importance"), seq, args.get("name"))
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tree / rel).write_text(code)
+        self.metrics.emit("check_added", file=rel)
+        return f"saved {rel}"
       if name == "try_eval" and rule == "eval":
         await self.box.sync("evalcheck", tree)
         ev = await self.box.run_eval("evalcheck")
@@ -186,6 +199,22 @@ class GitLoop:
       return f"error: no tool named {name}"
 
     return defs, execute
+
+  def nudge(self, label, name, args):
+    """A worker that keeps exploring without writing solution/ is told to code now."""
+    st = self.progress.setdefault(label, {"calls": 0, "wrote": False})
+    st["calls"] += 1
+    if name == "ws_write" and str(args.get("path", "")).startswith("solution/"):
+      st["wrote"] = True
+    after = self.cfg["worker_nudge_after"]
+    if not st["wrote"] and after and st["calls"] >= after:
+      self.metrics.emit("worker_nudge", label=label, calls=st["calls"])
+      return (f"\n[controller: {st['calls']} tool calls and no solution/ file written yet. Stop "
+              "exploring: write a complete first solution/run.py now from the spec, then run_candidate.]")
+    return ""
+
+  def save_spec(self):
+    self.book.save(self.ws.path / "spec.json", self.ws.path / "spec.md")
 
   async def try_candidate(self, label, tree):
     lbl = f"{label}-try"
@@ -216,71 +245,50 @@ class GitLoop:
     return f"# Task\n\nWorking folder: {self.s.workdir}\n\n{self.s.instruction}\n"
 
   async def phase_spec(self):
+    """Minimal spec first (deliverables named in the task), then ranked items added one by one."""
     self.metrics.context["phase"] = "spec"
-    fallback = deliverables_from_instruction(self.s.instruction, self.s.workdir)
-    spec_path = self.ws.path / "spec.md"
+    for d in deliverables_from_instruction(self.s.instruction, self.s.workdir):
+      self.book.add(1, "deliverable", f"{d} (named in the task)", source="controller")
+    self.save_spec()
     if self.on["spec"]:
-      await self.agent("spec", prompts.SPEC, self.task_md() + "\nWrite spec.md.", self.ws.path)
-      if spec_path.is_file() and self.on["spec_review"]:
-        review = await self.agent("spec_review", prompts.SPEC_REVIEW,
-                                  self.task_md() + "\n# spec.md\n" + spec_path.read_text(), self.ws.path)
+      await self.agent("spec", prompts.SPEC, self.task_md() + "\n# Current spec.md\n"
+                       + (self.ws.path / "spec.md").read_text() + "\nAdd the spec items.", self.ws.path)
+      if self.on["spec_review"]:
+        review = await self.agent("spec_review", prompts.SPEC_REVIEW, self.task_md() + "\n# spec.md\n"
+                                  + (self.ws.path / "spec.md").read_text(), self.ws.path)
         approved = review.strip("*_. \n").upper().startswith("APPROVE")
         self.metrics.emit("spec_review", approved=approved, issues=review[:1500])
         if not approved and review.strip():
-          await self.agent("spec", prompts.SPEC, self.task_md() + "\n"
+          await self.agent("spec", prompts.SPEC, self.task_md() + "\n# Current spec.md\n"
+                           + (self.ws.path / "spec.md").read_text() + "\n"
                            + prompts.SPEC_REVISE.format(issues=review), self.ws.path)
-    if not spec_path.is_file() or not parse_deliverables(spec_path.read_text()):
-      head = spec_path.read_text() if spec_path.is_file() else "See task.md.\n"
-      spec_path.write_text("```deliverables\n" + "\n".join(fallback) + "\n```\n\n" + head)
-      self.metrics.emit("spec_fallback", deliverables=fallback)
-    self.deliverables = parse_deliverables(spec_path.read_text())
+    self.deliverables = self.book.deliverables()
+    if not self.deliverables:
+      self.metrics.emit("spec_fallback", reason="no deliverable path found")
     self.ws.commit(self.ws.path, "spec")
-    self.metrics.emit("phase_end", deliverables=self.deliverables)
-
-  def write_default_eval(self):
-    (self.ws.path / "eval.py").write_text(DEFAULT_EVAL.format(deliverables=repr(self.deliverables)))
+    self.metrics.emit("phase_end", deliverables=self.deliverables, items=len(self.book.items),
+                      by_importance={f"P{i}": sum(it["importance"] == i for it in self.book.items)
+                                     for i in (1, 2, 3)})
 
   async def phase_eval(self):
+    """eval.py is generated; the Spec role adds ranked check scripts to tests/ one by one."""
     self.metrics.context["phase"] = "eval"
-    good = False
+    (self.ws.path / "eval.py").write_text(specbook.render_eval(self.deliverables))
     if self.on["llm_eval"]:
-      user = self.task_md() + "\nWrite eval.py and tests/."
-      for attempt in range(2):
-        await self.agent("spec", prompts.EVAL, user, self.ws.path, label="eval", rule="eval")
-        good, why = await self.eval_works()
-        if good:
-          break
-        user = (self.task_md() + f"\neval.py does not work yet: {why}\nFix eval.py "
-                "(it must print the JSON line, gate false on an empty output folder).")
-      if not good:
-        self.metrics.emit("eval_fallback", reason=why)
-    if not good:
-      self.write_default_eval()
-    self.ws.commit(self.ws.path, "eval")
-    self.ws.tag(self.eval_tag)
-    self.metrics.emit("phase_end", eval_tag=self.eval_tag, llm_eval=good)
-
-  async def eval_works(self):
-    if not (self.ws.path / "eval.py").is_file():
-      return False, "eval.py is missing"
+      await self.agent("spec", prompts.EVAL, self.task_md() + "\n# spec.md\n"
+                       + (self.ws.path / "spec.md").read_text() + "\nAdd the checks.",
+                       self.ws.path, label="eval", rule="eval")
     await self.box.sync("evalcheck", self.ws.path)
     ev = await self.box.run_eval("evalcheck")
-    if not ev["ok"]:
-      return False, "no JSON line with a boolean gate: " + ev["output"][-800:]
-    if ev["gate"]:
-      return False, "gate is true on an empty output folder"
-    # A constant `gate: false` also passes the two checks above, and then no
-    # candidate can ever pass. So eval.py must read $OUT_DIR, name every
-    # deliverable, and report at least one failed check on the empty folder.
-    src = (self.ws.path / "eval.py").read_text(errors="replace")
-    if "OUT_DIR" not in src:
-      return False, "eval.py does not read $OUT_DIR"
-    missing = [d for d in self.deliverables if d.rsplit("/", 1)[-1] not in src]
-    if missing:
-      return False, f"eval.py does not check the deliverables {missing}"
-    if not any(isinstance(c, dict) and c.get("ok") is False for c in ev["checks"]):
-      return False, "no failed check is reported on an empty output folder (checks are empty)"
-    return True, ""
+    if not ev["ok"] or ev["gate"]:
+      self.metrics.emit("error", error=f"generated eval.py on an empty folder: parsed={ev['ok']} "
+                        f"gate={ev['gate']} {ev['output'][-500:]}")
+    self.ws.commit(self.ws.path, "eval")
+    self.ws.tag(self.eval_tag)
+    checks = sorted(p.name for p in (self.ws.path / "tests").glob("check_P*.py"))
+    self.metrics.emit("phase_end", eval_tag=self.eval_tag, checks=checks,
+                      by_importance={f"P{i}": sum(c.startswith(f"check_P{i}") for c in checks)
+                                     for i in (1, 2, 3)})
 
   # -- evaluation ---------------------------------------------------------------
   async def evaluate(self, st, rerun=True):
@@ -301,6 +309,12 @@ class GitLoop:
       if st.sha not in self.judge_cache:
         self.judge_cache[st.sha] = await self.judge(st)
       st.score.judge, st.judge_reasons = self.judge_cache[st.sha]
+      if st.score.judge < self.cfg["judge_veto"]:
+        # e.g. placeholder files that pass the built-in checks: not accepted as passing
+        st.score.gate = 0
+        st.reason = f"judge veto ({st.score.judge:g} < {self.cfg['judge_veto']:g})"
+        self.metrics.emit("judge_veto", label=st.label, judge=st.score.judge,
+                          reasons=st.judge_reasons[:300])
     else:
       st.score.judge = 0.0
 
