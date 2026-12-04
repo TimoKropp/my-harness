@@ -56,14 +56,20 @@ WORKER = """You are an expert engineer. You solve the task in task.md by writing
 your workspace (ws_write; only solution/ is writable). Read spec.md and eval.py first (ws_read); the
 task's files are in the task container (bash and read_file, starting in {workdir}; inspect them, do not
 change them). Compute with code, never by hand; read every input from the project files in run.py.
-Use run_candidate to run solution/run.py and eval.py on your current files; it shows the run output and
-the eval result. Work until the gate passes and the checks hold, then improve correctness.
+spec.md (below) already lists the deliverables, the inputs with their locations and the method: do not
+survey the files again. Open only what you need for the part you are coding. Write a first complete
+solution/run.py early, within your first 10 turns, even if parts are still simple, and run it with
+run_candidate; it shows the run output and every eval check. Then fix the failed checks one by one.
+Your turns are limited: code early, run often.
 When done, reply with a short summary: each deliverable, its target path and the key results.
 
 """ + CONTRACT
 
 WORKER_CONTEXT = """# Task (task.md)
 {task}
+
+# Specification (spec.md)
+{spec}
 
 # State of main
 {main_state}

@@ -15,6 +15,10 @@ def test_score_is_lexicographic():
   assert score.Score(1, 0.5, 0.2, 9).better_than(score.Score(1, 0.5, 0.1, 10))
   assert not score.Score(1, 0.501, 0, 0).better_than(score.Score(1, 0.499, 0, 0))  # rounding
   assert score.Score(0).better_than(score.Score())  # any run beats "no solution"
+  # inside gate 0, more passed checks win; the check share never outranks the judge
+  assert score.Score(0, checks=0.6).better_than(score.Score(0, checks=0.2))
+  assert score.Score(1, judge=7, checks=0.0).better_than(score.Score(1, judge=6, checks=1.0))
+  assert score.checks_passed([{"ok": True}, {"ok": False}, {"ok": "yes"}, "x"]) == pytest.approx(1 / 3)
 
 
 def test_agreement_and_survived():

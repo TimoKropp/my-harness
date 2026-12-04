@@ -41,6 +41,10 @@ task.md  spec.md  eval.py  tests/  solution/  attacks/  notes.md  results.tsv
 3. survived: the share of the Critic's attacks the outputs withstand (exit 0).
 4. judge: an LLM judge score from 0 to 10 on a fixed rubric (`prompts.JUDGE_RUBRIC`),
    cached per commit.
+5. checks: the share of `eval.py` checks passed. This part only breaks ties. With gate 1
+   every check normally passes, so it ranks candidates that all fail the gate, which
+   would otherwise tie at (0, 0, 0, 0). Added after the first smoke run; switch:
+   `components.checks_tiebreak`.
 
 A part whose component is switched off is 0 for everyone. Parts are rounded
 before comparison.
@@ -88,7 +92,8 @@ characters) identifies the resolved config.
 | `budget_usd` | 6.0 | list-price cap per task; with no known price, only time limits the run |
 | `reserve_sec` | 1200 | no new iteration once less time than this remains |
 | `models.<role>` | `null` = `MODEL_NAME` | applies only with `submission_mode: false` (local) |
-| `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `refine`, `ratchet`, `early_publish` |
+| `worker_max_turns` | 60 | turn limit per Worker/Refiner step |
+| `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `checks_tiebreak`, `refine`, `ratchet`, `early_publish` |
 
 The preset `{"preset": "all_off"}` switches every component off and sets 1 worker,
 1 iteration and 0 refine rounds. The result is a single pass: one worker writes

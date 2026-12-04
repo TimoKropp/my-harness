@@ -5,6 +5,9 @@
                with the median of the other gate-passing solutions
   3. survived  share of the Critic's attacks the solution survives
   4. judge     LLM judge score 0..10 on a fixed rubric
+  5. checks    share of eval.py checks passed: only a tie-break (with gate 1
+               all checks normally pass); it ranks candidates that all fail
+               the gate, which otherwise tie at (0, 0, 0, 0)
 
 A part whose component is switched off is 0 for every solution, so it never
 decides a comparison. Parts are rounded before comparing, so noise below the
@@ -21,9 +24,11 @@ class Score:
   agreement: float = 0.0
   survived: float = 0.0
   judge: float = 0.0
+  checks: float = 0.0
 
   def key(self):
-    return (self.gate, round(self.agreement, 2), round(self.survived, 2), round(self.judge, 1))
+    return (self.gate, round(self.agreement, 2), round(self.survived, 2), round(self.judge, 1),
+            round(self.checks, 2))
 
   def better_than(self, other):
     return self.key() > other.key()
@@ -52,6 +57,12 @@ def agreement(values, others, rtol):
     counted += 1
     agreed += close(float(v), float(statistics.median(ref)), rtol)
   return agreed / counted if counted else 0.0
+
+
+def checks_passed(checks):
+  """Share of eval checks with ok true (0 without checks)."""
+  checks = [c for c in checks or [] if isinstance(c, dict)]
+  return sum(c.get("ok") is True for c in checks) / len(checks) if checks else 0.0
 
 
 def survived(results):

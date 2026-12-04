@@ -294,6 +294,8 @@ class GitLoop:
       await self.sync_attacks(st.label)
       st.attacks = await self.box.run_attacks(st.label)
     st.score.gate = int(st.eval["gate"]) if st.eval else 0
+    st.score.checks = (score_mod.checks_passed(st.eval["checks"])
+                       if st.eval and self.on["checks_tiebreak"] else 0.0)
     st.score.survived = score_mod.survived({k: v["survived"] for k, v in st.attacks.items()})
     if self.on["judge"] and st.score.gate == 1:
       if st.sha not in self.judge_cache:
@@ -343,7 +345,7 @@ class GitLoop:
       return "main has no solution yet."
     failed = [c for c in (m.eval or {}).get("checks", []) if not c.get("ok")]
     lost = {k: v["message"] for k, v in m.attacks.items() if not v["survived"]}
-    return (f"score (gate, agreement, survived, judge): {m.score.key()}\n"
+    return (f"score (gate, agreement, survived, judge, checks passed): {m.score.key()}\n"
             f"failed eval checks: {json.dumps(failed)[:2500]}\n"
             f"attacks not survived: {json.dumps(lost)[:2500]}\n"
             f"judge: {m.judge_reasons}\n"
@@ -365,7 +367,9 @@ class GitLoop:
         hint = ("You may restructure or rewrite main's solution; an independent computation of the "
                 "key values is valuable.")
     notes = (self.ws.path / "notes.md").read_text()
-    user = prompts.WORKER_CONTEXT.format(task=self.task_md(), main_state=self.main_state_text(),
+    spec = (self.ws.path / "spec.md").read_text(errors="replace")
+    user = prompts.WORKER_CONTEXT.format(task=self.task_md(), spec=spec[:20000],
+                                         main_state=self.main_state_text(),
                                          notes=notes[-6000:], label=label, hint=hint)
     summary = await self.agent(role, system, user, wt, label=label)
     if summary.strip():

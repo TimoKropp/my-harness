@@ -114,8 +114,8 @@ def test_full_loop(tmp_path, env, fake_model):
   assert cands["i1c0"]["decision"] == "accepted" and cands["i1c1"]["decision"] == "discarded"
   assert cands["i1c1"]["score"]["gate"] == 0
   assert cands["i2c0"]["decision"] == "invalid"
-  assert cands["i2c1"]["key"] == [1, 1.0, 0.5, 6.0] and cands["i2c1"]["decision"] == "discarded"
-  assert cands["r1c0"]["decision"] == "accepted" and cands["r1c0"]["key"] == [1, 1.0, 0.5, 8.0]
+  assert cands["i2c1"]["key"] == [1, 1.0, 0.5, 6.0, 1.0] and cands["i2c1"]["decision"] == "discarded"
+  assert cands["r1c0"]["decision"] == "accepted" and cands["r1c0"]["key"] == [1, 1.0, 0.5, 8.0, 1.0]
   end = ev[-1]
   assert end["event"] == "run_end" and end["key"][0] == 1 and end["cost_total_usd"] > 0
   assert {"spec", "spec_review", "worker", "critic", "refiner", "judge"} <= set(end["tokens"])

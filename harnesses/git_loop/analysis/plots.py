@@ -110,7 +110,7 @@ def fig_architecture(out):
   arrow(ax, (5.3, 0.85), (3.5, 2.3), "next iteration", rad=-0.25)
   ax.text(0.1, 1.45, "Score tuple, compared in order:", fontsize=8, weight="bold")
   ax.text(0.1, 0.35, "1  gate (eval.py passes)\n2  agreement between independent solutions\n"
-          "3  share of Critic attacks survived\n4  LLM judge, fixed rubric", fontsize=8,
+          "3  share of Critic attacks survived\n4  LLM judge, fixed rubric\n5  share of eval checks passed (tie-break)", fontsize=8,
           linespacing=1.5, color=TEXT)
   ax.text(9.9, 5.45, "workspace: task.md spec.md eval.py tests/ solution/ notes.md results.tsv",
           ha="right", fontsize=7, color=TEXT2)

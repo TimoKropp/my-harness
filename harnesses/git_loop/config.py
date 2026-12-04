@@ -35,7 +35,7 @@ DEFAULTS = {
     "budget_usd": 6.0,      # list-price cost cap per task (n/a prices: time only)
     "reserve_sec": 1200,    # the loop stops when this much task time is left
     "worker_max_sec": 2400,
-    "worker_max_turns": 40,
+    "worker_max_turns": 60,
     "role_max_sec": 900,
     "role_max_turns": 25,
     "solution_timeout_sec": 600,
@@ -52,6 +52,7 @@ DEFAULTS = {
         "agreement": True,    # score part 2
         "judge": True,        # score part 4
         "refine": True,       # Refine phase
+        "checks_tiebreak": True,  # score part 5: share of eval checks passed
         "ratchet": True,      # keep only improvements (else every best candidate is merged)
         "early_publish": True,  # publish main after every accepted candidate
     },
