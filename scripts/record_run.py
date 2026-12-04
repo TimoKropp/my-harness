@@ -22,6 +22,11 @@ written as "n/a"):
     the harness default applied)
   - cost: only what you pass with --cost-usd (eval/run.py records no cost)
 
+Traces: TRACE lines of each trial's agent/serve.log go to
+runs/<run-id>/traces/<task>.jsonl; scripts/failure_report.py then writes
+runs/<run-id>/failures.md. RUNS.md and runs.csv get score and most frequent
+failure category per domain (older runs are evaluated in memory, not changed).
+
 Run artifacts are copied to runs/<run-id>/artifacts/, a path the kit leaves
 out of the harness bundle. The entry's top-level artifacts/ (the submission)
 is not touched.
@@ -37,6 +42,9 @@ import shutil
 import subprocess
 import sys
 import tomllib
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import failure_report  # noqa: E402
 
 NA = "n/a"
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -56,6 +64,10 @@ BASE_COLUMNS = [
     "note",
 ]
 SCORE_PREFIX = "score:"
+DOMAIN_SCORE = "score_domain:"
+TOP_FAILURE = "top_failure:"
+DOMAIN_COLUMNS = ([DOMAIN_SCORE + d for d in failure_report.DOMAINS]
+                  + [TOP_FAILURE + d for d in failure_report.DOMAINS])
 
 
 def load_json(path: pathlib.Path):
@@ -189,6 +201,37 @@ def copy_run(run: pathlib.Path, dest: pathlib.Path) -> None:
   if (run / "artifacts").is_dir():
     shutil.rmtree(dest / "artifacts", ignore_errors=True)
     shutil.copytree(run / "artifacts", dest / "artifacts")
+  extract_traces(run, dest)
+
+
+def extract_traces(run: pathlib.Path, dest: pathlib.Path) -> int:
+  """TRACE lines of each measured trial's agent/serve.log -> traces/<task>.jsonl."""
+  res = load_json(run / "results.json") or {}
+  n = 0
+  out_dir = dest / "traces"
+  for t in res.get("tasks", []):
+    log = run / (t.get("trial") or "") / "agent" / "serve.log"
+    if not t.get("trial") or not log.is_file():
+      continue
+    lines = [l[6:] for l in log.read_text(errors="replace").splitlines() if l.startswith("TRACE ")]
+    if lines:
+      out_dir.mkdir(parents=True, exist_ok=True)
+      (out_dir / f"{t['id']}.jsonl").write_text("\n".join(lines) + "\n")
+      n += len(lines)
+  return n
+
+
+def domain_columns(run_id: str) -> dict:
+  """Score and most frequent failure per domain from runs/<id>/failures.json."""
+  d = RUNS / run_id
+  rep = load_json(d / "failures.json")
+  if rep is None and (d / "results.json").is_file():
+    rep = failure_report.build(d)  # in memory only: older run folders stay untouched
+  out = {}
+  for dom in failure_report.DOMAINS:
+    out[DOMAIN_SCORE + dom] = fmt((rep or {}).get("domain_scores", {}).get(dom, NA))
+    out[TOP_FAILURE + dom] = fmt((rep or {}).get("top_failure", {}).get(dom, NA))
+  return out
 
 
 def csv_row(meta: dict) -> dict:
@@ -213,7 +256,7 @@ def csv_row(meta: dict) -> dict:
 
 def write_csv(rows: list[dict]) -> list[str]:
   tasks = sorted({k for r in rows for k in r if k.startswith(SCORE_PREFIX)})
-  cols = BASE_COLUMNS + tasks
+  cols = BASE_COLUMNS + DOMAIN_COLUMNS + tasks
   rows.sort(key=lambda r: (r["date"], r["run_id"]), reverse=True)
   with CSV_PATH.open("w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=cols, restval="", extrasaction="ignore")
@@ -231,14 +274,18 @@ def write_md(rows: list[dict]) -> None:
       "Der Mean Score ist der Mittelwert über die Tasks *des jeweiligen Laufs*; "
       "vergleiche bei unterschiedlicher Task-Auswahl die Scores pro Task "
       "(`runs.csv` bzw. `meta.json`).\n\n"
+      "Score pro Fachgebiet: Mittel der Tasks dieses Fachgebiets (Task-Domain aus "
+      "eval/dev_set.yaml), S/C/E/M = structural/civil/electrical/mechanical. Häufigster "
+      "Fehler: nach Fachgebiet des Experiments aus den Traces (`failures.md` des Laufs); "
+      "Läufe ohne Traces (minimal, plan-verify) haben dort `n/a`.\n\n"
       "`n/a` = von keiner Quelle erfasst (nicht geschätzt). Bei Reasoning-Effort, "
       "Max-Output-Tokens und Max-Turns heißt `n/a`: beim Eintragen war die "
       "Umgebungsvariable nicht gesetzt (eval/run.py speichert diese Werte nicht; "
       "ohne Variable gilt der Default in `serve.py`).\n\n"
   )
   cols = ["Run-ID", "Datum", "Harness-Basis", "Harness-Commit", "Modell",
-          "Parameter", "Tasks", "Mean Score", "Score pro Task", "Laufzeit",
-          "Kosten", "Notiz"]
+          "Parameter", "Tasks", "Mean Score", "Score pro Task", "Score pro Fachgebiet",
+          "Häufigster Fehler pro Fachgebiet", "Laufzeit", "Kosten", "Notiz"]
   lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
   for r in rows:
     params = (f"effort={r['reasoning_effort']}, max_out={r['max_output_tokens']}, "
@@ -248,9 +295,15 @@ def write_md(rows: list[dict]) -> None:
     runtime = r["runtime_sec"] + " s" if r["runtime_sec"] != NA else NA
     cost = "$" + r["cost_usd"] if r["cost_usd"] != NA else NA
     tasks = f"{r['n_tasks']} ({r['n_measured']} gemessen)"
+    doms = failure_report.DOMAINS
+    dscore = " / ".join(f"{d[0].upper()} {r.get(DOMAIN_SCORE + d, NA)}" for d in doms)
+    tops = [f"{d[0].upper()} {r.get(TOP_FAILURE + d, NA)}" for d in doms
+            if r.get(TOP_FAILURE + d, NA) != NA]
+    has_fail = (RUNS / r["run_id"] / "failures.md").is_file()
+    dfail = ("; ".join(tops) or NA) + (f" ([failures.md]({r['run_id']}/failures.md))" if has_fail else "")
     cells = [r["run_id"], r["date"][:10], r["harness_base"], f"`{commit}`",
              r["model"], params, tasks, r["mean_score"],
-             f"[meta.json]({r['run_id']}/meta.json)", runtime, cost,
+             f"[meta.json]({r['run_id']}/meta.json)", dscore, dfail, runtime, cost,
              r["note"].replace("|", "\\|")]
     lines.append("| " + " | ".join(cells) + " |")
   MD_PATH.write_text(head + "\n".join(lines) + "\n")
@@ -263,6 +316,8 @@ def main() -> None:
   ap.add_argument("--label", help="suffix for the default run id, e.g. baseline")
   ap.add_argument("--note", default="", help="free-text note")
   ap.add_argument("--cost-usd", type=float, help="cost from your billing (else n/a)")
+  ap.add_argument("--force", action="store_true",
+                  help="replace an existing run id recorded from a different source run")
   args = ap.parse_args()
 
   run = args.run.expanduser().resolve()
@@ -278,7 +333,15 @@ def main() -> None:
     meta["note"] = f"{cover}. {meta['note']}".strip() if meta["note"] else cover
 
   dest = RUNS / run_id
+  old = load_json(dest / "meta.json")
+  if old and old.get("source_run") != meta["source_run"] and not args.force:
+    sys.exit(f"{run_id} already holds {old.get('source_run')}; pass --label or --run-id "
+             "for a new id, or --force to replace it")
   copy_run(run, dest)
+  rep = failure_report.write(dest)
+  meta["domain_scores"] = rep["domain_scores"]
+  meta["top_failure"] = rep["top_failure"]
+  meta["unit_checker_cost_share"] = rep["unit_checker_share"]
   (dest / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
 
   rows = []
@@ -286,6 +349,8 @@ def main() -> None:
     with CSV_PATH.open(newline="") as f:
       rows = [r for r in csv.DictReader(f) if r["run_id"] != run_id]
   rows.append(csv_row(meta))
+  for r in rows:  # (re)compute the per-domain columns for every run
+    r.update(domain_columns(r["run_id"]))
   write_csv(rows)
   write_md(rows)
   print(f"recorded {run_id}: mean {fmt(meta['mean_score'])} over {len(meta['tasks'])} task(s) -> {dest}")
