@@ -1,2 +1,7 @@
 openai==3.26.1
 websockets==15.0.1
+pint==0.26.2
+numpy==2.5.5
+openpyxl==3.1.5
+sympy==1.14.0
+matplotlib==3.11.2

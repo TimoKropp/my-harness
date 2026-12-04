@@ -1,0 +1,22 @@
+{
+  "_comment": "Typische Bereiche pro Grösse in SI-Basiseinheiten (konservativ weit). range_check gibt ausserhalb nur eine Warnung aus, sperrt nie. Erweitern: neue Zeile mit min_si/max_si.",
+  "voltage": {"min_si": 1, "max_si": 1000000},
+  "current": {"min_si": 0.001, "max_si": 100000},
+  "wind_speed": {"min_si": 10, "max_si": 120},
+  "velocity": {"min_si": 0, "max_si": 400},
+  "area_load": {"min_si": 1, "max_si": 1000000},
+  "pressure": {"min_si": 0, "max_si": 1e10},
+  "stress": {"min_si": 0, "max_si": 3e9},
+  "temperature": {"min_si": 173, "max_si": 1773},
+  "temperature_difference": {"min_si": 0, "max_si": 1500},
+  "factor": {"min_si": 0, "max_si": 100},
+  "percent": {"min_si": 0, "max_si": 10},
+  "ratio": {"min_si": 0, "max_si": 1000},
+  "length": {"min_si": 1e-6, "max_si": 1e6},
+  "duration": {"min_si": 0, "max_si": 3.2e8},
+  "time": {"min_si": 0, "max_si": 3.2e9},
+  "frequency": {"min_si": 0, "max_si": 1e9},
+  "density": {"min_si": 0.01, "max_si": 25000},
+  "unit_weight": {"min_si": 0.1, "max_si": 250000},
+  "conductor_area": {"min_si": 1e-8, "max_si": 0.01}
+}
