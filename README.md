@@ -1,47 +1,49 @@
-# minimal: a short tool-calling loop on Gemini 3.8 Flash
+# plan-verify: planner, worker, and verifier on Claude Opus 5.5
 
-The smallest complete harness in this repository (under 250 lines of code in
-`serve.py`, built on `taskbridge.py`) and the easiest starting point for a
-custom agent. It calls the Google-sponsored `google-cloud/gemini-3.8-flash`
-model, so it needs no API key.
+Builds on [`minimal`](../minimal/) by running the same agent loop across three
+distinct roles (planner, worker, and verifier) in separate conversations using
+`google-cloud/claude-opus-5-5`. Run `diff -u ../minimal/serve.py serve.py` to
+see the exact changes from `minimal`.
 
 ## How it works
 
-`solve(session)` in `serve.py` implements the entire agent loop:
+`agent()` wraps `minimal`'s tool-calling loop (including backoff retries and
+context-overflow trimming) as a reusable function that takes a message history,
+a tool list, and a step deadline. `solve()` calls it across three stages:
 
-1. Sends a concise system prompt, the task instruction, and three tools (`bash`, `read_file`, and `write_file`).
-2. Executes each tool call inside the task container via `session.exec`,
-   `session.read_file`, or `session.write_file`, and returns the output to the
-   model along with the remaining task time in minutes.
-3. When the model responds without calling a tool, that response becomes
-   `final_message`. If a response is empty or truncated at the token limit, the
-   loop nudges the model to continue (up to `MAX_NUDGES = 3` times) and
-   concatenates truncated replies.
-4. Four minutes before the task deadline (`WRAP_UP_SEC`), any in-flight model call is cancelled and the model is asked for its final summary with `tool_choice="none"`.
-5. Transient API failures (`429`, `5xx`, or dropped connections) are logged and retried with backoff (`RETRY_WAITS`, 5 seconds to 2 minutes, stopping before the wrap-up deadline) without polluting the conversation history. If the endpoint returns a `400` context-length error, the older half of long tool outputs is trimmed to the first 1,000 characters (`CUT_KEEP`) and the call is retried.
+1. The planner (`bash`, `read_file`) explores the project files and writes a
+   structured plan covering each required deliverable, its path and format, the
+   engineering method, and how to verify the result.
+2. The worker (`bash`, `read_file`, `write_file`) takes the task instruction and the planner's plan, produces the deliverables, and writes the summary used as `final_message`.
+3. The verifier (`bash`, `read_file`) starts a fresh conversation containing
+   only the task instruction, the plan, and the worker's summary (without the
+   worker's intermediate reasoning). It inspects the generated deliverables and
+   replies either `PASS` or a numbered list of issues. Any issues are fed back
+   into the worker's conversation for a fix round (up to two verify-and-fix
+   rounds total).
 
-Every non-empty text response updates `session.final_message` so `taskbridge`
-still sends the latest summary if the task is cancelled. Token usage is reported
-after each call via `session.usage`. Assistant messages are appended via
-`model_dump()` so provider-specific fields (like Gemini's thought signatures)
-are preserved across turns.
+### Time budget allocation
+
+| Step | Wraps up when |
+|---|---|
+| Planner | 10% of total task time is used (`PLAN_SHARE`) |
+| Worker | 25% of total task time remains (`CHECK_SHARE`) |
+| Verifier | 12.5% of total task time remains |
+| Fix round | 4 minutes remain (`WRAP_UP_SEC`) |
+
+A verification or fix step only starts if at least 2 minutes remain before its
+wrap-up deadline (`MIN_STEP_SEC`); otherwise it is skipped so the harness
+doesn't start a toolless turn. Each step's final wrap-up call gets up to 4
+minutes (`WRAP_UP_SEC`). Like `minimal`, this starter does not call task MCP
+servers, so `kit check` prints a warning at the `mcp` stage.
 
 | File | Purpose |
 |---|---|
-| `serve.py` | Agent loop and tool definitions |
+| `serve.py` | Multi-role loop, time budgeting, and role prompts |
 | `taskbridge.py` | Serve protocol implementation (shared across Python samples) |
 | `requirements.txt` | Pinned `openai` and `websockets` dependencies |
 | `submission.yaml` | Model declaration, build command, and server startup command |
 
 ## Customizing
 
-Because the OpenAI SDK reads `OPENAI_BASE_URL` and `OPENAI_API_KEY` (which the evaluator sets for every model), you can switch to any model in [`docs/models.md`](../../docs/models.md) just by changing `model_api` in `submission.yaml`.
-
-- For models with smaller context windows, set a lower `MAX_OUTPUT_TOKENS` (default `32000`) under `env:` in `submission.yaml`.
-- To try it locally without a Google Cloud project for `kit/model_proxy`, set
-  `model_api: gemini/gemini-3.8-flash` and put `GEMINI_API_KEY` in your
-  environment or `--env-file`. That entry runs locally only; submit it with a
-  `google-cloud/<id>` model.
-- Always generate your `artifacts/` with the same `model_api` you submit.
-
-To keep the code minimal, this starter omits task MCP tools (so `kit check` prints a warning at the `mcp` stage), streaming, and compaction into notes (it only cuts old tool results once the context is full). See [`custom-openai`](../custom-openai/) for a full harness with those features, or [`plan-verify`](../plan-verify/) for a multi-role planner/worker/verifier loop built on `minimal`.
+You can switch `model_api` in `submission.yaml` to any model in [`docs/models.md`](../../docs/models.md). The code reads `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `MODEL_NAME`, and `MAX_OUTPUT_TOKENS` (default `32000`, configurable under `env:`). Role prompts (`PLANNER`, `WORKER`, `VERIFIER`) and time-share constants live at the top of `serve.py`.
