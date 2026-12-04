@@ -166,11 +166,13 @@ def main():
       rc = subprocess.run(cmd, cwd=ple, stdout=log, stderr=subprocess.STDOUT).returncode
     res = json.loads((run_dir / "results.json").read_text()) if (run_dir / "results.json").is_file() else {}
     rec.update(extract(run_dir, cell_dir, args.artifacts / matrix["name"] / f"{cell_id}.bundle"))
-    rec.update(returncode=rc, score=res.get("score", "n/a"),
-               status="done" if res else "failed", finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    # an interrupted or unmeasured run is "failed": not skipped on resume, not recorded
+    measured = bool(res) and res.get("complete") is not False and not res.get("unmeasured")
+    rec.update(returncode=rc, score=res.get("score", "n/a") if measured else "n/a",
+               status="done" if measured else "failed", finished=time.strftime("%Y-%m-%dT%H:%M:%S"))
     state.write_text(json.dumps(rec, indent=1, default=str))
     print(f"{cell_id}: score {rec['score']}, list-price cost {rec['cost_total_usd']}", flush=True)
-    if args.record and res:
+    if args.record and measured:
       cost = rec["cost_total_usd"]
       note = (f"git-loop {label} (config {cfg_hash}), experiment {matrix['name']}. "
               + (f"Listenpreis-Kosten ${cost:.2f} aus Tokens berechnet, daher nicht in cost_usd."
