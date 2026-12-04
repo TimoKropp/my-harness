@@ -165,12 +165,13 @@ def fig_cost_trajectory(cells, out):
         xs.append(e["t"] / 60)
         ys.append(cum)
     ax.plot(xs, ys, color=color, lw=2, drawstyle="steps-post", label=c["name"] if len(cells) > 1 else None)
-    for e in c["events"]:
-      if e.get("event") != "candidate":
-        continue
+    # accepted last and on top: candidates of one round share the same point
+    cands = sorted((e for e in c["events"] if e.get("event") == "candidate"),
+                   key=lambda e: e["decision"] == "accepted")
+    for e in cands:
       m, filled = marker.get(e["decision"], ("o", False))
       y = e.get("cost_total_usd") or 0
-      ax.scatter(e["t"] / 60, y, s=46, marker=m, zorder=3, linewidths=1.5,
+      ax.scatter(e["t"] / 60, y, s=46, marker=m, zorder=4 if filled else 3, linewidths=1.5,
                  facecolors=(color if filled else SURFACE) if m != "x" else color,
                  edgecolors=color if m != "x" else None)
       if e["decision"] == "accepted":

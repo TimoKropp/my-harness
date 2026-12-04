@@ -1,0 +1,34 @@
+{
+  "submission": "git-loop",
+  "model": "google-cloud/gemini-3.8-flash",
+  "score": 0.136508,
+  "complete": true,
+  "unmeasured": [],
+  "judge_model": "gemini-3.8-flash",
+  "date": "2026-12-04T19:24:54Z",
+  "submission_dir": "/srv/ple-runs/experiments/smoke-wind/entries/df56841-2f3e70ee9fa3-gemini-3.8-flash",
+  "model_base_url": null,
+  "no_export": true,
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "tasks": [
+    {
+      "id": "wind-diaphragm-shear",
+      "score": 0.136508,
+      "reward": 0.136508,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 4431,
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__vVUGLsL",
+      "tokens": {
+        "input": 24345213,
+        "cache": 20374673,
+        "output": 432522
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    }
+  ]
+}

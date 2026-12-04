@@ -1,0 +1,54 @@
+{
+  "run_id": "2026-12-04_git-loop_default_2f3e70_s1",
+  "date": "2026-12-04T19:24:54Z",
+  "source_run": "run",
+  "harness_base": "git-loop",
+  "approach": "git-loop",
+  "config_hash": "2f3e70ee9fa3",
+  "harness_commit": "df56841929c7c792275648b98f2d2ce8dd041832",
+  "harness_dirty": true,
+  "harness_tree": "1eaa9832b421b070c930391fe1e922305685f8a437dedaa395ab85a30430af2d",
+  "model": "google-cloud/gemini-3.8-flash",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.136508
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.136508,
+      "reward": 0.136508,
+      "measured": true,
+      "status": "ok",
+      "seconds": 4431,
+      "tokens": {
+        "input": 24345213,
+        "cache": 20374673,
+        "output": 432522
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__vVUGLsL"
+    }
+  },
+  "mean_score": 0.136508,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 4431,
+  "tokens": {
+    "input": 24345213,
+    "cache": 20374673,
+    "output": 432522
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). git-loop default (config 2f3e70ee9fa3), experiment smoke-wind. Listenpreis-Kosten $6.13 aus Tokens berechnet, daher nicht in cost_usd."
+}
