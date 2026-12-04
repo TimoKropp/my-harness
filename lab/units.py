@@ -14,7 +14,7 @@ Q_ = ureg.Quantity
 # Units the default pint registry lacks. Currency is its own base dimension:
 # costs convert only within USD (no exchange rates).
 for definition in (
-    "USD = [currency] = dollar = usd",
+    "US_dollar = [currency] = USD = dollar = usd",
     "MCM = kcmil",
     "psf = pound_force / foot ** 2",
     "plf = pound_force / foot",

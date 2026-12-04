@@ -28,6 +28,7 @@ INDEPENDENT_TOL = 0.005  # 0.5 %
 ROUNDTRIP_TOL = 1e-9
 SAMPLE_MIN, SAMPLE_MAX = 3, 5
 DEP_TYPES = ("FS", "SS", "FF", "SF")
+CELL_BATCH = 40  # cells per UNIT_CHECKER call
 
 
 class GateError(Exception):
@@ -517,11 +518,14 @@ class Registry:
       items.append({"id": f"r{r}c{c}", "row_key": {kc: t["rows"][r][ki]},
                     "column": t["columns"][c]})
     src = t.get("source") or {}
-    answers, err = await self._ask({
-        "kind": "table_cells", "table_title": t.get("title"), "items": items,
-        "source": {"file": src.get("file"), "page": src.get("page")}})
-    if answers is None:
-      return None, err
+    answers = []
+    for i in range(0, len(items), CELL_BATCH):
+      part, err = await self._ask({
+          "kind": "table_cells", "table_title": t.get("title"), "items": items[i:i + CELL_BATCH],
+          "source": {"file": src.get("file"), "page": src.get("page")}})
+      if part is None:
+        return None, err
+      answers += part
     by_id = {a.get("id"): a for a in answers if isinstance(a, dict)}
     missing, mismatch = [], []
     for n, (r, c) in enumerate(cells):
