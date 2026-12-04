@@ -49,7 +49,7 @@ ENV_PARAMS = {
     "max_turns": "MAX_TURNS",
 }
 BASE_COLUMNS = [
-    "run_id", "date", "harness_base", "harness_commit", "model",
+    "run_id", "date", "harness_base", "approach", "config_hash", "harness_commit", "model",
     "reasoning_effort", "max_output_tokens", "max_turns", "time_budget_sec",
     "attempts", "n_tasks", "n_measured", "mean_score", "runtime_sec",
     "tokens_input", "tokens_cache", "tokens_output", "cost_usd", "source_run",
@@ -148,8 +148,10 @@ def build_meta(run: pathlib.Path, run_id: str, args) -> dict:
       "run_id": run_id,
       "date": res.get("date") or NA,
       "source_run": run.name,
-      "harness_base": harness_base(h.get("commit"), h.get("name") or res.get("submission")),
-      "harness_commit": h.get("commit") or NA,
+      "harness_base": args.harness_base or harness_base(h.get("commit"), h.get("name") or res.get("submission")),
+      "approach": args.approach or NA,
+      "config_hash": args.config_hash or NA,
+      "harness_commit": args.commit or h.get("commit") or NA,
       "harness_dirty": h.get("dirty") if h else NA,
       "harness_tree": h.get("tree") or NA,
       "model": res.get("model") or NA,
@@ -195,7 +197,8 @@ def csv_row(meta: dict) -> dict:
   p = meta["params"]
   row = {
       "run_id": meta["run_id"], "date": meta["date"],
-      "harness_base": meta["harness_base"], "harness_commit": meta["harness_commit"],
+      "harness_base": meta["harness_base"], "approach": meta["approach"],
+      "config_hash": meta["config_hash"], "harness_commit": meta["harness_commit"],
       "model": meta["model"], "reasoning_effort": p["reasoning_effort"],
       "max_output_tokens": p["max_output_tokens"], "max_turns": p["max_turns"],
       "time_budget_sec": p["time_budget_sec"], "attempts": p["attempts"],
@@ -236,7 +239,7 @@ def write_md(rows: list[dict]) -> None:
       "Umgebungsvariable nicht gesetzt (eval/run.py speichert diese Werte nicht; "
       "ohne Variable gilt der Default in `serve.py`).\n\n"
   )
-  cols = ["Run-ID", "Datum", "Harness-Basis", "Harness-Commit", "Modell",
+  cols = ["Run-ID", "Datum", "Harness-Basis", "Ansatz", "Config-Hash", "Harness-Commit", "Modell",
           "Parameter", "Tasks", "Mean Score", "Score pro Task", "Laufzeit",
           "Kosten", "Notiz"]
   lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -248,7 +251,8 @@ def write_md(rows: list[dict]) -> None:
     runtime = r["runtime_sec"] + " s" if r["runtime_sec"] != NA else NA
     cost = "$" + r["cost_usd"] if r["cost_usd"] != NA else NA
     tasks = f"{r['n_tasks']} ({r['n_measured']} gemessen)"
-    cells = [r["run_id"], r["date"][:10], r["harness_base"], f"`{commit}`",
+    cells = [r["run_id"], r["date"][:10], r["harness_base"], r["approach"], r["config_hash"],
+             f"`{commit}`",
              r["model"], params, tasks, r["mean_score"],
              f"[meta.json]({r['run_id']}/meta.json)", runtime, cost,
              r["note"].replace("|", "\\|")]
@@ -263,6 +267,10 @@ def main() -> None:
   ap.add_argument("--label", help="suffix for the default run id, e.g. baseline")
   ap.add_argument("--note", default="", help="free-text note")
   ap.add_argument("--cost-usd", type=float, help="cost from your billing (else n/a)")
+  ap.add_argument("--approach", help="approach name, e.g. git-loop (else n/a)")
+  ap.add_argument("--config-hash", help="hash of the approach's config (else n/a)")
+  ap.add_argument("--commit", help="harness commit, if export.json does not record it")
+  ap.add_argument("--harness-base", help="harness name, if submission.yaml does not give it")
   args = ap.parse_args()
 
   run = args.run.expanduser().resolve()
@@ -284,7 +292,9 @@ def main() -> None:
   rows = []
   if CSV_PATH.is_file():
     with CSV_PATH.open(newline="") as f:
-      rows = [r for r in csv.DictReader(f) if r["run_id"] != run_id]
+      rows = [{c: (r.get(c) or NA) if c in BASE_COLUMNS else r[c] for c in r} |
+              {c: NA for c in BASE_COLUMNS if c not in r}
+              for r in csv.DictReader(f) if r["run_id"] != run_id]
   rows.append(csv_row(meta))
   write_csv(rows)
   write_md(rows)

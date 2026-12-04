@@ -1,0 +1,7 @@
+{
+  "name": "smoke-wind",
+  "tasks": ["wind-diaphragm-shear"],
+  "models": ["gemini-3.8-flash"],
+  "configs": {"default": {}},
+  "seeds": [1]
+}
