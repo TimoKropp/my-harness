@@ -269,6 +269,17 @@ class GitLoop:
       return False, "no JSON line with a boolean gate: " + ev["output"][-800:]
     if ev["gate"]:
       return False, "gate is true on an empty output folder"
+    # A constant `gate: false` also passes the two checks above, and then no
+    # candidate can ever pass. So eval.py must read $OUT_DIR, name every
+    # deliverable, and report at least one failed check on the empty folder.
+    src = (self.ws.path / "eval.py").read_text(errors="replace")
+    if "OUT_DIR" not in src:
+      return False, "eval.py does not read $OUT_DIR"
+    missing = [d for d in self.deliverables if d.rsplit("/", 1)[-1] not in src]
+    if missing:
+      return False, f"eval.py does not check the deliverables {missing}"
+    if not any(isinstance(c, dict) and c.get("ok") is False for c in ev["checks"]):
+      return False, "no failed check is reported on an empty output folder (checks are empty)"
     return True, ""
 
   # -- evaluation ---------------------------------------------------------------

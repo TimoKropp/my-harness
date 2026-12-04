@@ -44,7 +44,8 @@ def make_session(tmp_path):
 
 def make_cfg(tmp_path, **over):
   cfg = config.load({})
-  cfg.update(task_tmp=str(tmp_path / "taskbox"), max_iterations=2, workers=2, refine_rounds=1, **over)
+  cfg.update({"task_tmp": str(tmp_path / "taskbox"), "max_iterations": 2, "workers": 2,
+              "refine_rounds": 1, **over})
   return cfg
 
 
@@ -165,3 +166,28 @@ def test_failure_keeps_published_main(tmp_path, env, fake_model):
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
   assert any(e["event"] == "error" and "boom" in e["error"] for e in ev)
   assert any(e["event"] == "bundle" for e in ev)
+
+
+def test_constant_false_eval_falls_back_to_default_gate(tmp_path, env, fake_model):
+  """An eval.py that always prints gate false is rejected; the default gate is used."""
+  sess, target = make_session(tmp_path)
+  base = full_script(target)
+  constant = "print('{\"gate\": false, \"checks\": [], \"values\": {}}')"
+
+  def script(role, label, step, msgs):
+    if role == "eval":
+      return reply(None, [call("ws_write", path="eval.py", content=constant)]) if step == 0 \
+          else reply("done")
+    return base(role, label, step, msgs)
+
+  fake_model(script)
+  cfg = make_cfg(tmp_path, max_iterations=1, refine_rounds=0)
+  cfg["components"].update(critic=False, judge=False)
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  fb = [e for e in ev if e["event"] == "eval_fallback"]
+  assert fb and "OUT_DIR" in fb[0]["reason"]
+  assert "DELIVERABLES" in (loop.ws.path / "eval.py").read_text()
+  # with the default gate the correct candidate passes
+  assert next(e for e in ev if e["event"] == "candidate" and e["label"] == "i1c0")["key"][0] == 1
