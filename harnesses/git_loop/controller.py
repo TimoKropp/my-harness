@@ -21,7 +21,7 @@ import secrets
 import time
 
 from . import config as config_mod
-from . import gitws, llm, prompts, score as score_mod, specbook
+from . import calctools, gitws, llm, prompts, score as score_mod, specbook
 from .metrics import Ledger, Metrics
 from .taskbox import TaskBox, deliverables_from_instruction, parse_deliverables
 
@@ -35,8 +35,35 @@ WRITE_RULES = {
     "spec_review": (),
     "judge": (),
 }
-RESULTS_HEADER = "iteration\tlabel\tcommit\tgate\tagreement\tsurvived\tjudge\tdecision\tcost_usd\telapsed_s\n"
+RESULTS_HEADER = ("iteration\tlabel\tcommit\tgate\tagreement\tsurvived\tjudge\tchecks\tprogress\tdecision"
+                  "\tcost_usd\telapsed_s\n")
 FINAL_RESERVE_SEC = 300  # kept free for evaluating, publishing and the bundle
+
+CALC_TOOLS = [
+    llm.tool("calc_table", "Compute a table with units. table: CSV whose header cells are 'name' or "
+             "'name [unit]' (e.g. 'span [m]'); formulas: one 'out [unit] = expression' per line, "
+             "evaluated per row with units carried through (a unit mismatch is an error, not a wrong "
+             "number); save_as: '' or a writable path for the result as CSV.",
+             table="string", formulas="string", save_as="string"),
+    llm.tool("unit_check", "Convert a value with its unit and show its SI base form, dimension and "
+             "physical quantity. value: e.g. '12.5 MW'; to: a unit, a quantity name (pressure, "
+             "line_load, power, ...) or ''.", value="string", to="string"),
+    llm.tool("unit_equation", "Check equations by their units only (no numbers needed): derives the "
+             "unit of each result, simplifies it to SI, shows the symbolic form and compares it with "
+             "the expected unit or physical quantity, including the scale factor (e.g. kN*m vs N*m). "
+             "equations: 'name = expr' per line (^ or ** for powers; sqrt, exp, log, sin, ...); units: "
+             "'name = unit' per input, separated by ';' or lines; expected: unit or quantity name.",
+             equations="string", units="string", expected="string"),
+    llm.tool("plausibility", "Run equations on a happy path (typical values) and edge cases (each input "
+             "at its min and max, all min, all max); shows sensitivities and flags results outside the "
+             "plausible range and likely unit slips (factor 1000, 3.6, 9.81, ...). inputs: "
+             "'name = typical | min | max' per line, each with its unit, or 'name = value' for a "
+             "constant; expected: unit or quantity, optionally with a range, e.g. 'kN/m [0.5 .. 200]'; "
+             "claimed: '' or the value your solution computed for the typical inputs, e.g. '562 Pa'.",
+             equations="string", inputs="string", expected="string", claimed="string"),
+]
+CALC_NAMES = {t["function"]["name"] for t in CALC_TOOLS}
+
 
 def allowed(rule, rel):
   rel = posixpath.normpath(rel.strip()) if rel and rel.strip() else ""
@@ -79,6 +106,7 @@ class GitLoop:
     self.box = TaskBox(session, self.cfg, self.run_id)
     self.main = State("main0", None)
     self.main.score.gate = -1
+    self.scheme = score_mod.Scheme(self.cfg)
     self.judge_cache = {}
     self.attempts = 0
     self.deliverables = []
@@ -140,6 +168,8 @@ class GitLoop:
                            "at once. Exit 0 = requirement holds.", importance="integer", name="string",
                            code="string"))
       defs.append(llm.tool("try_eval", "Run eval.py against an empty output folder."))
+    if self.on["calc_tools"] and role in self.cfg["calc_tools_roles"]:
+      defs += CALC_TOOLS
 
     async def execute(name, args):
       self.metrics.emit("tool", role=role, name=name, label=label)
@@ -173,6 +203,8 @@ class GitLoop:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(str(args.get("content", "")))
         return f"wrote {p.stat().st_size} bytes to {rel}"
+      if name in CALC_NAMES and self.on["calc_tools"] and role in self.cfg["calc_tools_roles"]:
+        return await self.calc(name, args, rule, tree)
       if name == "run_candidate" and role in ("worker", "refiner"):
         return await self.try_candidate(label, tree)
       if name == "spec_add" and rule == "spec":
@@ -269,6 +301,37 @@ class GitLoop:
     return "\n[controller: " + text.format(calls=st["calls"], since=st["since"], made=st["made"],
                                             k=k, prefix=st["prefix"]) + "]"
 
+  async def calc(self, name, args, rule, tree):
+    """Runs a calctools function off the event loop, with a time limit."""
+    a = {k: str(v) for k, v in args.items()}
+    fn = {"unit_check": lambda: calctools.unit_check(a.get("value", ""), a.get("to", "")),
+          "unit_equation": lambda: calctools.unit_equation(a.get("equations", ""), a.get("units", ""),
+                                                           a.get("expected", "")),
+          "plausibility": lambda: calctools.plausibility(a.get("equations", ""), a.get("inputs", ""),
+                                                         a.get("expected", ""), a.get("claimed", "")),
+          "calc_table": lambda: calctools.calc_table(a.get("table", ""), a.get("formulas", ""))}[name]
+    try:
+      out = await asyncio.wait_for(asyncio.to_thread(fn), self.cfg["calc_tool_timeout_sec"])
+    except asyncio.TimeoutError:
+      return f"error: {name} took longer than {self.cfg['calc_tool_timeout_sec']} s; simplify the input"
+    flagged = isinstance(out, str) and ("MISMATCH" in out or "FLAGS:" in out or "INCOMPATIBLE" in out
+                                        or "SCALE DIFFERS" in out)
+    if name == "calc_table":
+      out, csv_text = out
+      flagged = "ERRORS:" in out
+      save = a.get("save_as", "").strip()
+      if save and csv_text:
+        rel = allowed(rule, save)
+        if rel is None:
+          out += f"\n(not saved: {save} is outside {', '.join(WRITE_RULES[rule]) or 'your writable paths'})"
+        else:
+          p = tree / rel
+          p.parent.mkdir(parents=True, exist_ok=True)
+          p.write_text(csv_text)
+          out += f"\nsaved {len(csv_text)} bytes to {rel}"
+    self.metrics.emit("calc_tool", name=name, flagged=flagged, error=str(out).startswith("error"))
+    return out
+
   def save_spec(self):
     self.book.save(self.ws.path / "spec.json", self.ws.path / "spec.md")
 
@@ -278,6 +341,11 @@ class GitLoop:
     run = await self.box.run_solution(lbl)
     ev = await self.box.run_eval(lbl)
     failed = [c for c in ev["checks"] if not c.get("ok")]
+    partial = self.scheme.weighted
+    self.metrics.emit("try", label=label, run_exit=run["exit_code"], gate=ev["gate"],
+                      checks=round(score_mod.checks_passed(ev["checks"], partial), 4),
+                      p1=round(score_mod.checks_passed(ev["checks"], partial, importance=1), 4),
+                      n_checks=len(ev["checks"]), n_failed=len(failed))
     return (f"run.py exit code {run['exit_code']}\n{run['output'][-3000:]}\n\n"
             f"eval: parsed={ev['ok']} gate={ev['gate']}\nfailed checks: "
             f"{json.dumps(failed)[:3000]}\nvalues: {json.dumps(ev['values'])[:1500]}"
@@ -359,7 +427,7 @@ class GitLoop:
       await self.sync_attacks(st.label)
       st.attacks = await self.box.run_attacks(st.label)
     st.score.gate = int(st.eval["gate"]) if st.eval else 0
-    st.score.checks = (score_mod.checks_passed(st.eval["checks"])
+    st.score.checks = (score_mod.checks_passed(st.eval["checks"], self.scheme.weighted)
                        if st.eval and self.on["checks_tiebreak"] else 0.0)
     st.score.survived = score_mod.survived({k: v["survived"] for k, v in st.attacks.items()})
     if self.on["judge"] and st.score.gate == 1:
@@ -389,7 +457,12 @@ class GitLoop:
                             self.ws.path, label=st.label)
     try:
       obj = json.loads(text[text.index("{"): text.rindex("}") + 1])
-      val = max(0.0, min(10.0, float(obj.get("score"))))
+      crit = obj.get("criteria") if isinstance(obj.get("criteria"), dict) else {}
+      raw = obj.get("score")
+      if raw is None and crit:
+        raw = sum(float(v) for v in crit.values())
+      val = max(0.0, min(10.0, float(raw)))
+      self.metrics.emit("judge", label=st.label, score=val, criteria=crit)
       return val, str(obj.get("reasons", ""))[:600]
     except (ValueError, TypeError):
       self.metrics.emit("judge_unparsed", label=st.label, reply=text[:300])
@@ -402,7 +475,8 @@ class GitLoop:
         s.score.agreement = 0.0
         continue
       others = [o.values for o in pool if o is not s and o.sha != s.sha]
-      s.score.agreement = score_mod.agreement(s.values, others, self.cfg["agree_rtol"])
+      s.score.agreement = score_mod.agreement(s.values, others, self.cfg["agree_rtol"],
+                                              continuous=self.scheme.weighted)
 
   def integrity(self, base_sha, sha, rule):
     if not self.ws.unchanged(self.eval_tag, sha, FROZEN):
@@ -417,7 +491,11 @@ class GitLoop:
       return "main has no solution yet."
     failed = [c for c in (m.eval or {}).get("checks", []) if not c.get("ok")]
     lost = {k: v["message"] for k, v in m.attacks.items() if not v["survived"]}
-    return (f"score (gate, agreement, survived, judge, checks passed): {m.score.key()}\n"
+    sc = m.score
+    return (f"score: gate {sc.gate}, checks {sc.checks:.2f}, agreement {sc.agreement:.2f}, survived "
+            f"{sc.survived:.2f}, judge {sc.judge:g}/10"
+            + (f", progress {sc.progress:.3f} (a candidate needs +{self.scheme.min_gain:g})"
+               if self.scheme.weighted else "") + "\n"
             f"failed eval checks: {json.dumps(failed)[:2500]}\n"
             f"attacks not survived: {json.dumps(lost)[:2500]}\n"
             f"judge: {m.judge_reasons}\n"
@@ -498,9 +576,13 @@ class GitLoop:
     if self.main.score.gate >= 0:
       await self.evaluate(self.main, rerun=False)  # attacks may be new; judge is cached
     self.score_agreement(valid + ([self.main] if self.main.score.gate >= 0 else []))
-    before = self.main.score.key()
-    best = max(valid, key=lambda s: s.score.key(), default=None)
-    accept = best is not None and (best.score.better_than(self.main.score) or not self.on["ratchet"])
+    for s in valid + [self.main]:
+      self.scheme.finish(s.score)
+    key = self.scheme.key
+    before, main_before = key(self.main.score), self.main.score
+    best = max(valid, key=lambda s: key(s.score), default=None)
+    accept = best is not None and (self.scheme.better(best.score, self.main.score)
+                                   or not self.on["ratchet"])
     rows = []
     for s in states:
       decision = "accepted" if (accept and s is best) else ("invalid" if not s.valid else "discarded")
@@ -511,7 +593,8 @@ class GitLoop:
         self.attempts += 1
         self.ws.keep_attempt(self.attempts, s.sha)
       self.metrics.emit("candidate", label=s.label, commit=s.sha, decision=decision,
-                        score=s.score.as_dict(), key=list(s.score.key()), main_before=list(before),
+                        score=s.score.as_dict(), key=list(key(s.score)), main_before=list(before),
+                        main_before_score=main_before.as_dict(),
                         run_exit=(s.run or {}).get("exit_code"), eval_parsed=(s.eval or {}).get("ok"),
                         reason=s.reason, cost_total_usd=self.ledger.total())
       rows.append((s, decision))
@@ -520,20 +603,21 @@ class GitLoop:
     if accept and self.on["early_publish"]:
       await self.publish()
     self.record(it, rows)
-    return accept and self.main.score.key() > before
+    return accept and self.main is not main_before and key(self.main.score) > before
 
   def record(self, it, rows):
     cost = self.ledger.total()
     with (self.ws.path / "results.tsv").open("a") as f:
       for s, d in rows:
-        k = s.score.key()
-        f.write(f"{it}\t{s.label}\t{(s.sha or '')[:10]}\t{k[0]}\t{k[1]}\t{k[2]}\t{k[3]}\t{d}\t"
+        k = s.score
+        f.write(f"{it}\t{s.label}\t{(s.sha or '')[:10]}\t{k.gate}\t{k.agreement:.3f}\t{k.survived:.3f}\t"
+                f"{k.judge:g}\t{k.checks:.3f}\t{k.progress:.4f}\t{d}\t"
                 f"{'n/a' if cost is None else f'{cost:.4f}'}\t{time.monotonic() - self.t0:.0f}\n")
     with (self.ws.path / "notes.md").open("a") as f:
       f.write(f"\n## Round {it}\n")
       for s, d in rows:
         failed = [c.get("name") for c in (s.eval or {}).get("checks", []) if not c.get("ok")]
-        f.write(f"- {s.label}: {d}, score {s.score.key()}"
+        f.write(f"- {s.label}: {d}, score {self.scheme.key(s.score)}"
                 + (f", failed checks: {failed[:8]}" if failed else "")
                 + (f", reason: {s.reason}" if s.reason else "") + "\n")
     self.ws.commit(self.ws.path, f"loop: round {it} results")
@@ -572,7 +656,7 @@ class GitLoop:
       return
     done = await self.box.publish(self.main.label, self.deliverables)
     self.published_sha = self.main.sha
-    self.metrics.emit("publish", commit=self.main.sha, files=done, key=list(self.main.score.key()))
+    self.metrics.emit("publish", commit=self.main.sha, files=done, key=list(self.scheme.key(self.main.score)))
 
   async def solve(self):
     ws = self.ws
@@ -608,7 +692,7 @@ class GitLoop:
     except Exception as exc:
       self.metrics.emit("error", error=f"bundle: {exc}"[:2000])
     summary = ws.read("solution/SUMMARY.md") or ""
-    self.metrics.emit("run_end", main=self.main.sha, key=list(self.main.score.key()),
+    self.metrics.emit("run_end", main=self.main.sha, key=list(self.scheme.key(self.main.score)),
                       score=self.main.score.as_dict(), attempts=self.attempts, error=error,
                       seconds=round(time.monotonic() - self.t0, 1), **self.ledger.summary())
     return summary.strip() or self.s.final_message

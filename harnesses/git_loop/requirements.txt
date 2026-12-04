@@ -1,0 +1,4 @@
+# git-loop only: the shared requirements plus the calculation tools (calctools.py)
+-r ../../requirements.txt
+pint==0.26.2
+sympy==1.14.0

@@ -38,3 +38,12 @@ Idea (from the user):
 Possible shape: spec.md items as `- [P1] <requirement> (check: <name>)`, eval.py
 checks with `"importance": 1..3`, the controller re-sorts and commits after each
 write; a step that times out still leaves the items written so far.
+
+## 2026-12-04: finer score steps (implemented, not yet run)
+
+Observation (runs 1–3): the lexicographic tuple moves in few, large steps (gate 0/1, whole
+judge points, agreement and survived 0 all run), so most rounds tie and the internal score
+says little about progress. Implemented: weighted scheme (gate, progress) with SCORE partial
+credit, continuous agreement, half-point judge with criteria, min_gain against noise, and
+`try` events for progress inside a worker step. Open: whether progress correlates with the
+official grade better than the tuple; needs runs with both modes (`score.mode`).

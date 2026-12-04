@@ -29,11 +29,28 @@ task.md  spec.md  spec.json  eval.py  tests/  solution/  attacks/  notes.md  res
 
 - `solution/run.py` writes each deliverable to `$OUT_DIR/<absolute target path>`.
   It reads the project files from `$PROJECT_DIR`.
-- `eval.py` (generated) prints one JSON line: `{"gate": bool, "checks": [{name, importance, ok, detail}], "values": {...}}`. A check script exits 0 when its requirement holds and may print `VALUE <name> <number>`.
+- `eval.py` (generated) prints one JSON line: `{"gate": bool, "checks": [{name, importance, ok, detail}], "values": {...}}`. A check script exits 0 when its requirement holds and may print `VALUE <name> <number>` (a key value) and `SCORE <0..1>` (partial credit, e.g. the share of rows within tolerance; stored as the check's `score`).
 - `notes.md` and `results.tsv` are written by the controller only, which commits
   them between iterations.
 
-### Score tuple (lexicographic)
+### Score: two schemes (`score.mode`)
+
+The parts below are measured for every state. How they are compared is set by `score.mode`:
+
+- `weighted` (default): key `(gate, progress)`. The gate stays a hard first step. `progress`
+  is a continuous weighted mean of the other parts: checks (with `SCORE` partial credit),
+  agreement (continuous closeness `2^(-rel_dev / agree_rtol)` instead of 0/1), survived and
+  judge/10, with `score.weights` (default checks 0.35, judge 0.30, agreement 0.20,
+  survived 0.15; parts whose component is off drop out and the rest is renormalised). A
+  candidate is accepted only if its progress beats main's by at least `score.min_gain`
+  (0.01), so noise does not move main. The judge scores in half points with per-criterion
+  sub-scores. Workers' `run_candidate` calls are logged as `try` events (checks, P1 share), so
+  progress inside a step is measurable too.
+- `lexicographic`: the 5-tuple below, compared part by part (the scheme of smoke runs 1–3).
+  Most parts are 0/1 or whole judge points, so most rounds tie and the internal score
+  moves in few, large steps.
+
+Parts:
 
 1. gate: every P1 check passes (1) or not (0). Main starts at -1, which means no solution yet. If the
    judge scores a gate-passing state below `judge_veto` (default 2), its gate counts as 0. This catches
@@ -55,6 +72,23 @@ task.md  spec.md  spec.json  eval.py  tests/  solution/  attacks/  notes.md  res
 
 A part whose component is switched off is 0 for everyone. Parts are rounded
 before comparison.
+
+### Calculation tools (`calctools.py`)
+
+Workers and the Refiner (`calc_tools_roles`; switch `components.calc_tools`) get four tools
+that run in the harness process (pint for units, sympy for symbolic forms; equations are
+parsed with `ast`, never `eval`, and each call has `calc_tool_timeout_sec`):
+
+| Tool | Input | Output |
+|---|---|---|
+| `calc_table` | CSV with `name [unit]` headers, `out [unit] = expr` formulas, `save_as` | table computed per row with units carried through (a unit mismatch is an error), column min/max/sum; optionally saved as CSV under `solution/` |
+| `unit_check` | `12.5 MW`, target unit or quantity name | conversion, SI base form, dimension, matching physical quantities, or INCOMPATIBLE |
+| `unit_equation` | equations, a unit per input, expected unit or quantity | units only: derived unit per line, SI simplification, symbolic form (earlier lines substituted), OK / SCALE DIFFERS (with factor and likely slip, e.g. kN·m vs N·m) / MISMATCH |
+| `plausibility` | equations, `name = typical \| min \| max`, expected unit with range, claimed value | happy path, each input at min and max, all-min, all-max; sensitivities d ln y/d ln x; flags out-of-range values, non-finite results, and unit slips (×1000, 3.6, 9.81, 2π, ...) when a slip factor brings a value into range or explains the ratio to the claimed value |
+
+Every call is logged as a `calc_tool` event with `flagged` and `error`. The tools need
+`harnesses/git_loop/requirements.txt` (shared requirements plus pinned pint and sympy);
+the runner's `submission.yaml` installs that file.
 
 ## Rules the controller enforces
 
@@ -102,7 +136,12 @@ characters) identifies the resolved config.
 | `worker_max_turns` | 60 | turn limit per Worker/Refiner step |
 | `nudge.<role>` | worker/refiner `[12, 15]`, critic `[8, 5]`, spec/eval `[6, 8]` | `[first, rolling]`: after `first` tool calls without progress, and after `rolling` calls without new progress since the last one, the tool result gets a `[controller: ...]` line telling the role to write now. Progress = a `solution/` write or run (worker, refiner), an `attacks/` write (critic, until `critic_k` attacks), `spec_add` (spec), `add_check` (eval). The critic is also nudged when its turns left fall to 2 × missing attacks. Switch off with `components.nudge` |
 | `judge_veto` | 2.0 | a gate-passing state judged below this counts as gate 0 |
-| `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `checks_tiebreak`, `refine`, `nudge`, `ratchet`, `early_publish` |
+| `score.mode` | `weighted` | `weighted` = (gate, progress) with `score.weights` and `score.min_gain`; `lexicographic` = the 5-tuple |
+| `score.weights` | checks 0.35, judge 0.30, agreement 0.20, survived 0.15 | weights of the progress parts |
+| `score.min_gain` | 0.01 | progress a candidate must gain over main to be accepted (same gate) |
+| `calc_tools_roles` | `["worker", "refiner"]` | roles that get the calculation tools |
+| `calc_tool_timeout_sec` | 30 | time limit per calculation tool call |
+| `components.*` | all `true` | `spec`, `spec_review`, `llm_eval`, `critic`, `agreement`, `judge`, `checks_tiebreak`, `refine`, `nudge`, `calc_tools`, `ratchet`, `early_publish` |
 
 The preset `{"preset": "all_off"}` switches every component off and sets 1 worker,
 1 iteration and 0 refine rounds. The result is a single pass: one worker writes
@@ -150,10 +189,11 @@ generates that file for each cell.
 | `taskbox.py` | copying, running, evaluating and publishing in the task container |
 | `llm.py` | agent loop per role (from plan-verify), ledger and metrics per call |
 | `prompts.py` | role prompts and the judge rubric |
-| `score.py` | score tuple, agreement, survived |
+| `score.py` | score parts, partial credit, continuous agreement, weighted and lexicographic schemes |
+| `calctools.py` | calculation tools: tables with units, unit check, unit algebra, plausibility |
 | `config.py` | defaults, overrides, presets, hash |
 | `metrics.py` | JSONL metrics, list-price cost ledger, bundle in the log |
 | `experiments/run_matrix.py` | matrix runner with resume |
-| `analysis/plots.py` | fig 1 architecture, fig 2 cost by role, fig 3 internal score tuple over cumulative cost (time weighted by step cost), fig 4 candidate outcomes per run |
+| `analysis/plots.py` | fig 1 architecture, fig 2 cost by role, fig 3 internal score (progress and parts) over cumulative cost (time weighted by step cost), with worker test runs, fig 4 candidate outcomes per run |
 | `analysis/trajectory.py` | per-candidate trajectory as Markdown |
 | `analysis/failure_journal.md`, `analysis/ideas_log.md` | observations and ideas |

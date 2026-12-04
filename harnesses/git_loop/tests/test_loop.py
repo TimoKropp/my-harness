@@ -4,6 +4,8 @@ import asyncio
 import json
 import pathlib
 import re
+
+import pytest
 import subprocess
 
 from harnesses.git_loop import config
@@ -90,10 +92,16 @@ def full_script(target):
   return script
 
 
-def test_full_loop(tmp_path, env, fake_model):
+PARTS = ("gate", "agreement", "survived", "judge", "checks")
+
+
+@pytest.mark.parametrize("mode", ["weighted", "lexicographic"])
+def test_full_loop(tmp_path, env, fake_model, mode):
   sess, target = make_session(tmp_path)
   fm = fake_model(full_script(target))
-  loop = GitLoop(sess, make_cfg(tmp_path), env)
+  cfg = make_cfg(tmp_path)
+  cfg["score"] = {**cfg["score"], "mode": mode}
+  loop = GitLoop(sess, cfg, env)
   final = asyncio.run(loop.solve())
   assert final == "refined: area 12"
   # the deliverable of the best state is published
@@ -119,8 +127,14 @@ def test_full_loop(tmp_path, env, fake_model):
   assert cands["i1c0"]["decision"] == "accepted" and cands["i1c1"]["decision"] == "discarded"
   assert cands["i1c1"]["score"]["gate"] == 0
   assert cands["i2c0"]["decision"] == "invalid"
-  assert cands["i2c1"]["key"] == [1, 1.0, 0.5, 6.0, 1.0] and cands["i2c1"]["decision"] == "discarded"
-  assert cands["r1c0"]["decision"] == "accepted" and cands["r1c0"]["key"] == [1, 1.0, 0.5, 8.0, 1.0]
+  parts = {k: [c["score"][p] for p in PARTS] for k, c in cands.items()}
+  assert parts["i2c1"] == [1, 1.0, 0.5, 6.0, 1.0] and cands["i2c1"]["decision"] == "discarded"
+  assert cands["r1c0"]["decision"] == "accepted" and parts["r1c0"] == [1, 1.0, 0.5, 8.0, 1.0]
+  if mode == "lexicographic":
+    assert cands["i2c1"]["key"] == parts["i2c1"]
+  else:
+    # progress = 0.35 checks + 0.2 agreement + 0.15 survived + 0.3 judge/10
+    assert cands["i2c1"]["key"] == [1, 0.805] and cands["r1c0"]["key"] == [1, 0.865]
   end = ev[-1]
   assert end["event"] == "run_end" and end["key"][0] == 1 and end["cost_total_usd"] > 0
   assert {"spec", "spec_review", "worker", "critic", "refiner", "judge"} <= set(end["tokens"])
@@ -318,8 +332,58 @@ def test_unparsed_judge_does_not_veto_and_judge_ignores_budget(tmp_path, env, fa
   asyncio.run(loop.solve())
   ev = read_jsonl(loop.ws.base / "metrics.jsonl")
   c0 = next(e for e in ev if e["event"] == "candidate" and e["label"] == "i1c0")
-  assert c0["key"][0] == 1 and c0["key"][3] == 0.0 and c0["decision"] == "accepted"
+  assert c0["key"][0] == 1 and c0["score"]["judge"] == 0.0 and c0["decision"] == "accepted"
   assert not any(e["event"] == "judge_veto" for e in ev)
   assert any(e["event"] == "judge_unparsed" for e in ev)
   loop.cfg["budget_usd"] = 0.0
   assert loop.over_budget() and not loop.over_budget("judge")
+
+
+def calc_script(target):
+  base = full_script(target)
+
+  def script(role, label, step, msgs):
+    if role != "worker" or label != "i1c0":
+      return base(role, label, step, msgs)
+    plan = [call("unit_equation", equations="A = w*h", units="w = m; h = m", expected="area"),
+            call("plausibility", equations="A = w*h", inputs="w = 3 m | 1 m | 10 m; h = 4 m",
+                 expected="m^2 [1 .. 100]", claimed="12 m^2"),
+            call("calc_table", table="w [m],h [m]\n3,4", formulas="A [m^2] = w*h",
+                 save_as="solution/area.csv"),
+            call("calc_table", table="w [m]\n3", formulas="A [m] = w", save_as="eval.py"),
+            call("unit_check", value="12 m^2", to="cm^2"),
+            call("ws_write", path="solution/run.py", content=run_py(target, "3*4")),
+            call("run_candidate")]
+    return reply(None, [plan[step]]) if step < len(plan) else reply("i1c0: area written")
+  return script
+
+
+def test_worker_calc_tools_and_try_events(tmp_path, env, fake_model):
+  sess, target = make_session(tmp_path)
+  fm = fake_model(calc_script(target))
+  cfg = make_cfg(tmp_path, max_iterations=1, refine_rounds=0)
+  loop = GitLoop(sess, cfg, env)
+  asyncio.run(loop.solve())
+  ev = read_jsonl(loop.ws.base / "metrics.jsonl")
+  calc = [e for e in ev if e["event"] == "calc_tool"]
+  assert [e["name"] for e in calc] == ["unit_equation", "plausibility", "calc_table", "calc_table",
+                                       "unit_check"]
+  assert not any(e["flagged"] or e["error"] for e in calc)
+  # the saved table is part of the accepted candidate; the table aimed at eval.py was not saved
+  assert "A [m^2]" in loop.ws.out("show", "main:solution/area.csv")
+  assert loop.ws.unchanged("eval/v1", "main", ["eval.py"])
+  tries = [e for e in ev if e["event"] == "try"]
+  assert tries and tries[0]["gate"] is True and tries[0]["checks"] == 1.0 and tries[0]["p1"] == 1.0
+
+
+def test_calc_tools_switch_off(tmp_path, env):
+  sess, _ = make_session(tmp_path)
+  cfg = make_cfg(tmp_path)
+  cfg["components"] = {**cfg["components"], "calc_tools": False}
+  loop = GitLoop(sess, cfg, env)
+  names = {t["function"]["name"] for t in loop.tools("worker", tmp_path, "x")[0]}
+  assert "unit_equation" not in names and "run_candidate" in names
+  on = GitLoop(sess, make_cfg(tmp_path), env)
+  assert {"calc_table", "unit_check", "unit_equation", "plausibility"} <= {
+      t["function"]["name"] for t in on.tools("worker", tmp_path, "x")[0]}
+  assert "plausibility" not in {t["function"]["name"] for t in on.tools("judge", tmp_path, "x")[0]}

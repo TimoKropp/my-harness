@@ -57,7 +57,7 @@ def submission_yaml(model, cfg_json):
           f"model_api: google-cloud/{model}\n"
           "install: >-\n"
           "  uv venv --python 3.12 /opt/harness/venv\n"
-          "  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt\n"
+          "  && uv pip install --python /opt/harness/venv/bin/python -r {src}/harnesses/git_loop/requirements.txt\n"
           "serve: /opt/harness/venv/bin/python {src}/harnesses/git_loop/serve.py\n"
           "env:\n"
           f"  GITLOOP_CONFIG: '{quoted}'\n")

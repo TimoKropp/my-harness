@@ -119,3 +119,49 @@ def test_specbook_ranks_items_and_renders_runbook():
   md = b.render()
   assert "```deliverables\n/w/out/a.zip\n```" in md and md.index("[P2]") < md.index("[P3]")
   assert specbook.check_filename(1, 3, "Sheets present!") == "tests/check_P1_03_sheets_present.py"
+
+
+def weighted_cfg(**score_over):
+  cfg = config.load({})
+  cfg["score"] = {**cfg["score"], **score_over}
+  return cfg
+
+
+def test_weighted_scheme_is_continuous_and_ignores_noise():
+  sch = score.Scheme(weighted_cfg())
+  a = sch.finish(score.Score(gate=1, agreement=0.5, survived=0.0, judge=7, checks=0.8))
+  b = sch.finish(score.Score(gate=1, agreement=0.5, survived=0.0, judge=7.5, checks=0.8))
+  assert b.progress - a.progress == pytest.approx(0.015)
+  assert sch.better(b, a) and not sch.better(a, b)
+  tiny = sch.finish(score.Score(gate=1, agreement=0.5, survived=0.0, judge=7, checks=0.81))
+  assert not sch.better(tiny, a)  # below min_gain
+  assert sch.better(sch.finish(score.Score(gate=1)), sch.finish(score.Score(gate=0, checks=1, judge=10)))
+  assert sch.key(a) == (1, round(a.progress, 3))
+  # switched-off components drop out and the weights are renormalised
+  cfg = weighted_cfg()
+  cfg["components"] = {**cfg["components"], "judge": False, "critic": False, "agreement": False}
+  only = score.Scheme(cfg)
+  assert only.finish(score.Score(gate=1, checks=0.5)).progress == pytest.approx(0.5)
+
+
+def test_partial_credit_and_continuous_agreement():
+  checks = [{"importance": 1, "ok": True}, {"importance": 2, "ok": False, "score": 0.5},
+            {"importance": 3, "ok": False, "score": 1.0}]
+  assert score.checks_passed(checks) == pytest.approx(3 / 6)
+  assert score.checks_passed(checks, partial=True) == pytest.approx((3 + 1 + 0.99) / 6)
+  assert score.checks_passed(checks, partial=True, importance=1) == 1.0
+  assert score.closeness(100, 102, 0.02) == pytest.approx(2 ** -(2 / 102 / 0.02))
+  assert score.agreement({"a": 100.0}, [{"a": 104.0}], 0.02) == 0.0
+  assert 0.2 < score.agreement({"a": 100.0}, [{"a": 104.0}], 0.02, continuous=True) < 0.3  # 2**-(0.0385/0.02)
+
+
+def test_generated_eval_reads_score_lines(tmp_path):
+  (tmp_path / "out").mkdir()
+  (tmp_path / "tests").mkdir()
+  (tmp_path / "tests" / "check_P2_01_rows.py").write_text("print('SCORE 0.75'); raise SystemExit(1)")
+  (tmp_path / "eval.py").write_text(specbook.render_eval([]))
+  r = subprocess.run(["python3", "eval.py"], cwd=tmp_path, capture_output=True, text=True,
+                     env={"OUT_DIR": str(tmp_path / "out"), "PATH": "/usr/bin:/bin"})
+  res = json.loads(r.stdout)
+  c = next(c for c in res["checks"] if c["name"] == "check_P2_01_rows")
+  assert c["score"] == 0.75 and c["ok"] is False

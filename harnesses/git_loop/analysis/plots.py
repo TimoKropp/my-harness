@@ -8,9 +8,10 @@ A CELL is a runner cell folder (holding metrics.jsonl and cell.json); a bare
 metrics.jsonl or serve.log also works. Writes:
   fig1_architecture.png  phases, roles, ratchet (needs no data)
   fig2_cost_by_role.png  list-price cost per role, stacked per cell
-  fig3_score_by_cost.png internal score tuple (one panel per part) over the
-                         cumulative cost, i.e. time weighted by step cost; main
-                         as a step line, every candidate decision marked
+  fig3_score_by_cost.png internal score (progress, then one panel per part)
+                         over the cumulative cost, i.e. time weighted by step
+                         cost; main as a step line, every candidate decision
+                         marked, worker test runs (try events) on the checks panel
   fig4_failure_breakdown.png  every scored candidate per run by outcome
                          (accepted, not better, crashed, gate failed, vetoed, ...)
                          and the Critic rounds without attacks
@@ -21,6 +22,7 @@ a cell without prices is left out of fig 2 and 3 and named in the caption.
 """
 
 import argparse
+import functools
 import json
 import pathlib
 import sys
@@ -162,21 +164,41 @@ def fig_cost_by_role(cells, out):
 
 # -- fig 3 ---------------------------------------------------------------------
 PARTS = ("gate", "agreement", "survived", "judge", "checks")
-PART_RANGE = {"gate": (-1.15, 1.15), "agreement": (-0.05, 1.05), "survived": (-0.05, 1.05),
-              "judge": (-0.4, 10.4), "checks": (-0.05, 1.05)}
+PART_RANGE = {"progress": (-0.05, 1.05), "gate": (-1.15, 1.15), "agreement": (-0.05, 1.05),
+              "survived": (-0.05, 1.05), "judge": (-0.4, 10.4), "checks": (-0.05, 1.05)}
+NEUTRAL = "#8a8a8a"
 
 
 def key_parts(k):
-  """Score key as a dict; 4-element keys (before the checks tie-break) get checks n/a."""
+  """Lexicographic key as a dict; 4-element keys (before the checks tie-break) get checks n/a."""
   k = list(k or [])
   return {p: (k[i] if i < len(k) else None) for i, p in enumerate(PARTS)}
 
 
+@functools.lru_cache(maxsize=1)
+def default_scheme():
+  from harnesses.git_loop import config as config_mod, score as score_mod
+  return score_mod.Scheme(config_mod.load({}))
+
+
+def parts_of(score, key=None):
+  """Score dict (or an old lexicographic key) -> parts incl. progress; progress is recomputed
+  with the default weights when the run did not log it (marked by 'recomputed')."""
+  d = dict(score) if score else key_parts(key)
+  if d.get("progress") is None and d.get("gate") is not None:
+    from harnesses.git_loop import score as score_mod
+    sc = score_mod.Score(**{p: (d.get(p) or 0) for p in PARTS})
+    d["progress"], d["recomputed"] = default_scheme().progress(sc), True
+  return d
+
+
 def fig_score_by_cost(cells, out):
-  """Internal score tuple over cumulative list-price cost: time weighted by what each step cost."""
+  """Internal score over cumulative list-price cost: time weighted by what each step cost."""
   cells = [c for c in cells if priced(c["events"])]
-  fig, axes = plt.subplots(len(PARTS), 1, figsize=(8, 7.2), sharex=True)
+  panels = ("progress",) + PARTS
+  fig, axes = plt.subplots(len(panels), 1, figsize=(8, 8.4), sharex=True)
   marker = {"accepted": ("o", True), "discarded": ("o", False), "invalid": ("x", True)}
+  recomputed = False
   for i, c in enumerate(cells):
     color = SERIES[i % len(SERIES)]
     cum, cost_at = 0.0, []
@@ -185,23 +207,30 @@ def fig_score_by_cost(cells, out):
         cum += e["cost_usd"]
       cost_at.append(cum)
     total = cum
-    cands = [(cost_at[j], e) for j, e in enumerate(c["events"]) if e.get("event") == "candidate"]
+    cands = [(cost_at[j], e, parts_of(e.get("score"), e.get("key")))
+             for j, e in enumerate(c["events"]) if e.get("event") == "candidate"]
+    tries = [(cost_at[j], e) for j, e in enumerate(c["events"]) if e.get("event") == "try"]
+    first = cands[0][1] if cands else {}
+    start = parts_of(first.get("main_before_score"), first.get("main_before") or [-1, 0, 0, 0, 0])
     # main over cost: starts at the empty main, changes only where a candidate is accepted
-    main_x, main_k = [0.0], [cands[0][1].get("main_before") if cands else [-1, 0, 0, 0, 0]]
-    for x, e in cands:
+    main_x, main_p = [0.0], [start]
+    for x, e, p in cands:
       if e["decision"] == "accepted":
         main_x.append(x)
-        main_k.append(e["key"])
+        main_p.append(p)
     main_x.append(total)
-    main_k.append(main_k[-1])
-    for ax, part in zip(axes, PARTS):
-      ys = [key_parts(k)[part] for k in main_k]
-      pts = [(x, y) for x, y in zip(main_x, ys) if y is not None]
+    main_p.append(main_p[-1])
+    recomputed |= any(p.get("recomputed") for _, _, p in cands)
+    for ax, part in zip(axes, panels):
+      pts = [(x, p.get(part)) for x, p in zip(main_x, main_p) if p.get(part) is not None]
       if pts:
         ax.plot(*zip(*pts), color=color, lw=2, drawstyle="steps-post",
-                label=(c["name"] if len(cells) > 1 else "main") if part == "gate" else None)
-      for x, e in sorted(cands, key=lambda xe: xe[1]["decision"] == "accepted"):
-        y = key_parts(e.get("key"))[part]
+                label=(c["name"] if len(cells) > 1 else "main") if part == "progress" else None)
+      if part == "checks" and tries:
+        ax.scatter([x for x, _ in tries], [e["checks"] for _, e in tries], s=12, color=NEUTRAL,
+                   zorder=2, linewidths=0, label="worker test runs (run_candidate)")
+      for x, e, p in sorted(cands, key=lambda xe: xe[1]["decision"] == "accepted"):
+        y = p.get(part)
         if y is None:
           continue
         m, filled = marker.get(e["decision"], ("o", False))
@@ -209,27 +238,36 @@ def fig_score_by_cost(cells, out):
                    facecolors=(color if filled else SURFACE) if m != "x" else color,
                    edgecolors=color if m != "x" else None)
     # elapsed minutes at each round's decision, so the cost axis can be read as time
-    seen = set() if len(cells) == 1 else {e.get("iteration") for _, e in cands}
-    for x, e in cands:
+    seen = set() if len(cells) == 1 else {e.get("iteration") for _, e, _ in cands}
+    for x, e, _ in cands:
       if e.get("iteration") in seen:
         continue
       seen.add(e.get("iteration"))
-      axes[0].annotate(("refine" if e.get('phase') == 'refine' else f"round {e.get('iteration', '')}") + f" · {e['t'] / 60:.0f} min",
-                       (x, 1.15), xytext=(0, 4), textcoords="offset points", ha="center",
-                       fontsize=6.5, color=TEXT2, annotation_clip=False)
-  for ax, part in zip(axes, PARTS):
+      axes[0].annotate(("refine" if e.get("phase") == "refine" else f"round {e.get('iteration', '')}")
+                       + f" · {e['t'] / 60:.0f} min", (x, 1.05), xytext=(0, 4),
+                       textcoords="offset points", ha="center", fontsize=6.5, color=TEXT2,
+                       annotation_clip=False)
+  for ax, part in zip(axes, panels):
     ax.set_ylim(*PART_RANGE[part])
-    ax.set_ylabel(part, rotation=0, ha="right", va="center")
+    label = "progress\n(recomputed)" if part == "progress" and recomputed else part
+    ax.set_ylabel(label, rotation=0, ha="right", va="center")
     ax.grid(color=GRID, lw=0.8)
     ax.set_axisbelow(True)
-  axes[0].set_yticks([-1, 0, 1])
-  axes[3].set_yticks([0, 5, 10])
+  axes[panels.index("gate")].set_yticks([-1, 0, 1])
+  axes[panels.index("judge")].set_yticks([0, 5, 10])
   axes[-1].set_xlabel("cumulative list-price cost (USD), from token counts")
   axes[0].set_title("Internal score over cost (time weighted by step cost)\n"
                     "line = main; candidates: filled = accepted, hollow = discarded, x = invalid; "
                     "labels: round · elapsed min",
                     loc="left", fontsize=9, weight="bold", pad=18)
   axes[0].legend(frameon=False, fontsize=7, loc="lower right")
+  if any(h.get_label().startswith("worker") for h in axes[-1].collections):
+    axes[-1].legend(frameon=False, fontsize=7, loc="lower right")
+  if recomputed:
+    w = default_scheme().weights
+    fig.text(0.01, -0.01, "progress recomputed from the logged parts with the current default weights: "
+             + ", ".join(f"{k} {v:.2f}" for k, v in w.items()) + " (judge/10)",
+             fontsize=6.5, color=TEXT2)
   fig.align_ylabels(axes)
   fig.savefig(out / "fig3_score_by_cost.png", dpi=DPI, bbox_inches="tight")
   plt.close(fig)
