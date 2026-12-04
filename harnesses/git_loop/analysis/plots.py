@@ -11,6 +11,11 @@ metrics.jsonl or serve.log also works. Writes:
   fig3_score_by_cost.png internal score tuple (one panel per part) over the
                          cumulative cost, i.e. time weighted by step cost; main
                          as a step line, every candidate decision marked
+  fig4_failure_breakdown.png  every scored candidate per run by outcome
+                         (accepted, not better, crashed, gate failed, vetoed, ...)
+                         and the Critic rounds without attacks
+An input may be given as LABEL=PATH to name the run in fig 2-4. Round labels in
+fig 3 are drawn for a single run only; --only picks figures.
 Costs are list-price costs computed from token counts (data/prices.json);
 a cell without prices is left out of fig 2 and 3 and named in the caption.
 """
@@ -43,15 +48,18 @@ plt.rcParams.update({
 
 
 def load(paths):
+  """Each input is PATH or LABEL=PATH (the label names the run in the figures)."""
   cells = []
-  for p in map(pathlib.Path, paths):
+  for arg in paths:
+    label, _, rest = arg.partition("=") if "=" in arg else ("", "", arg)
+    p = pathlib.Path(rest)
     if p.is_dir():
       meta = json.loads((p / "cell.json").read_text()) if (p / "cell.json").is_file() else {}
       ev = read_jsonl(p / "metrics.jsonl")
       name = meta.get("cell_id", p.name)
     else:
       ev, name = read_jsonl(p), p.parent.name
-    cells.append({"name": name, "events": ev})
+    cells.append({"name": label or name, "events": ev})
   return cells
 
 
@@ -201,7 +209,7 @@ def fig_score_by_cost(cells, out):
                    facecolors=(color if filled else SURFACE) if m != "x" else color,
                    edgecolors=color if m != "x" else None)
     # elapsed minutes at each round's decision, so the cost axis can be read as time
-    seen = set()
+    seen = set() if len(cells) == 1 else {e.get("iteration") for _, e in cands}
     for x, e in cands:
       if e.get("iteration") in seen:
         continue
@@ -227,17 +235,104 @@ def fig_score_by_cost(cells, out):
   plt.close(fig)
 
 
+# -- fig 4 ---------------------------------------------------------------------
+OUTCOMES = (  # (key, legend text), in fixed palette order
+    ("accepted", "accepted, main improved"),
+    ("not_better", "valid, not better than main"),
+    ("crashed", "run.py crashed"),
+    ("gate_failed", "failed the gate"),
+    ("vetoed_unparsed", "vetoed: judge reply empty (budget cut)"),
+    ("vetoed", "vetoed: judge below threshold"),
+    ("accepted_judge0", "accepted although judge scored 0"),
+    ("invalid", "invalid (frozen files changed)"),
+)
+OUTCOME_COLOR = dict(zip((k for k, _ in OUTCOMES), SERIES))
+
+
+def classify(ev):
+  """Outcome per candidate, from the candidate events (no guessing beyond the logged fields)."""
+  unparsed = {(e.get("iteration"), e.get("label")) for e in ev if e.get("event") == "judge_unparsed"}
+  out = []
+  for e in ev:
+    if e.get("event") != "candidate":
+      continue
+    k = list(e.get("key") or [])
+    gate = k[0] if k else 0
+    judge = k[3] if len(k) > 3 else None
+    if e.get("decision") == "invalid":
+      o = "invalid"
+    elif str(e.get("reason", "")).startswith("judge veto"):
+      o = "vetoed_unparsed" if (e.get("iteration"), e.get("label")) in unparsed else "vetoed"
+    elif e.get("run_exit") not in (0, None):
+      o = "crashed"
+    elif gate <= 0:
+      o = "gate_failed"
+    elif e.get("decision") == "accepted":
+      o = "accepted_judge0" if judge == 0 else "accepted"
+    else:
+      o = "not_better"
+    out.append(o)
+  return out
+
+
+def fig_failure_breakdown(cells, out):
+  """Every scored candidate per run, by outcome; plus Critic rounds without attacks."""
+  rows = [(c["name"], classify(c["events"]),
+           [e for e in c["events"] if e.get("event") == "critic"]) for c in cells]
+  rows = [r for r in rows if r[1]]
+  used = [k for k, _ in OUTCOMES if any(k in r[1] for r in rows)]
+  fig, ax = plt.subplots(figsize=(8, 1.6 + 0.6 * len(rows)))
+  for i, (name, outs, critics) in enumerate(rows):
+    left = 0
+    for k in used:
+      n = outs.count(k)
+      if not n:
+        continue
+      ax.barh(i, n, left=left, height=0.55, color=OUTCOME_COLOR[k], edgecolor=SURFACE, linewidth=2)
+      ax.text(left + n / 2, i, str(n), ha="center", va="center", fontsize=8, color=TEXT)
+      left += n
+    empty = sum(1 for e in critics if not e.get("attacks"))
+    note = f"{len(outs)} candidates"
+    if critics:
+      note += f"; Critic: {empty} of {len(critics)} rounds without attacks"
+    ax.text(left + 0.15, i, note, va="center", fontsize=7.5, color=TEXT2)
+  ax.set_yticks(range(len(rows)), [r[0] for r in rows], fontsize=8)
+  ax.invert_yaxis()
+  most = max(len(r[1]) for r in rows)
+  ax.set_xlim(0, most + 6)
+  ax.set_xticks(range(0, most + 1, 2))
+  ax.set_xlabel("scored candidates")
+  ax.grid(axis="x", color=GRID, lw=0.8)
+  ax.set_axisbelow(True)
+  ax.set_title("Candidate outcomes per run", loc="left", fontsize=10, weight="bold",
+               pad=14 + 11 * ((len(used) + 2) // 3))
+  label = dict(OUTCOMES)
+  handles = [plt.Rectangle((0, 0), 1, 1, color=OUTCOME_COLOR[k]) for k in used]
+  ax.legend(handles, [label[k] for k in used], ncol=3, frameon=False, fontsize=7,
+            loc="lower left", bbox_to_anchor=(0, 1.0), borderaxespad=0.3)
+  fig.savefig(out / "fig4_failure_breakdown.png", dpi=DPI, bbox_inches="tight")
+  plt.close(fig)
+
+
 def main():
   ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
   ap.add_argument("inputs", nargs="*")
   ap.add_argument("--out", type=pathlib.Path, required=True)
+  ap.add_argument("--only", action="append", choices=("fig1", "fig2", "fig3", "fig4"),
+                  help="write only these figures (e.g. fig 3 for one run, fig 4 for several)")
   args = ap.parse_args()
   args.out.mkdir(parents=True, exist_ok=True)
-  fig_architecture(args.out)
+  want = set(args.only or ("fig1", "fig2", "fig3", "fig4"))
+  if "fig1" in want:
+    fig_architecture(args.out)
   cells = load(args.inputs)
   if cells:
-    fig_cost_by_role(cells, args.out)
-    fig_score_by_cost(cells, args.out)
+    if "fig2" in want:
+      fig_cost_by_role(cells, args.out)
+    if "fig3" in want:
+      fig_score_by_cost(cells, args.out)
+    if "fig4" in want:
+      fig_failure_breakdown(cells, args.out)
     skipped = [c["name"] for c in cells if not priced(c["events"])]
     if skipped:
       print(f"no prices (left out of fig 2/3): {skipped}")

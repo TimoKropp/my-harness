@@ -154,6 +154,6 @@ generates that file for each cell.
 | `config.py` | defaults, overrides, presets, hash |
 | `metrics.py` | JSONL metrics, list-price cost ledger, bundle in the log |
 | `experiments/run_matrix.py` | matrix runner with resume |
-| `analysis/plots.py` | fig 1 architecture, fig 2 cost by role, fig 3 internal score tuple over cumulative cost (time weighted by step cost) |
+| `analysis/plots.py` | fig 1 architecture, fig 2 cost by role, fig 3 internal score tuple over cumulative cost (time weighted by step cost), fig 4 candidate outcomes per run |
 | `analysis/trajectory.py` | per-candidate trajectory as Markdown |
 | `analysis/failure_journal.md`, `analysis/ideas_log.md` | observations and ideas |
