@@ -1100,7 +1100,9 @@ class AutoResearch:
     for k in range(1, CFG["max_iters"] + 1):
       self.context["iteration"] = k
       room = self.left() - self.reserve_sec - self.eval_sec
-      need = 120 + 3 * self.slowest_call  # an iteration must fit at the measured model speed
+      # a further iteration must fit at the measured model speed; the first always runs
+      # (kit smoke: a 145 s rubric call blocked the only iteration and nothing was written)
+      need = 120 + (3 * self.slowest_call if k > 1 else 0)
       if room < need:
         self.emit("stop", reason="no room for another iteration", room_sec=round(room),
                   need_sec=round(need))
