@@ -1,0 +1,556 @@
+"""autoresearch: one researcher in a keep-or-discard loop over a git ratchet.
+
+  0. setup     research dir in the task container (calculations.md, results.md,
+               calc_runner.py), git workspace in the serve container
+  1. rubric    a fresh session writes the frozen validation set (rubric.json, tag eval/v1)
+  2. iterate   researcher session (inspect, then edit -> run -> evaluate -> insight)
+               within a time and cost budget (start 10 min); then a fresh evaluator
+               session scores the state on the rubric (val_score) and judges the
+               new insights. Better than main: kept (main moves). Otherwise:
+               discarded (calculations and deliverables reset to main;
+               results.md stays). No improvement: next budget x1.5.
+  3. publish   main's deliverables are in place; final_message from the best evaluation
+
+Every event is a line `AUTORESEARCH {json}` in the serve log and in
+<work root>/<run>/metrics.jsonl; plot.py draws score and cost over time.
+"""
+
+import datetime
+import json
+import os
+import pathlib
+import re
+import shlex
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import taskbridge  # noqa: E402
+
+import agent  # noqa: E402
+import calc_runner  # noqa: E402
+import prompts  # noqa: E402
+from workspace import Workspace, default_root  # noqa: E402
+
+PREFIX = "AUTORESEARCH "
+
+
+def env_float(name, default):
+  v = os.environ.get(name)
+  return float(v) if v not in (None, "") else default
+
+
+CFG = {
+    "start_sec": env_float("AR_START_SEC", 600),     # first iteration: 10 min
+    "start_cost": env_float("AR_START_COST", 1.0),   # USD per iteration at the start
+    "growth": env_float("AR_GROWTH", 1.5),           # budget factor after a plateau
+    "plateau": int(env_float("AR_PLATEAU", 1)),      # iterations without improvement
+    "rubric_sec": env_float("AR_RUBRIC_SEC", 300),
+    "eval_sec": env_float("AR_EVAL_SEC", 300),
+    "reserve_sec": env_float("AR_RESERVE_SEC", 300),  # kept free before the task deadline
+    "max_cost": env_float("AR_MAX_COST", 25.0),       # USD for the whole run
+    "max_iters": int(env_float("AR_MAX_ITERS", 50)),
+    "no_limit_sec": env_float("AR_NO_LIMIT_SEC", 6 * 3600),  # if the task has no time limit
+    "research_dir": os.environ.get("AR_RESEARCH_DIR", "/tmp/autoresearch"),
+    "max_output_tokens": int(env_float("MAX_OUTPUT_TOKENS", 32000)),
+}
+MAX_FILE = 4 << 20  # deliverables larger than this are not versioned
+STEP_OF_TOOL = {"bash": "inspect", "read_file": "inspect", "show_diff": "inspect",
+                "edit_file": "edit", "write_file": "edit",
+                "run_calculations": "execute", "add_insight": "insight"}
+
+
+def load_prices():
+  try:
+    data = json.loads((HERE / "prices.json").read_text())
+    return {k: v for k, v in data.items() if not k.startswith("_")}
+  except (OSError, ValueError):
+    return {}
+
+
+class Ledger:
+  """List-price cost from token counts; `known` is False for a model without a price."""
+
+  def __init__(self, model):
+    self.price = load_prices().get(model.split("/")[-1])
+    self.known = self.price is not None
+    self.cost = 0.0
+    self.tokens = {"input": 0, "cache": 0, "output": 0, "calls": 0}
+
+  def add(self, inp, out, cache):
+    self.tokens["input"] += inp
+    self.tokens["output"] += out
+    self.tokens["cache"] += cache
+    self.tokens["calls"] += 1
+    if not self.known:
+      return None
+    c = (inp - cache) * self.price["p_in"] + cache * self.price["p_cache"] + out * self.price["p_out"]
+    self.cost += c
+    return c
+
+  def total(self):
+    return self.cost if self.known else None
+
+
+def parse_json(text):
+  """The last JSON object in a reply (fenced or bare), or None."""
+  text = text or ""
+  cands = re.findall(r"```(?:json)?\s*\n(.*?)```", text, re.S)
+  if "{" in text:
+    cands.append(text[text.index("{"): text.rindex("}") + 1])
+  for c in reversed(cands):
+    try:
+      v = json.loads(c)
+      if isinstance(v, dict):
+        return v
+    except ValueError:
+      continue
+  return None
+
+
+def score01(v):
+  try:
+    return max(0.0, min(1.0, float(v)))
+  except (TypeError, ValueError):
+    return 0.0
+
+
+def instruction_paths(text):
+  return sorted(set(re.findall(r"(?<![\w.~])(/[\w.\-/]+\.[A-Za-z0-9]{1,6})\b", text or "")))
+
+
+class AutoResearch:
+  def __init__(self, session):
+    self.s = session
+    self.model = os.environ["MODEL_NAME"]
+    self.effort = os.environ.get("REASONING_EFFORT") or "high"
+    self.max_out = CFG["max_output_tokens"]
+    self.ledger = Ledger(self.model)
+    self.t0 = time.monotonic()
+    left = session.time_left()
+    self.deadline = self.t0 + (left if left is not None else CFG["no_limit_sec"])
+    run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    self.base = default_root() / run_id
+    self.ws = Workspace(self.base / "ws")
+    self.metrics = self.base / "metrics.jsonl"
+    self.rd = CFG["research_dir"].rstrip("/")
+    self.workdir = session.workdir or "/"
+    self.context = {}
+    self.results_log = ""
+    self.insight_n = 0
+    self.iter_insights = []
+    self.rubric = []
+    self.best = None
+    self.best_eval = None
+    self.preexisting = set()
+
+  # -- plumbing ---------------------------------------------------------------
+  def emit(self, event, **fields):
+    rec = {"t": round(time.monotonic() - self.t0, 2), "event": event, **self.context, **fields}
+    line = json.dumps(rec, ensure_ascii=False, default=str)
+    with self.metrics.open("a") as f:
+      f.write(line + "\n")
+    print(PREFIX + line, flush=True)
+    return rec
+
+  async def log(self, text):
+    await self.s.log(text)
+
+  async def book(self, role, usage):
+    if not usage:
+      return
+    det = getattr(usage, "prompt_tokens_details", None)
+    cache = getattr(det, "cached_tokens", 0) or 0
+    cost = self.ledger.add(usage.prompt_tokens, usage.completion_tokens, cache)
+    self.emit("model_call", role=role, input=usage.prompt_tokens, cache=cache,
+              output=usage.completion_tokens, cost_usd=cost, cost_total_usd=self.ledger.total())
+    await self.s.usage(self.model, usage.prompt_tokens, usage.completion_tokens, cache)
+
+  def phase(self, name, **fields):
+    self.context["phase"] = name
+    self.emit("phase", name=name, **fields)
+
+  async def sh(self, command, timeout=120):
+    try:
+      return await self.s.exec(command, timeout_sec=min(int(timeout), 600))
+    except taskbridge.TaskError as exc:
+      return {"exit_code": -1, "output": f"error: {exc}"}
+
+  async def cread(self, path):
+    try:
+      return await self.s.read_file(path)
+    except taskbridge.TaskError:
+      return None
+
+  def left(self):
+    return self.deadline - time.monotonic()
+
+  # -- setup ------------------------------------------------------------------
+  async def setup(self):
+    self.base.mkdir(parents=True, exist_ok=True)
+    rd = shlex.quote(self.rd)
+    await self.sh(f"mkdir -p {rd} && touch {rd}/.start")
+    r = await self.sh(f"find {shlex.quote(self.workdir)} -type f -not -path '*/.git/*' "
+                      f"2>/dev/null | head -20000", 120)
+    self.preexisting = set(r.get("output", "").splitlines())
+    calcs = prompts.CALCULATIONS_TEMPLATE.format(workdir=self.workdir)
+    self.results_log = prompts.RESULTS_TEMPLATE
+    await self.s.write_file(f"{self.rd}/calc_runner.py", (HERE / "calc_runner.py").read_bytes())
+    await self.s.write_file(f"{self.rd}/calculations.md", calcs)
+    await self.s.write_file(f"{self.rd}/results.md", self.results_log)
+    self.ws.init({"task.md": self.s.instruction, "calculations.md": calcs,
+                  "results.md": self.results_log, "calc_results.json": "{}\n"})
+    self.ws.tag("start")
+    self.emit("run_start", model=self.model, cfg=CFG, workdir=self.workdir, rd=self.rd,
+              workspace=str(self.ws.path), time_budget_sec=round(self.left()))
+
+  # -- rubric (validation set) --------------------------------------------------
+  async def make_rubric(self):
+    self.phase("rubric")
+    tools = [agent.tool("bash", "Run a bash command (120 s limit); read-only use.", command="string"),
+             agent.tool("read_file", "Read a text file.", path="string")]
+
+    async def execute(name, args):
+      return await self.basic_tool(name, args)
+
+    text = await agent.run_agent(
+        self, "rubric", prompts.RUBRIC_SYSTEM.format(workdir=self.workdir), self.s.instruction,
+        tools, execute, time.monotonic() + min(CFG["rubric_sec"], self.left() / 6))
+    data = parse_json(text) or {}
+    items = [i for i in data.get("items", []) if isinstance(i, dict) and i.get("text")]
+    for n, it in enumerate(items, 1):
+      it["id"] = str(it.get("id") or f"R{n}")
+      try:
+        it["weight"] = max(1.0, min(3.0, float(it.get("weight", 1))))
+      except (TypeError, ValueError):
+        it["weight"] = 1.0
+    if not items:  # fallback: deliverables and values
+      items = [{"id": f"R{n}", "weight": 3.0, "kind": "deliverable",
+                "text": f"{p} exists, has the requested format and complete content"}
+               for n, p in enumerate(instruction_paths(self.s.instruction), 1)]
+      items.append({"id": f"R{len(items) + 1}", "weight": 3.0, "kind": "value",
+                    "text": "Every value the task asks for is present, correct and in the requested unit"})
+    self.rubric = items
+    self.ws.write({"rubric.json": json.dumps({"items": items}, indent=1, ensure_ascii=False)})
+    self.ws.commit("rubric: frozen validation set")
+    self.ws.tag("eval/v1")
+    self.emit("rubric", items=len(items), fallback=not data.get("items"))
+
+  def rubric_text(self):
+    return "\n".join(f"- {i['id']} (weight {i['weight']:g}, {i.get('kind', '')}): {i['text']}"
+                     for i in self.rubric)
+
+  # -- tools --------------------------------------------------------------------
+  async def basic_tool(self, name, args):
+    if name == "bash":
+      r = await self.sh(args["command"])
+      return f"exit code {r['exit_code']}\n{r['output']}"
+    if name == "read_file":
+      data = await self.cread(args["path"])
+      return "error: cannot read " + args["path"] if data is None else data.decode("utf-8", "replace")
+    return f"error: there is no tool named {name}"
+
+  def protected(self, path):
+    p = os.path.normpath(path if path.startswith("/") else os.path.join(self.workdir, path))
+    return p in (f"{self.rd}/results.md", f"{self.rd}/calc_runner.py", f"{self.rd}/calc_results.json")
+
+  async def research_tool(self, name, args):
+    self.emit("step", step=STEP_OF_TOOL.get(name, "inspect"), tool=name)
+    try:
+      if name in ("bash", "read_file"):
+        return await self.basic_tool(name, args)
+      if name in ("write_file", "edit_file") and self.protected(args["path"]):
+        return "error: this file is managed by the loop (results.md: use add_insight)"
+      if name == "write_file":
+        n = await self.s.write_file(args["path"], args["content"])
+        return f"wrote {n} bytes to {args['path']}"
+      if name == "edit_file":
+        data = await self.cread(args["path"])
+        if data is None:
+          return f"error: cannot read {args['path']}"
+        text = data.decode("utf-8", "replace")
+        count = text.count(args["old"])
+        if count != 1:
+          return f"error: old text found {count} times; it must be unique (add surrounding lines)"
+        await self.s.write_file(args["path"], text.replace(args["old"], args["new"], 1))
+        return f"edited {args['path']}"
+      if name == "run_calculations":
+        r = await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py calculations.md "
+                          f"calc_results.json {shlex.quote(self.workdir)}", 600)
+        ok = re.search(r"(\d+)/(\d+) calculations ok", r["output"])
+        self.emit("calc_run", ok=int(ok.group(1)) if ok else None,
+                  total=int(ok.group(2)) if ok else None)
+        return f"exit code {r['exit_code']}\n{r['output']}"
+      if name == "add_insight":
+        return await self.add_insight(args["text"], args.get("refs", ""))
+      if name == "show_diff":
+        await self.snapshot()
+        out = (self.ws.diff("--stat", "HEAD") + "\n" + self.ws.diff("HEAD", "--", "calculations.md")).strip()
+        return out or "no changes against the best state"
+    except (KeyError, taskbridge.TaskError, ValueError) as exc:
+      return f"error: {type(exc).__name__}: {exc}"
+    return f"error: there is no tool named {name}"
+
+  def research_tools(self):
+    t = agent.tool
+    return [
+        t("bash", "Run a bash command (120 s limit) in the task container.", command="string"),
+        t("read_file", "Read a text file.", path="string"),
+        t("write_file", "Create or overwrite a file (calculations.md, deliverables).",
+          path="string", content="string"),
+        t("edit_file", "Replace one exact, unique piece of text in a file.",
+          path="string", old="string", new="string"),
+        t("run_calculations", "Run every calculation in calculations.md in dependency order; "
+          "returns one line per C ref."),
+        t("add_insight", "Append one insight to results.md (append-only). refs: the C refs it rests "
+          "on, e.g. 'C3, C5'.", text="string", refs="string"),
+        t("show_diff", "git diff of calculations.md and deliverables against the best state."),
+    ]
+
+  async def write_results(self):
+    await self.s.write_file(f"{self.rd}/results.md", self.results_log)
+
+  async def append_results(self, block):
+    self.results_log = self.results_log.rstrip("\n") + "\n\n" + block.strip() + "\n"
+    await self.write_results()
+
+  async def add_insight(self, text, refs):
+    self.insight_n += 1
+    iid = f"I{self.insight_n}"
+    mins = (time.monotonic() - self.t0) / 60
+    refs = ", ".join(re.findall(r"C\d+", refs or "")) or "-"
+    await self.append_results(f"### {iid} · iteration {self.context.get('iteration')} · "
+                              f"t={mins:.0f} min · refs {refs}\n{text.strip()}")
+    self.iter_insights.append(iid)
+    self.emit("insight", id=iid, refs=refs)
+    return f"added {iid} to results.md"
+
+  # -- state ----------------------------------------------------------------------
+  async def deliverable_paths(self):
+    rd, start = shlex.quote(self.rd), shlex.quote(f"{self.rd}/.start")
+    roots = [self.workdir] + [p for p in instruction_paths(self.s.instruction)
+                              if not p.startswith(self.workdir.rstrip("/") + "/")]
+    found = set()
+    for root in roots:
+      r = await self.sh(f"find {shlex.quote(root)} -type f -newer {start} -size -4096k "
+                        f"-not -path {rd}'/*' -not -path '*/.git/*' -not -path '*/__pycache__/*' "
+                        f"2>/dev/null | head -300", 120)
+      found.update(l for l in r.get("output", "").splitlines() if l.startswith("/"))
+    return sorted(found)
+
+  async def snapshot(self):
+    """Copies the research files and the changed deliverables into the git work tree."""
+    files = {}
+    for name in ("calculations.md", "calc_results.json"):
+      data = await self.cread(f"{self.rd}/{name}")
+      if data is not None:
+        files[name] = data
+    current = await self.cread(f"{self.rd}/results.md")
+    if current is None or not current.decode("utf-8", "replace").startswith(self.results_log.rstrip("\n")):
+      await self.write_results()  # append-only: changes outside add_insight are undone
+      self.emit("results_restored")
+    files["results.md"] = self.results_log
+    keep = set()
+    for path in await self.deliverable_paths():
+      data = await self.cread(path)
+      if data is not None and len(data) <= MAX_FILE:
+        rel = "deliverables" + path
+        files[rel] = data
+        keep.add(rel)
+    self.ws.remove_except("deliverables", keep)
+    self.ws.write(files)
+    return sorted(k[len("deliverables"):] for k in keep)
+
+  async def restore(self, ref):
+    """Puts calculations and deliverables of `ref` back into the task container."""
+    for name in ("calculations.md", "calc_results.json"):
+      data = self.ws.read(name, ref)
+      if data is not None:
+        await self.s.write_file(f"{self.rd}/{name}", data)
+    best = {f[len("deliverables"):] for f in self.ws.files(ref, "deliverables")}
+    for path in sorted(best):
+      await self.s.write_file(path, self.ws.read("deliverables" + path, ref))
+    extra = [p for p in await self.deliverable_paths() if p not in best and p not in self.preexisting]
+    if extra:
+      await self.sh("rm -f " + " ".join(shlex.quote(p) for p in extra))
+    await self.write_results()
+    self.emit("restored", ref=ref[:10], deliverables=len(best), removed=len(extra))
+
+  def calc_summary(self, ref="HEAD"):
+    raw = self.ws.read("calc_results.json", ref)
+    try:
+      data = json.loads(raw or b"{}")
+    except ValueError:
+      return "(calc_results.json is not valid JSON)"
+    if not data.get("calcs"):
+      return "(no calculations run yet)"
+    return agent.clip(calc_runner.summary(data, width=300), 12_000)
+
+  # -- one iteration --------------------------------------------------------------
+  async def research(self, k, seconds, cost_cap):
+    self.phase("research", budget_sec=round(seconds), budget_usd=cost_cap)
+    self.iter_insights = []
+    deadline = time.monotonic() + seconds
+    discarded = ""
+    last = self.ws.git("for-each-ref", "--sort=-creatordate", "--count=1",
+                       "--format=%(refname)", "refs/attempts/").stdout.strip()
+    if last:
+      d = self.ws.diff("HEAD", last, "--", "calculations.md")
+      if d:
+        discarded = ("\n## Last discarded attempt (diff of calculations.md against the best "
+                     f"state; do not repeat it)\n{agent.clip(d, 6000)}\n")
+    deliverables = [f[len("deliverables"):] for f in self.ws.files("HEAD", "deliverables")]
+    user = prompts.RESEARCHER_USER.format(
+        k=k, minutes=seconds / 60,
+        cost=f" and ${cost_cap:.2f}" if self.ledger.known else "",
+        task=self.s.instruction, rubric=self.rubric_text(),
+        best="none yet" if self.best is None else f"{self.best:.3f}",
+        deliverables=", ".join(deliverables) or "none yet",
+        calc_summary=self.calc_summary(), results_tail=self.results_log[-6000:],
+        discarded=discarded)
+    nudges = [0]
+
+    def keep_going():
+      rest = deadline - time.monotonic()
+      if rest < 180 or nudges[0] >= 3:
+        return None
+      nudges[0] += 1
+      self.emit("keep_going", minutes_left=round(rest / 60, 1))
+      return prompts.KEEP_GOING.format(minutes=rest / 60)
+
+    text = await agent.run_agent(
+        self, "researcher", prompts.RESEARCHER_SYSTEM.format(workdir=self.workdir, rd=self.rd),
+        user, self.research_tools(), self.research_tool, deadline, cost_cap,
+        keep_going=keep_going)
+    return text
+
+  async def evaluate(self, k, deliverables):
+    self.phase("evaluate")
+    sizes = []
+    for p in deliverables:
+      data = (self.ws.path / ("deliverables" + p))
+      sizes.append(f"{p} ({data.stat().st_size if data.exists() else '?'})")
+    new = [b for b in re.split(r"\n(?=### )", self.results_log)
+           if re.match(r"### (I\d+) ", b) and re.match(r"### (I\d+) ", b).group(1) in self.iter_insights]
+    calcs = (self.ws.path / "calculations.md").read_text(errors="replace")
+    user = prompts.EVALUATOR_USER.format(
+        task=self.s.instruction, rubric=self.rubric_text(), k=k,
+        deliverables=", ".join(sizes) or "none", rd=self.rd,
+        diffstat=agent.clip(self.ws.diff("--stat", "HEAD"), 3000) or "nothing",
+        calculations=agent.clip(calcs, 20_000), calc_summary=self.calc_summary_worktree(),
+        insights="\n\n".join(new) or "(none)")
+    tools = [agent.tool("bash", "Run a bash command (120 s limit); do not change files.",
+                        command="string"),
+             agent.tool("read_file", "Read a text file.", path="string")]
+
+    async def execute(name, args):
+      return await self.basic_tool(name, args)
+
+    seconds = min(CFG["eval_sec"], max(60, self.left() - CFG["reserve_sec"] / 2))
+    text = await agent.run_agent(
+        self, "evaluator", prompts.EVALUATOR_SYSTEM.format(workdir=self.workdir), user, tools,
+        execute, time.monotonic() + seconds)
+    data = parse_json(text) or {}
+    scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
+    total = sum(i["weight"] for i in self.rubric)
+    val = 0.0
+    for i in self.rubric:
+      val += i["weight"] * score01(scores.get(i["id"], 0))
+    data["val_score"] = val / total if total else 0.0
+    data["parsed"] = bool(scores)
+    return data
+
+  def calc_summary_worktree(self):
+    try:
+      data = json.loads((self.ws.path / "calc_results.json").read_text() or "{}")
+    except (OSError, ValueError):
+      return "(no calc_results.json)"
+    if not data.get("calcs"):
+      return "(no calculations run)"
+    return agent.clip(calc_runner.summary(data, width=300), 12_000)
+
+  async def decide(self, k, ev):
+    self.phase("decide")
+    val = ev["val_score"]
+    better = ev["parsed"] and (self.best is None or val > self.best)
+    before = "none" if self.best is None else f"{self.best:.3f}"
+    verdicts = ev.get("insights") if isinstance(ev.get("insights"), dict) else {}
+    reasons = ev.get("insight_reasons") if isinstance(ev.get("insight_reasons"), dict) else {}
+    lines = [f"- {iid} {str(verdicts.get(iid, 'unjudged')).lower()}: {reasons.get(iid, '')}".rstrip(": ")
+             for iid in self.iter_insights]
+    notes = ev.get("notes") if isinstance(ev.get("notes"), dict) else {}
+    scores = ev.get("scores") if ev["parsed"] else {}
+    weak = sorted((score01(scores.get(i["id"], 0)), i["id"]) for i in self.rubric)[:5]
+    weak_txt = "; ".join(f"{rid} {s:.2f} {notes.get(rid, '')}".strip() for s, rid in weak)
+    block = (f"### E{k} · evaluation of iteration {k} · val_score {val:.3f} (best before {before}) "
+             f"→ {'KEPT' if better else 'DISCARDED'}\n" + "\n".join(lines) +
+             f"\nWeakest items: {weak_txt}\nFeedback: {ev.get('feedback', '')}")
+    await self.append_results(block)
+    self.ws.write({"results.md": self.results_log})
+    sha = self.ws.commit(f"iteration {k}: val_score {val:.4f} ({'keep' if better else 'discard'})")
+    self.ws.update_ref(f"refs/attempts/{k}", sha)
+    if better:
+      self.best, self.best_eval = val, ev
+      self.ws.tag("best")
+      self.s.final_message = self.final_message()
+    else:  # back to the best state; results.md keeps the whole path
+      self.ws.reset_hard("best" if self.best is not None else "eval/v1")
+      self.ws.write({"results.md": self.results_log})
+      self.ws.commit(f"iteration {k} discarded; results.md log kept")
+      self.ws.tag("best")
+      await self.restore("HEAD")
+    self.emit("eval", iteration=k, val_score=round(val, 4), best=round(self.best or 0, 4),
+              kept=better, parsed=ev["parsed"], insights=len(self.iter_insights),
+              cost_total_usd=self.ledger.total())
+    return better
+
+  def final_message(self):
+    ev = self.best_eval or {}
+    kept = [b for b in re.split(r"\n(?=### )", self.results_log) if b.startswith("### I")]
+    deliverables = [f[len("deliverables"):] for f in self.ws.files("best", "deliverables")]
+    return (f"Deliverables: {', '.join(deliverables) or 'none'}\n"
+            f"Internal val_score: {self.best:.3f}\n\nOpen points: {ev.get('feedback', '')}\n\n"
+            "Latest insights:\n" + "\n\n".join(kept[-5:]))
+
+  # -- main loop ----------------------------------------------------------------
+  async def solve(self):
+    await self.setup()
+    await self.make_rubric()
+    secs, cost, flat = CFG["start_sec"], CFG["start_cost"], 0
+    for k in range(1, CFG["max_iters"] + 1):
+      self.context["iteration"] = k
+      room = self.left() - CFG["reserve_sec"] - CFG["eval_sec"]
+      if room < 120:
+        break
+      if self.ledger.known and self.ledger.total() >= CFG["max_cost"]:
+        self.emit("stop", reason="max_cost")
+        break
+      seconds = min(secs, room)
+      cap = min(cost, CFG["max_cost"] - self.ledger.total()) if self.ledger.known else None
+      self.emit("budget", iteration=k, budget_sec=round(seconds), budget_usd=cap)
+      await self.research(k, seconds, cap)
+      deliverables = await self.snapshot()
+      ev = await self.evaluate(k, deliverables)
+      better = await self.decide(k, ev)
+      flat = 0 if better else flat + 1
+      if flat >= CFG["plateau"]:
+        secs, cost, flat = secs * CFG["growth"], cost * CFG["growth"], 0
+        self.emit("budget_increase", next_sec=round(secs), next_usd=round(cost, 2))
+    self.context.pop("iteration", None)
+    self.phase("publish")
+    if self.best is not None:
+      await self.restore("best")
+      self.s.final_message = self.final_message()
+    self.emit("run_end", best=self.best, cost_total_usd=self.ledger.total(),
+              tokens=self.ledger.tokens, workspace=str(self.ws.path))
+    return self.s.final_message
+
+
+async def solve(session):
+  return await AutoResearch(session).solve()
+
+
+if __name__ == "__main__":
+  taskbridge.run(solve)

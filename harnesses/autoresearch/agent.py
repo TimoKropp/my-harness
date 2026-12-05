@@ -1,0 +1,151 @@
+"""One agent conversation: the minimal sample's tool-calling loop, generalised.
+
+Differences to `basic/serve.py`'s solve(): the conversation ends at its own
+deadline or cost cap (one tool-less wrap-up call), tools are executed by a
+callback, and `keep_going` can send the model back to work when it stops early.
+"""
+
+import asyncio
+import json
+import re
+import time
+
+import openai
+
+RESULT_CHARS = 20_000  # a longer tool result loses its middle
+CUT_KEEP = 1000  # characters a tool result keeps once the context is full
+RETRY_WAITS = (5, 15, 30, 60, 120)
+MAX_NUDGES = 3
+CONTEXT_FULL = re.compile(
+    r"context.?(length|window)|prompt is too long|maximum prompt length"
+    r"|exceed[^.]{0,40}(token|context)", re.I)
+WRAP_UP = {"role": "user",
+           "content": "The time or cost budget of this step is used up. Stop and reply now with your final answer."}
+
+_client = None
+
+
+def client():
+  """The OpenAI-compatible client (OPENAI_BASE_URL, OPENAI_API_KEY); tests replace it."""
+  global _client
+  if _client is None:
+    _client = openai.AsyncOpenAI(max_retries=5, timeout=1800)
+  return _client
+
+
+def tool(name, description, /, **params):
+  return {"type": "function", "function": {
+      "name": name, "description": description,
+      "parameters": {"type": "object",
+                     "properties": {k: {"type": v} for k, v in params.items()},
+                     "required": list(params)}}}
+
+
+def clip(text, n=RESULT_CHARS):
+  if len(text) <= n:
+    return text
+  half = n // 2
+  return f"{text[:half]}\n[... {len(text) - n} characters cut ...]\n{text[-half:]}"
+
+
+def shorten(messages):
+  """Cuts the older half of long tool results; False if there is nothing to cut."""
+  long = [i for i, m in enumerate(messages)
+          if m["role"] == "tool" and len(m["content"]) > 2 * CUT_KEEP]
+  for i in long[: max(1, len(long) // 2)]:
+    messages[i]["content"] = (messages[i]["content"][:CUT_KEEP]
+                              + "\n[... cut to save context; run the tool again if needed]")
+  return bool(long)
+
+
+async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=None,
+                    wrap_sec=60, keep_going=None):
+  """Runs one conversation until the model answers; returns its final text.
+
+  rt: the controller (model, effort, max_out, ledger, book(), log(), emit()).
+  execute(name, args) -> str runs a tool call. deadline: time.monotonic() value.
+  cost_cap: USD this conversation may spend (None: no cap).
+  keep_going() -> str | None: when the model stops early, a message that sends
+  it back to work (None lets it stop).
+  """
+  messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+  wrap_sec = min(wrap_sec, max(0.0, deadline - time.monotonic()) / 5)  # short steps wrap later
+  start_cost = rt.ledger.total() or 0.0
+  nudges, head, final, waits = 0, "", "", iter(RETRY_WAITS)
+
+  def spent():
+    return (rt.ledger.total() or 0.0) - start_cost
+
+  while True:
+    now = time.monotonic()
+    wrap = now > deadline - wrap_sec or (
+        cost_cap is not None and rt.ledger.known and spent() >= cost_cap)
+    if wrap and messages[-1] != WRAP_UP:
+      messages.append(dict(WRAP_UP))
+    timeout = wrap_sec + 120 if wrap else max(5, deadline - wrap_sec - now)
+    try:
+      reply = await asyncio.wait_for(client().chat.completions.create(
+          model=rt.model, messages=messages, tools=tools,
+          tool_choice="none" if wrap else "auto", reasoning_effort=rt.effort,
+          max_completion_tokens=rt.max_out), timeout)
+    except asyncio.TimeoutError:
+      if wrap:
+        return final
+      continue  # the next round is the wrap-up
+    except openai.APIError as exc:
+      status = getattr(exc, "status_code", None)
+      if status == 400 and CONTEXT_FULL.search(str(exc)) and shorten(messages):
+        await rt.log(f"{role}: context full, cut old tool results")
+        continue
+      wait = next(waits, None)
+      if wait is None or not (status is None or status in (408, 409, 429) or status >= 500):
+        rt.emit("model_error", role=role, status=status, error=str(exc)[:300])
+        return final
+      await rt.log(f"{role}: model call failed ({str(exc)[:200]}); again in {wait} s")
+      await asyncio.sleep(min(wait, max(1, deadline - time.monotonic())))
+      continue
+    waits = iter(RETRY_WAITS)
+    await rt.book(role, reply.usage)
+    msg, cut = reply.choices[0].message, reply.choices[0].finish_reason == "length"
+    text = head + (msg.content or "")
+    if text:
+      final = text
+    turn = msg.model_dump(exclude_none=True)  # keeps Gemini's thought signatures
+    if wrap or not msg.tool_calls:
+      turn.pop("tool_calls", None)
+      if wrap:
+        return final
+      if msg.content and not cut:
+        more = keep_going() if keep_going else None
+        if not more:
+          return final
+        messages += [turn, {"role": "user", "content": more}]
+        nudges, head = 0, ""
+        continue
+      if nudges == MAX_NUDGES:
+        return final
+      nudges, head = nudges + 1, text
+      if msg.content:
+        messages.append(turn)
+      messages.append({"role": "user", "content": (
+          "Your reply was cut off; continue where it stopped." if cut
+          else "Continue the task, and finish with your answer.")})
+      continue
+    nudges, head = 0, ""
+    messages.append(turn)
+    for call in turn["tool_calls"]:
+      fn = call["function"]
+      try:
+        args = json.loads(fn.get("arguments") or "{}")
+        if not isinstance(args, dict):
+          raise TypeError("not a JSON object")
+        fn["arguments"] = json.dumps(args, allow_nan=False)
+        result = await execute(fn["name"], args)
+      except (TypeError, ValueError) as exc:
+        fn["arguments"] = "{}"
+        result = f"error: the arguments are not a JSON object ({exc}); send the call again"
+      messages.append({"role": "tool", "tool_call_id": call["id"], "content": clip(str(result))})
+    left = max(0, int((deadline - time.monotonic()) // 60))
+    budget = (f", ${max(0.0, cost_cap - spent()):.2f} of the cost budget"
+              if cost_cap is not None and rt.ledger.known else "")
+    messages[-1]["content"] += f"\n[{left} min{budget} left in this step]"
