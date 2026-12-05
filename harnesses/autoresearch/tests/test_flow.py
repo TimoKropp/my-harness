@@ -224,3 +224,26 @@ result = {}
   assert c["C3"]["status"] == "error" and "depends line of C3" in c["C3"]["error"]
   assert c["C4"]["status"] == "skipped"
   assert any("cycle" in p for p in data["problems"])
+
+
+def test_inspect_cap_and_project_map(tmp_path, monkeypatch):
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
+  monkeypatch.syspath_prepend(str(HERE))
+  sys.modules.pop("serve", None)
+  import serve
+  ar = serve.AutoResearch(FakeSession(tmp_path, "task"))
+  ar.iter_seconds, ar.iter_changes, ar.cap_sent = 600, 0, set()
+  ar.iter_start = time.monotonic() - 60  # 10 %: no note yet
+  assert ar.inspect_cap() == ""
+  ar.iter_start = time.monotonic() - 160  # 27 %
+  note = ar.inspect_cap()
+  assert "25% of this iteration" in note and "Record the project map" in note
+  assert ar.inspect_cap() == ""  # once per threshold
+  ar.results_log += "\n\n### I1 · iteration 1 · t=3 min · refs -\nProject map: plans in /w/a.pdf\n"
+  assert ar.project_map() == "Project map: plans in /w/a.pdf"
+  ar.iter_start = time.monotonic() - 320  # 53 %
+  note = ar.inspect_cap()
+  assert "50% of this iteration" in note and "Record the project map" not in note
+  ar.cap_sent, ar.iter_changes = set(), 1  # after an edit: no notes
+  assert ar.inspect_cap() == ""

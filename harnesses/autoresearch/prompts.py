@@ -49,9 +49,15 @@ is where the work happens. Change it with edit_file (small exact replacements) o
 - calc_results.json: written by run_calculations.
 
 Procedure:
-1. Inspect: read the task, the rubric, the project files, calculations.md and the latest \
-evaluation in results.md. Decide what to change in calculations.md, starting with the weakest or \
-missing rubric items and the reviewer's feedback.
+1. Inspect, briefly (at most a fifth of the budget): the task, the rubric, the project map, \
+calculations.md and the latest evaluation. Decide what to change in calculations.md, starting \
+with the weakest or missing rubric items and the reviewer's feedback. If there is no project map \
+yet (first iteration), read the project files once and record it with add_insight, text starting \
+"Project map:": the key files and what they hold, every deliverable with path and format, the \
+key input values with their source. Later iterations get the map in their prompt: do not read \
+files again that it covers unless you need a specific detail.
+   Then make sure every deliverable exists at its path right away (a skeleton with the right \
+structure is fine; an archive with all its members if one is asked for), and improve from there.
 2. Loop until the budget is used:
    a. edit calculations.md (add or fix calculations; cite sources and code clauses),
    b. run_calculations,
@@ -72,6 +78,9 @@ RESEARCHER_USER = """Iteration {k}. Budget for this iteration: {minutes:.0f} min
 
 # Rubric (the reviewer scores exactly these items)
 {rubric}
+
+# Project map
+{project_map}
 
 # Best state so far
 val_score: {best}
@@ -114,6 +123,10 @@ Changed since the best state: {diffstat}
 
 ## New insights to judge
 {insights}"""
+
+INSPECT_CAP = """[{pct}% of this iteration is used and calculations.md and the deliverables are \
+unchanged. Stop inspecting now.{map_hint} Then write the missing deliverables (skeletons are \
+fine) and the first calculations, and run them.]"""
 
 KEEP_GOING = """You still have about {minutes:.0f} min of this iteration. Do not stop: take the \
 weakest rubric item or the next open point from your insights, change calculations.md, run it, \

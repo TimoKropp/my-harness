@@ -141,6 +141,7 @@ class AutoResearch:
     self.results_log = ""
     self.insight_n = 0
     self.iter_insights = []
+    self.iter_start, self.iter_seconds, self.iter_changes, self.cap_sent = time.monotonic(), 1.0, 0, set()
     self.rubric = []
     self.best = None
     self.best_eval = None
@@ -150,6 +151,7 @@ class AutoResearch:
   def emit(self, event, **fields):
     rec = {"t": round(time.monotonic() - self.t0, 2), "event": event, **self.context, **fields}
     line = json.dumps(rec, ensure_ascii=False, default=str)
+    self.metrics.parent.mkdir(parents=True, exist_ok=True)
     with self.metrics.open("a") as f:
       f.write(line + "\n")
     print(PREFIX + line, flush=True)
@@ -257,7 +259,30 @@ class AutoResearch:
     return p in (f"{self.rd}/results.md", f"{self.rd}/calc_runner.py", f"{self.rd}/calc_results.json")
 
   async def research_tool(self, name, args):
-    self.emit("step", step=STEP_OF_TOOL.get(name, "inspect"), tool=name)
+    step = STEP_OF_TOOL.get(name, "inspect")
+    arg = args.get("command") or args.get("path") or args.get("refs") or ""
+    self.emit("step", step=step, tool=name, arg=str(arg)[:200])
+    if step in ("edit", "execute"):
+      self.iter_changes += 1
+    result = await self.run_research_tool(name, args)
+    return result + self.inspect_cap()
+
+  def inspect_cap(self):
+    """A note on a tool result once 25 % and 50 % of the budget pass without any change."""
+    used = (time.monotonic() - self.iter_start) / self.iter_seconds
+    due = [p for p in (25, 50) if used * 100 >= p and p not in self.cap_sent]
+    if self.iter_changes or not due:
+      return ""
+    self.cap_sent.update(due)
+    self.emit("inspect_cap", pct=due[-1])
+    hint = "" if self.project_map() else " Record the project map with add_insight first."
+    return "\n" + prompts.INSPECT_CAP.format(pct=due[-1], map_hint=hint)
+
+  def project_map(self):
+    m = re.search(r"### I\d+ [^\n]*\n(Project map:.*?)(?=\n### |\Z)", self.results_log, re.S)
+    return m.group(1).strip() if m else ""
+
+  async def run_research_tool(self, name, args):
     try:
       if name in ("bash", "read_file"):
         return await self.basic_tool(name, args)
@@ -392,6 +417,8 @@ class AutoResearch:
   async def research(self, k, seconds, cost_cap):
     self.phase("research", budget_sec=round(seconds), budget_usd=cost_cap)
     self.iter_insights = []
+    self.iter_start, self.iter_seconds = time.monotonic(), max(1.0, seconds)
+    self.iter_changes, self.cap_sent = 0, set()
     deadline = time.monotonic() + seconds
     discarded = ""
     last = self.ws.git("for-each-ref", "--sort=-creatordate", "--count=1",
@@ -406,6 +433,7 @@ class AutoResearch:
         k=k, minutes=seconds / 60,
         cost=f" and ${cost_cap:.2f}" if self.ledger.known else "",
         task=self.s.instruction, rubric=self.rubric_text(),
+        project_map=agent.clip(self.project_map(), 8000) or "none yet: write it in this iteration",
         best="none yet" if self.best is None else f"{self.best:.3f}",
         deliverables=", ".join(deliverables) or "none yet",
         calc_summary=self.calc_summary(), results_tail=self.results_log[-6000:],
@@ -436,7 +464,8 @@ class AutoResearch:
            if re.match(r"### (I\d+) ", b) and re.match(r"### (I\d+) ", b).group(1) in self.iter_insights]
     calcs = (self.ws.path / "calculations.md").read_text(errors="replace")
     user = prompts.EVALUATOR_USER.format(
-        task=self.s.instruction, rubric=self.rubric_text(), k=k,
+        task=self.s.instruction, rubric=self.rubric_text(),
+        project_map=agent.clip(self.project_map(), 8000) or "none yet: write it in this iteration", k=k,
         deliverables=", ".join(sizes) or "none", rd=self.rd,
         diffstat=agent.clip(self.ws.diff("--stat", "HEAD"), 3000) or "nothing",
         calculations=agent.clip(calcs, 20_000), calc_summary=self.calc_summary_worktree(),
