@@ -35,3 +35,12 @@ uv run python eval/run.py ../my-harness/harnesses/claude-code --env-file local.e
 # offline tests (fake task container, scripted model):
 uv run --no-project --with-requirements harnesses/claude-code/requirements.txt --with pytest pytest harnesses/claude-code/tests -q
 ```
+
+## Results (wind-diaphragm-shear)
+
+| Run | Score | Notes |
+|---|---|---|
+| wind-1 (2026-12-05) | 0.159 (graded offline) | Stopped by the $3 watchdog at 50 min, before Harbor graded it. The captured `submission.zip` was graded with `eval/run.py --artifacts` on a scratch entry. Register: precision 0.87, hard recall 0.70, 39 rows, 5 wrong. Design not feasible everywhere (mean h 0.42), so the 0.6·O' term paid 0. 134+ main-agent calls, no subagents; package complete at ~36 min, then kept refining. |
+
+For comparison, the same task: minimal 0.179; autoresearch 0.143 / 0.103 / 0.059 / 0.000 (runs 4–7).
+Open issue: no internal cost or time stop, so the agent never ends once the deliverables exist.
