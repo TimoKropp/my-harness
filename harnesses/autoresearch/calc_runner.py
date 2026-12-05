@@ -180,6 +180,22 @@ def cache_key(c, deps, lib_digest=""):
   return hashlib.sha256(blob.encode()).hexdigest()
 
 
+def verifiable(result):
+  """Whether a result holds something to check: a number, or files it wrote."""
+  def has_number(v):
+    if isinstance(v, bool):
+      return False
+    if isinstance(v, (int, float)):
+      return True
+    if isinstance(v, dict):
+      return any(has_number(x) for x in v.values())
+    if isinstance(v, (list, tuple)):
+      return any(has_number(x) for x in v)
+    return False
+  files = result.get("files") if isinstance(result, dict) else None
+  return has_number(result) or bool(files)
+
+
 def files_present(result):
   files = result.get("files") if isinstance(result, dict) else None
   return all(os.path.exists(f) for f in files) if isinstance(files, list) else True
@@ -240,6 +256,11 @@ def run(text, workdir, rd=None, refs=None):
                     ensure_ascii=False)
     else:
       rec.update(status="error", error=out.get("error", "failed"), trace=out.get("trace", ""))
+  for ref in seq:
+    r = results[ref]
+    if r["status"] == "ok" and not verifiable(r["result"]):
+      problems.append(f"{ref} gives no verifiable result: put named numbers with units (or the "
+                      "paths of the files it wrote, result['files']) into result")
   return {"order": seq, "calcs": results, "problems": problems}
 
 

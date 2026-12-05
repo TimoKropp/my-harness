@@ -16,7 +16,9 @@ and other calculations cite it.
     ```
 
 Keep calculations small and independent (at most {max_lines} code lines each): one
-input extraction, one design step, one check or one deliverable per block.
+input extraction, one design step, one check or one deliverable per block, each with a
+verifiable result (named values with units, paths of the files it wrote). Bigger setups are
+several blocks chained by depends lines, with shared functions in lib/*.py modules.
 Each block runs in its own process; its result is saved in
 intermediate/C<n>.json and reused while its code, its inputs and lib/ are
 unchanged, so a run only redoes what changed and a failing block stops only
@@ -71,6 +73,14 @@ to the best state; results.md stays).
 Your files (in {rd}):
 - calculations.md: every calculation, explained, with a reference C<n> and a depends line. This \
 is where the work happens. Change it with edit_file (small exact replacements) or write_file.
+  Size and structure: each ```python block has at most {max_lines} code lines; a longer one is \
+refused and not run, and its dependents are skipped. Build bigger setups from several blocks \
+and modules: one block per step (read one input, one load case, one design step, one check, one \
+deliverable), chained by their depends lines, with shared functions in lib/*.py modules that the \
+blocks import. Every block must give a verifiable result: named values with units in result \
+(numbers you can compare with the task, a code limit or a hand estimate, plus the paths of files \
+it wrote), never just "done". A failing block then names the step that is wrong, and only that \
+step and what depends on it run again.
 - results.md: append-only log of insights. Write to it only with add_insight.
 - lib/*.py: helper modules the calculation blocks import (the only place for .py files; they \
 are never run directly: all code runs through run_calculations).

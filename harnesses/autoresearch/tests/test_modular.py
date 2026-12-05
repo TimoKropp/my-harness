@@ -153,3 +153,12 @@ def test_line_limit_is_configurable(tmp_path):
          str(rd / "calc_results.json"), str(tmp_path), "C1"]
   out = subprocess.run(cmd, capture_output=True, text=True, env={"CALC_MAX_LINES": "100"}).stdout
   assert "251 code lines (max 100)" in out
+
+
+def test_results_without_numbers_or_files_are_flagged(tmp_path):
+  text = (block("C1", "-", 'result = {"status": "done"}') + block("C2", "-", 'result = {"q_kpa": 1.2}')
+          + block("C3", "-", 'result = {"files": ["/tmp/x.txt"], "ok": True}'))
+  data = run(setup_rd(tmp_path, text))
+  flagged = [p for p in data["problems"] if "no verifiable result" in p]
+  assert len(flagged) == 1 and flagged[0].startswith("C1 ")
+  assert data["calcs"]["C1"]["status"] == "ok"  # flagged, still run

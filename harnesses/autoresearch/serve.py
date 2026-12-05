@@ -653,7 +653,9 @@ class AutoResearch:
         t("run_calculations", "Run calculations.md in dependency order, each block in its own "
           "process. Unchanged blocks reuse their cached result (intermediate/C<n>.json). refs: "
           "'' for all, or e.g. 'C4, C7' to force those and their dependents again. Returns one "
-          "line per C ref.", refs="string"),
+          f"line per C ref with its result. A block has at most {CFG['calc_max_lines']} code "
+          "lines (longer ones are refused): split bigger setups into several blocks, one "
+          "verifiable result each, with shared code in lib/*.py modules.", refs="string"),
         t("add_insight", "Append one insight to results.md (append-only). refs: the C refs it rests "
           "on, e.g. 'C3, C5'.", text="string", refs="string"),
         t("show_diff", "git diff of calculations.md and deliverables against the best state."),
@@ -806,7 +808,8 @@ class AutoResearch:
 
     text = await agent.run_agent(
         self, "researcher", prompts.RESEARCHER_SYSTEM.format(
-            workdir=self.workdir, rd=self.rd, finalize_min=f"{self.finalize_sec(seconds) / 60:.0f}"),
+            workdir=self.workdir, rd=self.rd, finalize_min=f"{self.finalize_sec(seconds) / 60:.0f}",
+            max_lines=CFG["calc_max_lines"]),
         user, self.research_tools(), self.research_tool, deadline, cost_cap, wrap_sec=30,
         keep_going=keep_going)
     await self.placeholders()
