@@ -132,3 +132,14 @@ def test_no_standalone_scripts():
   assert a.script(f"{RD}/lib/helpers.py") is None and a.script(f"{W}/output/a.md") is None
   assert a.bash(f"cat > {RD}/solve.py <<'EOF'\nprint(1)\nEOF")
   assert a.bash(f"cat > {RD}/lib/geo.py <<'EOF'\nX = 1\nEOF") is None
+
+
+def test_python_files_are_not_run_directly():
+  a = acc()
+  for cmd in (f"python3 {RD}/lib/solve.py", f"cd {RD}/lib && python3 gen.py > out.txt",
+              "python3 -u lib/full_analysis.py", f"python {W}/output/build.py", "python3 -m solve_a2"):
+    assert a.bash(cmd), cmd
+  for cmd in (f"cd {RD} && python3 calc_runner.py calculations.md x.json {W}",
+              f"python3 {RD}/extract.py {W}/output/a.pdf", "python3 -c 'import math; print(1)'",
+              "python3 -m json.tool x.json", "python3 -m pip list"):
+    assert a.bash(cmd) is None, cmd

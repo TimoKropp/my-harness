@@ -18,6 +18,8 @@ LISTING = re.compile(r"(?:^|[;&|(`\s])(?:find|tree|ls|du|locate)(?=\s|$|;|\|)"
                      r"|os\.walk|os\.listdir|os\.scandir|\bglob\.|\.rglob\(|\.glob\(|\.iterdir\(")
 ABS_PATH = re.compile(r"(?<![\w.])(/[\w.\-/]*)")
 REL_OUTPUT = re.compile(r"(?<![\w/.\-])(?:\./)?output(?=/|\b)")
+PY_RUN = re.compile(r"\bpython[\d.]*\s+(?:-[A-Za-z]+\s+)*(?:-m\s+([\w.]+)|(['\"]?[\w./\-]+\.py)\b)")
+RUNNABLE = ("calc_runner.py", "extract.py")  # the loop's own tools in the research folder
 PY_WRITE = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?([\w./\-]+\.py)\b")
 
 LISTING_REFUSED = """error: refused: no folder listings of the project. summaries.md lists \
@@ -27,6 +29,10 @@ decisions name instead. Listing {rd} or the output folder is allowed."""
 FILE_REFUSED = """error: refused: {names} not named in this iteration's decisions. Check its \
 summary first (read_summaries); if you need the full file, add it with write_decisions \
 (file + what you need from it), then open it."""
+
+RUN_REFUSED = """error: refused: Python files are not run directly. Put the code into a \
+calculations.md block and run it with run_calculations (its result is saved and reused); lib/*.py \
+only holds helpers that blocks import. python3 -c for a quick look is fine."""
 
 PY_REFUSED = """error: refused: no standalone scripts. Code goes into calculations.md blocks \
 (run with run_calculations, results cached per block); shared helpers go into {rd}/lib/*.py \
@@ -97,6 +103,9 @@ class Access:
     refused = self.listing(command)
     if refused:
       return refused
+    refused = self.run_script(command)
+    if refused:
+      return refused
     m = PY_WRITE.search(command)
     if m and self.script(m.group(1)):
       return self.script(m.group(1))
@@ -114,3 +123,16 @@ class Access:
     if under(p, os.path.join(self.rd, "lib")):
       return None
     return PY_REFUSED.format(rd=self.rd)
+
+  def run_script(self, command):
+    """Refusal text for running a .py file or module other than the loop's own tools."""
+    for m in PY_RUN.finditer(command):
+      if m.group(1):  # python -m module: only standard tools (pip, json.tool, ...)
+        if m.group(1).split(".")[0] not in ("pip", "json", "zipfile", "py_compile", "pytest"):
+          return RUN_REFUSED
+        continue
+      path = m.group(2).strip("'\"")
+      if os.path.basename(path) in RUNNABLE and (not path.startswith("/") or under(path, self.rd)):
+        continue
+      return RUN_REFUSED
+    return None
