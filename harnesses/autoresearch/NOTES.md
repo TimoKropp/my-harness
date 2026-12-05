@@ -98,3 +98,38 @@ Findings:
   ratchet cannot see the part of the score that matters most. Next: rubric
   items for each feasibility check, scored by recomputation, not by reading.
 - Below the minimal baseline (0.179) at slightly lower cost.
+
+## Why run 2 scored 0 (analysis 2026-12-05)
+
+Grader: `nothing gradable (exec_status=ERR_NO_SUBMISSION)`: output/submission.zip
+did not exist when the run ended, and the task states that a run with no file
+scores 0. The chain:
+1. Each iteration was a fresh 10-min session without summaries, so each one
+   started by reading the folder again: 35, 23, 24 bash calls per iteration.
+2. The researcher wrote generator scripts (generate_submission.py,
+   build_full_package.py) in iterations 1-2 but never ran them to the end;
+   nothing forced a result (the inspection cap only warned).
+3. Every evaluation scored 0 (nothing to score), so nothing improved.
+4. Iteration 3 finally ran solve_full_package.py and a zip step (t=41 min). It
+   also scored 0, tied with the empty best state, and was discarded; the
+   restore removed the 2 files it had created. The best state stayed empty and
+   publish restored it.
+Fixed since: survey + read_summaries/write_decisions order (no re-reading),
+finalize step with placeholders (run 4 produced the full zip there), and the
+tie-break below.
+
+## Fixes after run 4
+
+- Hard limits gate val_score. The rubric now has items of kind "check": one
+  per acceptance criterion or design limit (drift, cost ceiling, capacity,
+  counts, spacing), each naming how to recompute it. The evaluator must
+  recompute every check from the deliverables with code and report
+  value/limit/pass; a check it cannot recompute fails.
+  val = 0.4 S + 0.6 S [all checks pass] (AR_GATE_WEIGHT=0.6), S = weighted
+  mean. Why: run 4 scored 1.000 internally but 0.143 graded, because the
+  grader pays its larger share only when every design check holds and our
+  rubric did not check them, so the ratchet could not see what mattered.
+  The E<k> block lists failed checks with value and limit for the next
+  iteration. Evaluation time 300 -> 420 s (AR_EVAL_SEC) for the recomputation.
+- Tie-break: on an equal val_score the state with more required deliverables
+  present is kept (run 2, step 4).

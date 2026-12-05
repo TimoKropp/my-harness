@@ -30,9 +30,14 @@ reviewer later uses to score each attempt between 0 and 1, the same way every ti
 Linux container without internet. You get the task and a summary of every project file (each \
 file was read once for it). Work from these summaries; you have no tools. Reply with JSON only:
 {{"deliverables": ["/absolute/path/of/each/file/the/task/asks/you/to/write"], \
-"items": [{{"id": "R1", "weight": 1-3, "kind": "deliverable|value|method|format|consistency", \
+"items": [{{"id": "R1", "weight": 1-3, "kind": "check|deliverable|value|method|format|consistency", \
 "text": "one checkable requirement, naming the file, value, unit or rule"}}]}}
-Write 8-20 items. Cover: every deliverable at its exact path and format (weight 3); every number \
+Items of kind "check" are the hard limits: every acceptance criterion or design limit the task or \
+its governing documents impose on the result (a maximum drift or deflection, a cost ceiling, \
+capacity >= demand, a minimum count or maximum spacing, a code limit). One item per limit, weight 3, \
+text: the quantity, the limit with its unit and source, and how to recompute the quantity from the \
+deliverables. A result that breaks any of them loses most of its score, so list every one.
+Write 8-25 items. Cover: every hard limit as a check item; every deliverable at its exact path and format (weight 3); every number \
 or result the task asks for, with what makes it correct (weight 3); the required method, code \
 clause or standard (2); stated assumptions and units (1-2); consistency between files (1). Each \
 item must be checkable by opening the files, not a matter of taste."""
@@ -76,6 +81,9 @@ next). Then the next change.
    Write each deliverable exactly where and in the format the task asks (from a calculation \
 block or with write_file) as soon as you have values, and update it as the values improve. \
 Never leave a deliverable missing: a rough complete answer beats a perfect partial one.
+Items of kind "check" in the rubric are hard limits: the reviewer recomputes each from your \
+deliverables, and if any fails, most of the score is lost. Make every check a calculation in \
+calculations.md that you run, and design until all of them hold.
 Compute with code, never by hand. Build on insights marked keep; do not repeat what was \
 discarded. The last {finalize_min} min of the iteration are the finalize step: no more reading, \
 only writing every deliverable from what you have, so that the reviewer can score it. When \
@@ -103,12 +111,16 @@ Start with step 1a: read_summaries."""
 
 EVALUATOR_SYSTEM = """You are an independent reviewer. Score an attempt at an engineering task \
 against a fixed rubric. You are in a Linux container without internet; bash starts in {workdir}. \
-Open the deliverables and check them; you may run code to recompute values. Change no files. \
+Open the deliverables and check them. Change no files. \
+For every item of kind "check" (a hard limit): recompute the quantity from the deliverable files \
+with code (bash, python); never trust a value the files or the summary state. It passes only if \
+your recomputed value meets the limit; if you cannot recompute it, it fails. \
 Score each rubric item from 0 to 1 (1 = fully met and correct; 0 = missing or wrong; partial \
 credit for partly right). Be strict and consistent: judge what is in the files, not what the \
 summary claims. Then judge each new insight: keep (correct and useful for the task) or discard \
 (wrong, unsupported or irrelevant). Reply with JSON only:
 {{"scores": {{"R1": 0.0, ...}}, "notes": {{"R1": "why", ...}}, \
+"checks": {{"R3": {{"value": "recomputed value with unit", "limit": "<= 0.55 in", "pass": false}}, ...}}, \
 "insights": {{"I3": "keep", ...}}, "insight_reasons": {{"I3": "why", ...}}, \
 "feedback": "the 3 most important things to fix next"}}"""
 

@@ -21,6 +21,11 @@ changes are thrown away.
 
 Steps 2-5 repeat until the task time (minus reserve) or `AR_MAX_COST` runs out.
 
+**Hard limits gate the score.** Rubric items of kind `check` are the task's acceptance
+criteria and design limits. The evaluator recomputes each from the deliverables with code;
+`val = 0.4 S + 0.6 S [all checks pass]` (`AR_GATE_WEIGHT`), S the weighted mean of all items.
+Ties are broken by the number of required deliverables present.
+
 **val_score instead of val_bpb.** These tasks have no validation loss. The
 analogue of Karpathy's fixed validation set is the rubric, written once and
 frozen, which a fresh session scores each time. Higher is better. It is an

@@ -1,0 +1,60 @@
+"""val_score with hard-limit checks gating the score (no model calls)."""
+
+import os
+import pathlib
+import sys
+
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+os.environ.setdefault("MODEL_NAME", "m")
+
+RUBRIC = [{"id": "R1", "weight": 3, "kind": "deliverable", "text": "zip exists"},
+          {"id": "R2", "weight": 3, "kind": "check", "text": "drift <= 0.55 in"},
+          {"id": "R3", "weight": 3, "kind": "check", "text": "cost <= $310k"},
+          {"id": "R4", "weight": 1, "kind": "value", "text": "shears reported"}]
+
+
+@pytest.fixture()
+def serve(monkeypatch):
+  monkeypatch.syspath_prepend(str(pathlib.Path(__file__).resolve().parents[1]))
+  sys.modules.pop("serve", None)
+  import serve as mod
+  return mod
+
+
+def test_all_checks_pass_pays_the_full_score(serve):
+  scores = {"R1": 1, "R2": 1, "R3": 1, "R4": 0.5}
+  checks = {"R2": {"value": "0.41 in", "limit": "<= 0.55 in", "pass": True},
+            "R3": {"value": "$290k", "limit": "<= $310k", "pass": True}}
+  val, mean, failed = serve.val_score(RUBRIC, scores, checks, 0.6)
+  assert failed == [] and val == pytest.approx(mean) == pytest.approx(9.5 / 10)
+
+
+def test_one_failed_check_loses_the_gated_share(serve):
+  scores = {"R1": 1, "R2": 0.9, "R3": 1, "R4": 1}  # a lenient 0.9 on a failed limit
+  checks = {"R2": {"value": "0.71 in", "limit": "<= 0.55 in", "pass": False}, "R3": {"pass": True}}
+  val, mean, failed = serve.val_score(RUBRIC, scores, checks, 0.6)
+  assert failed == ["R2"]
+  assert mean == pytest.approx(9.7 / 10) and val == pytest.approx(0.4 * mean)
+
+
+def test_check_without_verdict_needs_a_full_score(serve):
+  val, _, failed = serve.val_score(RUBRIC, {"R1": 1, "R2": 1, "R3": 0.95, "R4": 1}, {}, 0.6)
+  assert failed == ["R3"]
+  assert serve.check_passed("R2", 0.2, {"R2": {"pass": "true"}})  # the explicit verdict wins
+
+
+def test_rubric_without_checks_is_the_plain_mean(serve):
+  plain = [i for i in RUBRIC if i["kind"] != "check"]
+  val, mean, failed = serve.val_score(plain, {"R1": 1, "R4": 0}, {}, 0.6)
+  assert failed == [] and val == mean == pytest.approx(0.75)
+
+
+def test_tie_keeps_the_state_with_more_deliverables(serve):
+  assert serve.is_better(0.0, 0, None, 0)  # first iteration: always kept
+  assert serve.is_better(0.0, 1, 0.0, 0)  # tie at 0, but the package now exists
+  assert not serve.is_better(0.0, 0, 0.0, 0)  # plain tie: discard
+  assert not serve.is_better(0.0, 1, 0.0, 1)
+  assert not serve.is_better(0.2, 5, 0.3, 0)  # a lower score is never kept
+  assert serve.is_better(0.31, 0, 0.3, 5)

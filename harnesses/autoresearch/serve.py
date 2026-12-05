@@ -54,7 +54,9 @@ CFG = {
     "growth": env_float("AR_GROWTH", 1.5),           # budget factor after a plateau
     "plateau": int(env_float("AR_PLATEAU", 1)),      # iterations without improvement
     "rubric_sec": env_float("AR_RUBRIC_SEC", 300),
-    "eval_sec": env_float("AR_EVAL_SEC", 300),
+    "eval_sec": env_float("AR_EVAL_SEC", 420),  # checks are recomputed, which takes time
+    # share of val_score that is paid only if every check item passes (hard limits gate the score)
+    "gate_weight": env_float("AR_GATE_WEIGHT", 0.6),
     "reserve_sec": env_float("AR_RESERVE_SEC", 300),  # kept free before the task deadline
     "max_cost": env_float("AR_MAX_COST", 25.0),       # USD for the whole run
     "max_iters": int(env_float("AR_MAX_ITERS", 50)),
@@ -130,6 +132,43 @@ def score01(v):
     return 0.0
 
 
+def check_passed(item_id, score, checks):
+  """Whether a check item passed: the evaluator's explicit verdict, else a full score."""
+  c = checks.get(item_id)
+  if isinstance(c, dict) and "pass" in c:
+    return c["pass"] is True or str(c["pass"]).lower() == "true"
+  if isinstance(c, bool):
+    return c
+  return score >= 0.999
+
+
+def val_score(rubric, scores, checks, gate_weight):
+  """(val_score, plain weighted mean, failed check ids).
+
+  Items of kind "check" are hard limits: the gate_weight share of the score is
+  paid only if all of them pass, val = (1 - g) * S + g * S * [all checks pass].
+  Without check items, val = S.
+  """
+  total = sum(i["weight"] for i in rubric) or 1.0
+  s = sum(i["weight"] * score01(scores.get(i["id"], 0)) for i in rubric) / total
+  failed = [i["id"] for i in rubric if i.get("kind") == "check"
+            and not check_passed(i["id"], score01(scores.get(i["id"], 0)), checks)]
+  if not any(i.get("kind") == "check" for i in rubric):
+    return s, s, []
+  return (1 - gate_weight) * s + gate_weight * s * (not failed), s, failed
+
+
+def is_better(val, present, best, best_present):
+  """Keep rule: a higher val_score; on a tie, more of the required deliverables present.
+
+  The tie-break keeps a first package over an empty best state when both score
+  0 (run 2 discarded its only packaging attempt that way).
+  """
+  if best is None:
+    return True
+  return val > best or (val == best and present > best_present)
+
+
 def instruction_paths(text):
   return sorted(set(re.findall(r"(?<![\w.~])(/[\w.\-/]+\.[A-Za-z0-9]{1,6})\b", text or "")))
 
@@ -169,6 +208,7 @@ class AutoResearch:
     self.gate = "open"
     self.best = None
     self.best_eval = None
+    self.best_present = 0  # required deliverables present in the best state
     self.preexisting = set()
 
   # -- plumbing ---------------------------------------------------------------
@@ -620,11 +660,10 @@ class AutoResearch:
         execute, time.monotonic() + seconds)
     data = parse_json(text) or {}
     scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
-    total = sum(i["weight"] for i in self.rubric)
-    val = 0.0
-    for i in self.rubric:
-      val += i["weight"] * score01(scores.get(i["id"], 0))
-    data["val_score"] = val / total if total else 0.0
+    checks = data.get("checks") if isinstance(data.get("checks"), dict) else {}
+    data["val_score"], data["mean_score"], data["failed_checks"] = val_score(
+        self.rubric, scores, checks, CFG["gate_weight"])
+    data["checks"] = checks
     data["parsed"] = bool(scores)
     return data
 
@@ -640,7 +679,8 @@ class AutoResearch:
   async def decide(self, k, ev):
     self.phase("decide")
     val = ev["val_score"]
-    better = ev["parsed"] and (self.best is None or val > self.best)
+    present = ev.get("present", 0)
+    better = ev["parsed"] and is_better(val, present, self.best, self.best_present)
     before = "none" if self.best is None else f"{self.best:.3f}"
     verdicts = ev.get("insights") if isinstance(ev.get("insights"), dict) else {}
     reasons = ev.get("insight_reasons") if isinstance(ev.get("insight_reasons"), dict) else {}
@@ -650,15 +690,22 @@ class AutoResearch:
     scores = ev.get("scores") if ev["parsed"] else {}
     weak = sorted((score01(scores.get(i["id"], 0)), i["id"]) for i in self.rubric)[:5]
     weak_txt = "; ".join(f"{rid} {s:.2f} {notes.get(rid, '')}".strip() for s, rid in weak)
+    n_checks = sum(i.get("kind") == "check" for i in self.rubric)
+    failed = ev.get("failed_checks", [])
+    detail = "; ".join(f"{rid} ({json.dumps(ev['checks'].get(rid, notes.get(rid, '')), ensure_ascii=False)})"
+                       for rid in failed)
+    checks_txt = (f"\nChecks (hard limits, gate {CFG['gate_weight']:.0%} of the score): "
+                  f"{n_checks - len(failed)}/{n_checks} pass" + (f"; FAILED: {detail}" if failed else "")
+                  if n_checks else "")
     block = (f"### E{k} · evaluation of iteration {k} · val_score {val:.3f} (best before {before}) "
              f"→ {'KEPT' if better else 'DISCARDED'}\n" + "\n".join(lines) +
-             f"\nWeakest items: {weak_txt}\nFeedback: {ev.get('feedback', '')}")
+             f"{checks_txt}\nWeakest items: {weak_txt}\nFeedback: {ev.get('feedback', '')}")
     await self.append_results(block)
     self.ws.write({"results.md": self.results_log})
     sha = self.ws.commit(f"iteration {k}: val_score {val:.4f} ({'keep' if better else 'discard'})")
     self.ws.update_ref(f"refs/attempts/{k}", sha)
     if better:
-      self.best, self.best_eval = val, ev
+      self.best, self.best_eval, self.best_present = val, ev, present
       self.ws.tag("best")
       self.s.final_message = self.final_message()
     else:  # back to the best state; results.md keeps the whole path
@@ -668,6 +715,7 @@ class AutoResearch:
       self.ws.tag("best")
       await self.restore("HEAD")
     self.emit("eval", iteration=k, val_score=round(val, 4), best=round(self.best or 0, 4),
+              mean_score=round(ev.get("mean_score", val), 4), failed_checks=ev.get("failed_checks", []),
               kept=better, parsed=ev["parsed"], insights=len(self.iter_insights),
               cost_total_usd=self.ledger.total())
     return better
@@ -699,7 +747,9 @@ class AutoResearch:
       self.emit("budget", iteration=k, budget_sec=round(seconds), budget_usd=cap)
       await self.research(k, seconds, cap)
       deliverables = await self.snapshot()
+      present = len(self.expected) - len(await self.missing())
       ev = await self.evaluate(k, deliverables)
+      ev["present"] = present
       better = await self.decide(k, ev)
       flat = 0 if better else flat + 1
       if flat >= CFG["plateau"]:
