@@ -1,12 +1,17 @@
 """autoresearch: one researcher in a keep-or-discard loop over a git ratchet.
 
   0. setup     research dir in the task container (calculations.md, results.md,
-               calc_runner.py), git workspace in the serve container
+               calc_runner.py, extract.py), git workspace in the serve container
+  0b. survey   every project file is read once and summarized into summaries.md
+               (path + summary, each smaller than its file); not time-boxed
   1. rubric    a fresh session writes the frozen validation set (rubric.json, tag eval/v1)
+               and the list of deliverable paths
   2. iterate   researcher session (inspect, then edit -> run -> evaluate -> insight)
                within a time and cost budget (start 10 min); then a fresh evaluator
                session scores the state on the rubric (val_score) and judges the
-               new insights. Better than main: kept (main moves). Otherwise:
+               new insights. The last 20 % of each iteration is the finalize step:
+               no more reading, every deliverable must exist (placeholders if not).
+               Better than main: kept (main moves). Otherwise:
                discarded (calculations and deliverables reset to main;
                results.md stays). No improvement: next budget x1.5.
   3. publish   main's deliverables are in place; final_message from the best evaluation
@@ -31,6 +36,7 @@ import taskbridge  # noqa: E402
 
 import agent  # noqa: E402
 import calc_runner  # noqa: E402
+import survey  # noqa: E402
 import prompts  # noqa: E402
 from workspace import Workspace, default_root  # noqa: E402
 
@@ -54,6 +60,8 @@ CFG = {
     "max_iters": int(env_float("AR_MAX_ITERS", 50)),
     "no_limit_sec": env_float("AR_NO_LIMIT_SEC", 6 * 3600),  # if the task has no time limit
     "max_sec": env_float("AR_MAX_SEC", 0),  # own cap on the run time (0: the task's limit)
+    "survey_share": env_float("AR_SURVEY_SHARE", 0.4),  # safety: survey ends by this share of the run
+    "finalize_share": env_float("AR_FINALIZE_SHARE", 0.2),  # last part of an iteration: result only
     "research_dir": os.environ.get("AR_RESEARCH_DIR", "/tmp/autoresearch"),
     "max_output_tokens": int(env_float("MAX_OUTPUT_TOKENS", 32000)),
 }
@@ -151,6 +159,9 @@ class AutoResearch:
     self.iter_insights = []
     self.iter_start, self.iter_seconds, self.iter_changes, self.cap_sent = time.monotonic(), 1.0, 0, set()
     self.rubric = []
+    self.summaries = ""
+    self.expected = []  # deliverable paths named by the task
+    self.finalizing = False
     self.best = None
     self.best_eval = None
     self.preexisting = set()
@@ -208,6 +219,7 @@ class AutoResearch:
     calcs = prompts.CALCULATIONS_TEMPLATE.format(workdir=self.workdir)
     self.results_log = prompts.RESULTS_TEMPLATE
     await self.s.write_file(f"{self.rd}/calc_runner.py", (HERE / "calc_runner.py").read_bytes())
+    await self.s.write_file(f"{self.rd}/extract.py", (HERE / "extract.py").read_bytes())
     await self.s.write_file(f"{self.rd}/calculations.md", calcs)
     await self.s.write_file(f"{self.rd}/results.md", self.results_log)
     self.ws.init({"task.md": self.s.instruction, "calculations.md": calcs,
@@ -215,6 +227,17 @@ class AutoResearch:
     self.ws.tag("start")
     self.emit("run_start", model=self.model, cfg=CFG, workdir=self.workdir, rd=self.rd,
               workspace=str(self.ws.path), time_budget_sec=round(self.left()))
+
+  # -- survey: every file read once ---------------------------------------------
+  async def survey(self):
+    self.phase("survey")
+    total = self.deadline - self.t0
+    deadline = self.t0 + CFG["survey_share"] * total
+    text = await survey.Survey(self, f"{self.rd}/extract.py").run(deadline)
+    self.summaries = text
+    await self.s.write_file(f"{self.rd}/summaries.md", text)
+    self.ws.write({"summaries.md": text})
+    self.ws.commit("survey: summaries.md")
 
   # -- rubric (validation set) --------------------------------------------------
   async def make_rubric(self):
@@ -225,10 +248,15 @@ class AutoResearch:
     async def execute(name, args):
       return await self.basic_tool(name, args)
 
+    user = prompts.RUBRIC_USER.format(task=self.s.instruction,
+                                      summaries=agent.clip(self.summaries, 60_000))
     text = await agent.run_agent(
-        self, "rubric", prompts.RUBRIC_SYSTEM.format(workdir=self.workdir), self.s.instruction,
+        self, "rubric", prompts.RUBRIC_SYSTEM.format(workdir=self.workdir), user,
         tools, execute, time.monotonic() + self.rubric_sec)
     data = parse_json(text) or {}
+    named = [p for p in data.get("deliverables", []) if isinstance(p, str) and p.startswith("/")]
+    self.expected = sorted(set(named) | {p for p in instruction_paths(self.s.instruction)
+                                         if p not in self.preexisting})
     items = [i for i in data.get("items", []) if isinstance(i, dict) and i.get("text")]
     for n, it in enumerate(items, 1):
       it["id"] = str(it.get("id") or f"R{n}")
@@ -246,7 +274,7 @@ class AutoResearch:
     self.ws.write({"rubric.json": json.dumps({"items": items}, indent=1, ensure_ascii=False)})
     self.ws.commit("rubric: frozen validation set")
     self.ws.tag("eval/v1")
-    self.emit("rubric", items=len(items), fallback=not data.get("items"))
+    self.emit("rubric", items=len(items), fallback=not data.get("items"), deliverables=self.expected)
 
   def rubric_text(self):
     return "\n".join(f"- {i['id']} (weight {i['weight']:g}, {i.get('kind', '')}): {i['text']}"
@@ -264,7 +292,8 @@ class AutoResearch:
 
   def protected(self, path):
     p = os.path.normpath(path if path.startswith("/") else os.path.join(self.workdir, path))
-    return p in (f"{self.rd}/results.md", f"{self.rd}/calc_runner.py", f"{self.rd}/calc_results.json")
+    return p in {f"{self.rd}/{n}" for n in ("results.md", "calc_runner.py", "calc_results.json",
+                                             "summaries.md", "extract.py")}
 
   async def research_tool(self, name, args):
     step = STEP_OF_TOOL.get(name, "inspect")
@@ -272,23 +301,63 @@ class AutoResearch:
     self.emit("step", step=step, tool=name, arg=str(arg)[:200])
     if step in ("edit", "execute"):
       self.iter_changes += 1
+    if self.finalizing and name == "read_file":
+      return prompts.FINALIZE_REFUSE
     result = await self.run_research_tool(name, args)
-    return result + self.inspect_cap()
+    return result + await self.finalize_note() + self.inspect_cap()
+
+  def used(self):
+    return (time.monotonic() - self.iter_start) / self.iter_seconds
 
   def inspect_cap(self):
     """A note on a tool result once 25 % and 50 % of the budget pass without any change."""
-    used = (time.monotonic() - self.iter_start) / self.iter_seconds
-    due = [p for p in (25, 50) if used * 100 >= p and p not in self.cap_sent]
-    if self.iter_changes or not due:
+    due = [p for p in (25, 50) if self.used() * 100 >= p and p not in self.cap_sent]
+    if self.iter_changes or not due or self.finalizing:
       return ""
     self.cap_sent.update(due)
     self.emit("inspect_cap", pct=due[-1])
-    hint = "" if self.project_map() else " Record the project map with add_insight first."
-    return "\n" + prompts.INSPECT_CAP.format(pct=due[-1], map_hint=hint)
+    return "\n" + prompts.INSPECT_CAP.format(pct=due[-1])
 
-  def project_map(self):
-    m = re.search(r"### I\d+ [^\n]*\n(Project map:.*?)(?=\n### |\Z)", self.results_log, re.S)
-    return m.group(1).strip() if m else ""
+  async def missing(self):
+    """Expected deliverables that do not exist or are empty."""
+    out = []
+    for p in self.expected:
+      r = await self.sh(f"test -s {shlex.quote(p)}", 30)
+      if r.get("exit_code") != 0:
+        out.append(p)
+    return out
+
+  async def finalize_note(self):
+    """Switches to the finalize step once 1 - finalize_share of the iteration is used."""
+    if self.finalizing or self.used() < 1 - CFG["finalize_share"]:
+      return ""
+    self.finalizing = True
+    miss = await self.missing()
+    self.emit("finalize", missing=miss)
+    return "\n" + prompts.FINALIZE.format(
+        pct=round(100 * CFG["finalize_share"]),
+        missing=", ".join(miss) or "none (update them with your latest results)")
+
+  async def placeholders(self):
+    """Last resort after an iteration: a placeholder for each missing text or zip deliverable."""
+    miss = await self.missing()
+    made = []
+    for p in miss:
+      note = (f"Placeholder written by the loop: iteration {self.context.get('iteration')} "
+              "ended without this deliverable.\n")
+      ext = p.rsplit(".", 1)[-1].lower()
+      if ext == "zip":
+        q = shlex.quote(p)
+        r = await self.sh(f"mkdir -p \"$(dirname {q})\" && python3 -c "
+                          f"\"import zipfile,sys; zipfile.ZipFile(sys.argv[1],'w').writestr("
+                          f"'README.txt', sys.argv[2])\" {q} {shlex.quote(note)}", 60)
+        if r.get("exit_code") == 0:
+          made.append(p)
+      elif ext in ("md", "txt", "csv", "json"):
+        await self.s.write_file(p, note)
+        made.append(p)
+    if miss:
+      self.emit("placeholders", missing=miss, written=made)
 
   async def run_research_tool(self, name, args):
     try:
@@ -426,7 +495,7 @@ class AutoResearch:
     self.phase("research", budget_sec=round(seconds), budget_usd=cost_cap)
     self.iter_insights = []
     self.iter_start, self.iter_seconds = time.monotonic(), max(1.0, seconds)
-    self.iter_changes, self.cap_sent = 0, set()
+    self.iter_changes, self.cap_sent, self.finalizing = 0, set(), False
     deadline = time.monotonic() + seconds
     discarded = ""
     last = self.ws.git("for-each-ref", "--sort=-creatordate", "--count=1",
@@ -441,15 +510,22 @@ class AutoResearch:
         k=k, minutes=seconds / 60,
         cost=f" and ${cost_cap:.2f}" if self.ledger.known else "",
         task=self.s.instruction, rubric=self.rubric_text(),
-        project_map=agent.clip(self.project_map(), 8000) or "none yet: write it in this iteration",
+        summaries=agent.clip(self.summaries, 60_000),
         best="none yet" if self.best is None else f"{self.best:.3f}",
         deliverables=", ".join(deliverables) or "none yet",
         calc_summary=self.calc_summary(), results_tail=self.results_log[-6000:],
         discarded=discarded)
     nudges = [0]
 
-    def keep_going():
+    async def keep_going():
       rest = deadline - time.monotonic()
+      if self.finalizing or self.used() >= 1 - CFG["finalize_share"]:
+        miss = await self.missing()  # finalize: back to work until every deliverable exists
+        if not miss or rest < 40 or nudges[0] >= 6:
+          return None
+        nudges[0] += 1
+        self.emit("keep_going", minutes_left=round(rest / 60, 1), missing=miss)
+        return prompts.FINALIZE.format(pct=round(100 * CFG["finalize_share"]), missing=", ".join(miss))
       if rest < 180 or nudges[0] >= 3:
         return None
       nudges[0] += 1
@@ -457,9 +533,11 @@ class AutoResearch:
       return prompts.KEEP_GOING.format(minutes=rest / 60)
 
     text = await agent.run_agent(
-        self, "researcher", prompts.RESEARCHER_SYSTEM.format(workdir=self.workdir, rd=self.rd),
-        user, self.research_tools(), self.research_tool, deadline, cost_cap,
+        self, "researcher", prompts.RESEARCHER_SYSTEM.format(
+            workdir=self.workdir, rd=self.rd, finalize_pct=round(100 * CFG["finalize_share"])),
+        user, self.research_tools(), self.research_tool, deadline, cost_cap, wrap_sec=30,
         keep_going=keep_going)
+    await self.placeholders()
     return text
 
   async def evaluate(self, k, deliverables):
@@ -473,7 +551,7 @@ class AutoResearch:
     calcs = (self.ws.path / "calculations.md").read_text(errors="replace")
     user = prompts.EVALUATOR_USER.format(
         task=self.s.instruction, rubric=self.rubric_text(),
-        project_map=agent.clip(self.project_map(), 8000) or "none yet: write it in this iteration", k=k,
+        k=k,
         deliverables=", ".join(sizes) or "none", rd=self.rd,
         diffstat=agent.clip(self.ws.diff("--stat", "HEAD"), 3000) or "nothing",
         calculations=agent.clip(calcs, 20_000), calc_summary=self.calc_summary_worktree(),
@@ -554,6 +632,7 @@ class AutoResearch:
   # -- main loop ----------------------------------------------------------------
   async def solve(self):
     await self.setup()
+    await self.survey()
     await self.make_rubric()
     secs, cost, flat = CFG["start_sec"], CFG["start_cost"], 0
     for k in range(1, CFG["max_iters"] + 1):

@@ -137,6 +137,8 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
         return final
       if msg.content and not cut:
         more = keep_going() if keep_going else None
+        if asyncio.iscoroutine(more):
+          more = await more
         if not more:
           return final
         messages += [turn, {"role": "user", "content": more}]

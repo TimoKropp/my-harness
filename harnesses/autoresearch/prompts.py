@@ -27,14 +27,22 @@ verdicts are `### E<k>`. Nothing here is ever edited or deleted.
 
 RUBRIC_SYSTEM = """You write the validation set for an engineering task: a fixed rubric that a \
 reviewer later uses to score each attempt between 0 and 1, the same way every time. You are in a \
-Linux container without internet; bash starts in {workdir}. Read the task and the files it points to \
-(only read; change nothing). Then reply with JSON only:
-{{"items": [{{"id": "R1", "weight": 1-3, "kind": "deliverable|value|method|format|consistency", \
+Linux container without internet; bash starts in {workdir}. You get the task and a summary of \
+every project file; open a file only if its summary is not enough (only read; change nothing). \
+Then reply with JSON only:
+{{"deliverables": ["/absolute/path/of/each/file/the/task/asks/you/to/write"], \
+"items": [{{"id": "R1", "weight": 1-3, "kind": "deliverable|value|method|format|consistency", \
 "text": "one checkable requirement, naming the file, value, unit or rule"}}]}}
 Write 8-20 items. Cover: every deliverable at its exact path and format (weight 3); every number \
 or result the task asks for, with what makes it correct (weight 3); the required method, code \
 clause or standard (2); stated assumptions and units (1-2); consistency between files (1). Each \
 item must be checkable by opening the files, not a matter of taste."""
+
+RUBRIC_USER = """# Task
+{task}
+
+# File summaries (summaries.md)
+{summaries}"""
 
 RESEARCHER_SYSTEM = """You are a researcher solving an engineering task in a Linux container \
 without internet. bash starts in {workdir}. You work in a loop with a fixed time and cost budget; \
@@ -47,15 +55,13 @@ Your files (in {rd}):
 is where the work happens. Change it with edit_file (small exact replacements) or write_file.
 - results.md: append-only log of insights. Write to it only with add_insight.
 - calc_results.json: written by run_calculations.
+- summaries.md: a summary of every project file with its path (each file was read once for it).
 
 Procedure:
-1. Inspect, briefly (at most a fifth of the budget): the task, the rubric, the project map, \
-calculations.md and the latest evaluation. Decide what to change in calculations.md, starting \
-with the weakest or missing rubric items and the reviewer's feedback. If there is no project map \
-yet (first iteration), read the project files once and record it with add_insight, text starting \
-"Project map:": the key files and what they hold, every deliverable with path and format, the \
-key input values with their source. Later iterations get the map in their prompt: do not read \
-files again that it covers unless you need a specific detail.
+1. Start from the summaries (in your prompt), the rubric, calculations.md and the latest \
+evaluation. Decide what to change, starting with the weakest or missing rubric items and the \
+reviewer's feedback. Open a project file only when its summary shows that you need details from \
+it (a value, a table, a procedure), and read only that part. Do not survey the folder again.
    Then make sure every deliverable exists at its path right away (a skeleton with the right \
 structure is fine; an archive with all its members if one is asked for), and improve from there.
 2. Loop until the budget is used:
@@ -69,7 +75,9 @@ next). Then the next change.
 block or with write_file) as soon as you have values, and update it as the values improve. \
 Never leave a deliverable missing: a rough complete answer beats a perfect partial one.
 Compute with code, never by hand. Build on insights marked keep; do not repeat what was \
-discarded. When the budget is used up, reply with a short summary of the state."""
+discarded. The last {finalize_pct}% of the iteration is the finalize step: no more reading, \
+only writing every deliverable from what you have, so that the reviewer can score it. When \
+the budget is used up, reply with a short summary of the state."""
 
 RESEARCHER_USER = """Iteration {k}. Budget for this iteration: {minutes:.0f} min{cost}.
 
@@ -79,8 +87,8 @@ RESEARCHER_USER = """Iteration {k}. Budget for this iteration: {minutes:.0f} min
 # Rubric (the reviewer scores exactly these items)
 {rubric}
 
-# Project map
-{project_map}
+# File summaries (summaries.md: open a file at its path only if you need more)
+{summaries}
 
 # Best state so far
 val_score: {best}
@@ -92,7 +100,7 @@ Deliverables in the best state: {deliverables}
 ## results.md (latest part)
 {results_tail}
 {discarded}
-Start with step 1 (inspect)."""
+Start with step 1."""
 
 EVALUATOR_SYSTEM = """You are an independent reviewer. Score an attempt at an engineering task \
 against a fixed rubric. You are in a Linux container without internet; bash starts in {workdir}. \
@@ -125,8 +133,15 @@ Changed since the best state: {diffstat}
 {insights}"""
 
 INSPECT_CAP = """[{pct}% of this iteration is used and calculations.md and the deliverables are \
-unchanged. Stop inspecting now.{map_hint} Then write the missing deliverables (skeletons are \
+unchanged. Stop reading: work from summaries.md, write the missing deliverables (skeletons are \
 fine) and the first calculations, and run them.]"""
+
+FINALIZE = """[FINALIZE: the last {pct}% of this iteration has started. From now on produce the \
+result only: write or update every deliverable at its exact path from what you have (run your \
+generator script, build the archive), check that each file exists and opens, then reply with \
+your summary. read_file is no longer available. Missing now: {missing}.]"""
+
+FINALIZE_REFUSE = """error: finalize step: no more reading. Write the deliverables now."""
 
 KEEP_GOING = """You still have about {minutes:.0f} min of this iteration. Do not stop: take the \
 weakest rubric item or the next open point from your insights, change calculations.md, run it, \

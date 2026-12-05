@@ -19,6 +19,10 @@ sys.path.insert(0, str(HERE))  # first: this harness's serve.py, not the root on
 sys.path.insert(1, str(HERE.parent.parent))  # repository root: taskbridge.py
 
 
+HARNESS_MODULES = ("serve", "agent", "survey", "condense", "stuck", "calc_runner", "prompts",
+                   "workspace")
+
+
 class FakeSession:
   def __init__(self, workdir, instruction, limit=3600):
     self.workdir = str(workdir)
@@ -97,11 +101,15 @@ class Script:
     self.workdir, self.rd = workdir, rd
     self.iteration = 0
     self.eval_scores = [0.5, 0.3, 0.8]
+    self.survey_prompts = []
 
   async def create(self, **kw):
     msgs = kw["messages"]
     system = msgs[0]["content"]
     done = sum(m["role"] == "tool" for m in msgs)
+    if not kw.get("tools") and msgs[0]["role"] == "user":  # survey: one file or a merge
+      self.survey_prompts.append(msgs[0]["content"])
+      return reply("summary of the file; " * 40)
     if kw.get("tool_choice") == "none":
       return reply("wrap-up summary")
     if system.startswith("You write the validation set"):
@@ -143,7 +151,7 @@ def run(tmp_path, monkeypatch):
                "AR_START_SEC": "130", "AR_EVAL_SEC": "10", "AR_RESERVE_SEC": "0",
                "AR_MAX_ITERS": "3", "AR_RUBRIC_SEC": "30"}.items():
     monkeypatch.setenv(k, v)
-  for m in ("serve", "agent"):
+  for m in HARNESS_MODULES:  # fresh imports, all sharing the scripted `agent`
     sys.modules.pop(m, None)
   monkeypatch.syspath_prepend(str(HERE))  # pytest puts the repository root (root serve.py) first
   import agent
@@ -154,11 +162,11 @@ def run(tmp_path, monkeypatch):
   session = FakeSession(work, f"Compute the force and write it to {work}/out/answer.txt.")
   ar = serve.AutoResearch(session)
   msg = asyncio.run(ar.solve())
-  return ar, session, work, rd, msg
+  return ar, session, work, rd, msg, script
 
 
 def test_loop_keeps_better_discards_worse(run):
-  ar, session, work, rd, msg = run
+  ar, session, work, rd, msg, script = run
   events = [json.loads(l) for l in ar.metrics.read_text().splitlines()]
   evals = [e for e in events if e["event"] == "eval"]
   assert [(e["iteration"], e["kept"]) for e in evals] == [(1, True), (2, False), (3, True)]
@@ -183,6 +191,13 @@ def test_loop_keeps_better_discards_worse(run):
   assert "out/answer.txt" in msg and "0.800" in msg
   assert {"inspect", "edit", "execute", "insight"} >= {e["step"] for e in events if e["event"] == "step"}
   assert ar.ledger.total() > 0
+  # survey: every project file has a summary smaller than the file
+  summaries = (rd / "summaries.md").read_text()
+  assert f"## {work}/input.txt\n9 bytes" in summaries
+  block = summaries.split(f"## {work}/input.txt\n")[1].split("\n## ")[0]
+  assert len(block.splitlines()[1]) < 9
+  assert "summary failed" not in summaries and script.survey_prompts
+  assert any(e["event"] == "survey_end" and e["summarized"] == 1 for e in events)
 
 
 def test_runner_dependencies():
@@ -226,27 +241,37 @@ result = {}
   assert any("cycle" in p for p in data["problems"])
 
 
-def test_inspect_cap_and_project_map(tmp_path, monkeypatch):
+def test_inspect_cap_and_finalize(tmp_path, monkeypatch):
   monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
   monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
   monkeypatch.syspath_prepend(str(HERE))
   sys.modules.pop("serve", None)
   import serve
   ar = serve.AutoResearch(FakeSession(tmp_path, "task"))
-  ar.iter_seconds, ar.iter_changes, ar.cap_sent = 600, 0, set()
+  ar.expected = [str(tmp_path / "out" / "report.md"), str(tmp_path / "out" / "pkg.zip")]
+  ar.iter_seconds, ar.iter_changes, ar.cap_sent, ar.finalizing = 600, 0, set(), False
   ar.iter_start = time.monotonic() - 60  # 10 %: no note yet
   assert ar.inspect_cap() == ""
   ar.iter_start = time.monotonic() - 160  # 27 %
-  note = ar.inspect_cap()
-  assert "25% of this iteration" in note and "Record the project map" in note
+  assert "25% of this iteration" in ar.inspect_cap()
   assert ar.inspect_cap() == ""  # once per threshold
-  ar.results_log += "\n\n### I1 · iteration 1 · t=3 min · refs -\nProject map: plans in /w/a.pdf\n"
-  assert ar.project_map() == "Project map: plans in /w/a.pdf"
-  ar.iter_start = time.monotonic() - 320  # 53 %
-  note = ar.inspect_cap()
-  assert "50% of this iteration" in note and "Record the project map" not in note
-  ar.cap_sent, ar.iter_changes = set(), 1  # after an edit: no notes
-  assert ar.inspect_cap() == ""
+
+  async def flow():
+    ar.iter_start = time.monotonic() - 300  # 50 %: not finalizing yet
+    r = await ar.research_tool("read_file", {"path": str(tmp_path / "x")})
+    assert "FINALIZE" not in r
+    ar.iter_start = time.monotonic() - 490  # 82 %: finalize starts
+    r = await ar.research_tool("bash", {"command": "true"})
+    assert "FINALIZE" in r and "report.md" in r and "pkg.zip" in r
+    assert ar.finalizing
+    assert "no more reading" in await ar.research_tool("read_file", {"path": str(tmp_path / "x")})
+    await ar.placeholders()  # nothing was written: the loop writes placeholders
+    assert await ar.missing() == []
+
+  asyncio.run(flow())
+  import zipfile
+  assert "Placeholder" in (tmp_path / "out" / "report.md").read_text()
+  assert zipfile.ZipFile(tmp_path / "out" / "pkg.zip").namelist() == ["README.txt"]
 
 
 def test_short_task_still_gets_an_iteration(tmp_path, monkeypatch):
@@ -258,7 +283,7 @@ def test_short_task_still_gets_an_iteration(tmp_path, monkeypatch):
   monkeypatch.setenv("AR_RESEARCH_DIR", str(rd))
   monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
   monkeypatch.setenv("AR_MAX_ITERS", "1")
-  for m in ("serve", "agent"):
+  for m in HARNESS_MODULES:  # fresh imports, all sharing the scripted `agent`
     sys.modules.pop(m, None)
   monkeypatch.syspath_prepend(str(HERE))
   import agent

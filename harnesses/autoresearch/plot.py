@@ -7,7 +7,7 @@ Usage:
 RUN is a metrics.jsonl (serve side, <work root>/<run>/metrics.jsonl), a
 serve.log (lines `AUTORESEARCH {json}`) or an eval run folder (all
 **/agent/serve.log). The background shows the procedure step at each moment
-(rubric, inspect, edit, execute, insight, evaluate, decide); dashed lines mark
+(survey, rubric, inspect, edit, execute, insight, finalize, evaluate, decide); dashed lines mark
 iteration starts with their time budget.
 """
 
@@ -22,8 +22,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 PREFIX = "AUTORESEARCH "
-STEP_COLORS = {"rubric": "#d9d9d9", "inspect": "#cfe2f3", "edit": "#fde9c4",
-               "execute": "#e1d5f0", "insight": "#d4edd4", "evaluate": "#f6cfcf",
+STEP_COLORS = {"survey": "#b7d7e8", "rubric": "#d9d9d9", "inspect": "#cfe2f3", "edit": "#fde9c4",
+               "execute": "#e1d5f0", "insight": "#d4edd4", "finalize": "#ffcc80", "evaluate": "#f6cfcf",
                "decide": "#e8d8c8", "publish": "#bfbfbf"}
 
 
@@ -45,12 +45,17 @@ def load(path):
 
 def spans(events):
   """(start, end, step): the research steps from step events, the other phases as a whole."""
-  marks = []
+  marks, finalizing = [], False
   for e in events:
     if e["event"] == "phase":
       marks.append((e["t"], "inspect" if e["name"] == "research" else e["name"]))
     elif e["event"] == "step":
-      marks.append((e["t"], e["step"]))
+      marks.append((e["t"], "finalize" if finalizing else e["step"]))
+    if e["event"] == "finalize":
+      finalizing = True
+      marks.append((e["t"], "finalize"))
+    elif e["event"] == "phase":
+      finalizing = False
   end = events[-1]["t"] if events else 0
   return [(t, marks[i + 1][0] if i + 1 < len(marks) else end, s) for i, (t, s) in enumerate(marks)]
 
