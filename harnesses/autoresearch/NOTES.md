@@ -57,3 +57,44 @@ Findings:
   skeleton deliverables itself in setup (so the score cannot be 0 for
   "missing"), and from 50 % without a change the inspection tools are
   withdrawn instead of only warned about.
+
+## autoresearch-wind-3 (2026-12-05, stopped after 14 min, not graded)
+
+Commit fb8c8a2 (survey, finalize, 15 min iterations). Survey: 36/36 files in
+1.4 min, ~$0.37. Rubric still read files itself (4.5 min). Stopped to enforce
+the order read_summaries -> write_decisions -> files (6364a8d).
+
+## autoresearch-wind-4 (2026-12-05, survey + enforced order + finalize)
+
+Commit 6364a8d, `--no-export`, run dir /srv/ple-runs/autoresearch-wind-4.
+Limits AR_MAX_SEC=3000, AR_MAX_COST=2.5, AR_START_SEC=900.
+
+| | Baseline minimal | wind-2 (cap/map) | **wind-4** |
+|---|---|---|---|
+| Score (grader) | **0.179** | 0.000 | **0.143** |
+| Tokens in / cached / out | 20.0M / 19.2M / 262k | 3.37M / 2.54M / 71k | 11.5M / 10.1M / 219k |
+| Cost (list, computed) | $3.04 | $1.07 | $2.66 |
+| Time | 47 min | 45 min | 43 min |
+| CONDENSED / STUCK lines | - | 0 / 0 | 1 / 0 |
+
+Grader detail: reward 0.143 = 0.4 p + 0.6 [h=1] O'; the feasibility gate
+failed (feasible_all=False, min_h 0.27), so only the 0.4 p part paid
+(O_raw 0.67 unpaid). grader_reward 0.051.
+
+Timeline: survey 36/36 in 1.3 min; rubric from summaries only 0.6 min
+(15 items, 1 deliverable: output/submission.zip); it1 (15 min): read_summaries
+2.0, write_decisions 2.2 (D1: rubric items -> 5 zip members, 7 files to open,
+plan), 42 inspect calls, finalize at 12.2 min with the zip missing -> the
+generator script produced submission.zip with all 5 files at 16 min (no
+placeholder needed); val_score 0.968, kept. it2: val_score 1.000, kept.
+it3 started at the cost limit and ended after finalize. CONDENSED once
+(120091->113920, step 1 only).
+
+Findings:
+- The enforced order and the finalize step turned 0.000 into a graded,
+  complete package: the first real deliverable came out of the finalize step.
+- val_score is far too lenient (1.000 internally vs 0.143 graded): the rubric
+  misses the grader's feasibility gate (every design check must hold), so the
+  ratchet cannot see the part of the score that matters most. Next: rubric
+  items for each feasibility check, scored by recomputation, not by reading.
+- Below the minimal baseline (0.179) at slightly lower cost.
