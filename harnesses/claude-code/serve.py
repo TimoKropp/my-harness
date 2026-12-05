@@ -14,6 +14,7 @@ One agent loop (run_agent) serves the main agent and its subagents:
 
 import asyncio
 import datetime
+import json
 import os
 import pathlib
 import re
@@ -44,6 +45,9 @@ CONTEXT_FULL = re.compile(r"context.?(length|window)|prompt is too long|maximum 
 CACHE_MARK = "claude" in MODEL.lower()
 
 client = openai.AsyncOpenAI(max_retries=5, timeout=1800)
+# list prices per token (in, cached in, out) for the monitoring line CC_COST; Gemini 3.8 Flash
+PRICES = tuple(float(x) for x in os.environ.get("CC_PRICES", "7.5e-7,7.5e-8,3.75e-6").split(","))
+LEDGER = {"usd": 0.0, "calls": 0}
 
 TASK_SCHEMA = T.schema("Task", prompts.TASK_SCHEMA_DESC, ["description", "prompt", "subagent_type"],
                        description=T.S, prompt=T.S, subagent_type=T.S)
@@ -107,8 +111,13 @@ class Agent:
   async def book(self, reply):
     if reply.usage:
       details = getattr(reply.usage, "prompt_tokens_details", None)
-      await self.s.usage(MODEL, reply.usage.prompt_tokens, reply.usage.completion_tokens,
-                         getattr(details, "cached_tokens", 0) or 0)
+      cache = getattr(details, "cached_tokens", 0) or 0
+      await self.s.usage(MODEL, reply.usage.prompt_tokens, reply.usage.completion_tokens, cache)
+      LEDGER["usd"] += ((reply.usage.prompt_tokens - cache) * PRICES[0] + cache * PRICES[1]
+                        + reply.usage.completion_tokens * PRICES[2])
+      LEDGER["calls"] += 1
+      print("CC_COST " + json.dumps({"label": self.label, "calls": LEDGER["calls"],
+                                     "cost_total_usd": round(LEDGER["usd"], 4)}), flush=True)
 
   # -- tools ----------------------------------------------------------------------
   async def run_call(self, call):
