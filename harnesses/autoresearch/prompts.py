@@ -75,7 +75,7 @@ next). Then the next change.
 block or with write_file) as soon as you have values, and update it as the values improve. \
 Never leave a deliverable missing: a rough complete answer beats a perfect partial one.
 Compute with code, never by hand. Build on insights marked keep; do not repeat what was \
-discarded. The last {finalize_pct}% of the iteration is the finalize step: no more reading, \
+discarded. The last {finalize_min} min of the iteration are the finalize step: no more reading, \
 only writing every deliverable from what you have, so that the reviewer can score it. When \
 the budget is used up, reply with a short summary of the state."""
 
@@ -136,7 +136,7 @@ INSPECT_CAP = """[{pct}% of this iteration is used and calculations.md and the d
 unchanged. Stop reading: work from summaries.md, write the missing deliverables (skeletons are \
 fine) and the first calculations, and run them.]"""
 
-FINALIZE = """[FINALIZE: the last {pct}% of this iteration has started. From now on produce the \
+FINALIZE = """[FINALIZE: the last {minutes} min of this iteration have started. From now on produce the \
 result only: write or update every deliverable at its exact path from what you have (run your \
 generator script, build the archive), check that each file exists and opens, then reply with \
 your summary. read_file is no longer available. Missing now: {missing}.]"""

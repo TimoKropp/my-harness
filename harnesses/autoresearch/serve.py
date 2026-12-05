@@ -61,7 +61,10 @@ CFG = {
     "no_limit_sec": env_float("AR_NO_LIMIT_SEC", 6 * 3600),  # if the task has no time limit
     "max_sec": env_float("AR_MAX_SEC", 0),  # own cap on the run time (0: the task's limit)
     "survey_share": env_float("AR_SURVEY_SHARE", 0.4),  # safety: survey ends by this share of the run
-    "finalize_share": env_float("AR_FINALIZE_SHARE", 0.2),  # last part of an iteration: result only
+    # finalize (result only) = the last max(finalize_min_sec, finalize_share x iteration) of an
+    # iteration: 5 min until 20 % is longer (iterations over 25 min), never the whole iteration
+    "finalize_share": env_float("AR_FINALIZE_SHARE", 0.2),
+    "finalize_min_sec": env_float("AR_FINALIZE_MIN_SEC", 300),
     "research_dir": os.environ.get("AR_RESEARCH_DIR", "/tmp/autoresearch"),
     "max_output_tokens": int(env_float("MAX_OUTPUT_TOKENS", 32000)),
 }
@@ -309,6 +312,14 @@ class AutoResearch:
   def used(self):
     return (time.monotonic() - self.iter_start) / self.iter_seconds
 
+  def finalize_sec(self, seconds=None):
+    """Length of the finalize step for an iteration of `seconds` (default: the current one)."""
+    seconds = self.iter_seconds if seconds is None else seconds
+    return min(max(CFG["finalize_min_sec"], CFG["finalize_share"] * seconds), seconds)
+
+  def in_finalize(self):
+    return self.iter_start + self.iter_seconds - time.monotonic() <= self.finalize_sec()
+
   def inspect_cap(self):
     """A note on a tool result once 25 % and 50 % of the budget pass without any change."""
     due = [p for p in (25, 50) if self.used() * 100 >= p and p not in self.cap_sent]
@@ -328,14 +339,14 @@ class AutoResearch:
     return out
 
   async def finalize_note(self):
-    """Switches to the finalize step once 1 - finalize_share of the iteration is used."""
-    if self.finalizing or self.used() < 1 - CFG["finalize_share"]:
+    """Switches to the finalize step once only finalize_sec() of the iteration is left."""
+    if self.finalizing or not self.in_finalize():
       return ""
     self.finalizing = True
     miss = await self.missing()
     self.emit("finalize", missing=miss)
     return "\n" + prompts.FINALIZE.format(
-        pct=round(100 * CFG["finalize_share"]),
+        minutes=f"{self.finalize_sec() / 60:.0f}",
         missing=", ".join(miss) or "none (update them with your latest results)")
 
   async def placeholders(self):
@@ -519,13 +530,14 @@ class AutoResearch:
 
     async def keep_going():
       rest = deadline - time.monotonic()
-      if self.finalizing or self.used() >= 1 - CFG["finalize_share"]:
+      if self.finalizing or self.in_finalize():
         miss = await self.missing()  # finalize: back to work until every deliverable exists
         if not miss or rest < 40 or nudges[0] >= 6:
           return None
         nudges[0] += 1
         self.emit("keep_going", minutes_left=round(rest / 60, 1), missing=miss)
-        return prompts.FINALIZE.format(pct=round(100 * CFG["finalize_share"]), missing=", ".join(miss))
+        return prompts.FINALIZE.format(minutes=f"{self.finalize_sec() / 60:.0f}",
+                                       missing=", ".join(miss))
       if rest < 180 or nudges[0] >= 3:
         return None
       nudges[0] += 1
@@ -534,7 +546,7 @@ class AutoResearch:
 
     text = await agent.run_agent(
         self, "researcher", prompts.RESEARCHER_SYSTEM.format(
-            workdir=self.workdir, rd=self.rd, finalize_pct=round(100 * CFG["finalize_share"])),
+            workdir=self.workdir, rd=self.rd, finalize_min=f"{self.finalize_sec(seconds) / 60:.0f}"),
         user, self.research_tools(), self.research_tool, deadline, cost_cap, wrap_sec=30,
         keep_going=keep_going)
     await self.placeholders()

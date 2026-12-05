@@ -254,13 +254,15 @@ def test_inspect_cap_and_finalize(tmp_path, monkeypatch):
   assert ar.inspect_cap() == ""
   ar.iter_start = time.monotonic() - 160  # 27 %
   assert "25% of this iteration" in ar.inspect_cap()
+  # finalize length: 5 min minimum, 20 % above 25 min, never longer than the iteration
+  assert [ar.finalize_sec(s) for s in (200, 600, 1500, 3000)] == [200, 300, 300, 600]
   assert ar.inspect_cap() == ""  # once per threshold
 
   async def flow():
-    ar.iter_start = time.monotonic() - 300  # 50 %: not finalizing yet
+    ar.iter_start = time.monotonic() - 250  # 5.8 min left of 10: not finalizing yet
     r = await ar.research_tool("read_file", {"path": str(tmp_path / "x")})
     assert "FINALIZE" not in r
-    ar.iter_start = time.monotonic() - 490  # 82 %: finalize starts
+    ar.iter_start = time.monotonic() - 310  # 4.8 min left: inside the 5 min minimum
     r = await ar.research_tool("bash", {"command": "true"})
     assert "FINALIZE" in r and "report.md" in r and "pkg.zip" in r
     assert ar.finalizing
