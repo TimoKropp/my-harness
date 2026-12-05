@@ -39,10 +39,20 @@ def test_one_failed_check_loses_the_gated_share(serve):
   assert mean == pytest.approx(9.7 / 10) and val == pytest.approx(0.4 * mean)
 
 
-def test_check_without_verdict_needs_a_full_score(serve):
-  val, _, failed = serve.val_score(RUBRIC, {"R1": 1, "R2": 1, "R3": 0.95, "R4": 1}, {}, 0.6)
-  assert failed == ["R3"]
-  assert serve.check_passed("R2", 0.2, {"R2": {"pass": "true"}})  # the explicit verdict wins
+def test_check_without_computed_verdict_fails(serve):
+  val, _, failed = serve.val_score(RUBRIC, {"R1": 1, "R2": 1, "R3": 1, "R4": 1}, {}, 0.6)
+  assert failed == ["R2", "R3"]  # a full score from the evaluator is not enough
+  assert serve.check_passed("R2", 0.2, {"R2": {"pass": "true"}})  # the computed verdict wins
+
+
+def test_check_verdict_from_numbers(serve):
+  v = serve.check_verdict({"value": 0.41, "limit": 0.55, "sense": "<="})
+  assert v["pass"] and v["margin"] == pytest.approx(0.2545, abs=1e-3)
+  v = serve.check_verdict({"value": 0.66, "limit": 0.55})  # sense defaults to <=
+  assert not v["pass"] and v["margin"] == pytest.approx(-0.2)
+  assert serve.check_verdict({"value": 12, "limit": 10, "sense": ">="})["pass"]
+  assert not serve.check_verdict({"value": "0.4 in", "limit": 0.55})["pass"]  # not a number
+  assert "error" in serve.check_verdict({"value": 1})
 
 
 def test_rubric_without_checks_is_the_plain_mean(serve):
@@ -54,8 +64,8 @@ def test_rubric_without_checks_is_the_plain_mean(serve):
 def test_tie_keeps_the_state_with_more_deliverables(serve):
   assert serve.is_better(0.0, 0, None, 0)  # first iteration: always kept
   assert serve.is_better(0.0, 1, 0.0, 0)  # tie at 0, but the package now exists
-  assert not serve.is_better(0.0, 0, 0.0, 0)  # plain tie: discard
-  assert not serve.is_better(0.0, 1, 0.0, 1)
+  assert serve.is_better(1.0, 1, 1.0, 1)  # plain tie: the newer attempt (more feedback)
+  assert not serve.is_better(1.0, 0, 1.0, 1)  # tie with fewer deliverables: keep the old
   assert not serve.is_better(0.2, 5, 0.3, 0)  # a lower score is never kept
   assert serve.is_better(0.31, 0, 0.3, 5)
 

@@ -22,9 +22,12 @@ changes are thrown away.
 Steps 2-5 repeat until the task time (minus reserve) or `AR_MAX_COST` runs out.
 
 **Hard limits gate the score.** Rubric items of kind `check` are the task's acceptance
-criteria and design limits. The evaluator recomputes each from the deliverables with code;
+criteria and design limits. The evaluator writes Python code per check that recomputes the
+value from the deliverables and sets `result = {"value", "limit", "sense"}`; the controller runs
+each in its own process (`run_checks`, via calc_runner) and decides pass/fail from the numbers
+(missing or failing code fails the check; each verdict carries a signed margin);
 `val = 0.4 S + 0.6 S [all checks pass]` (`AR_GATE_WEIGHT`), S the weighted mean of all items.
-Ties are broken by the number of required deliverables present.
+On a tie the newer attempt is kept unless it has fewer required deliverables.
 
 **val_score instead of val_bpb.** These tasks have no validation loss. The
 analogue of Karpathy's fixed validation set is the rubric, written once and
@@ -54,7 +57,8 @@ LLM's judgement, so it is noisier than val_bpb.
   in `lib/*.py`, which is versioned with calculations.md and reset on a
   discard. A block that writes a deliverable lists it in `result["files"]`
   and runs again when the file is missing. Standalone `.py` scripts outside
-  `lib/` are refused: code lives in blocks.
+  `lib/` are refused, and no `.py` file is run directly from bash (only the
+  loop's `calc_runner.py` and `extract.py`): code lives in blocks.
 - git makes the files diff-based. `edit_file` makes exact small replacements,
   `show_diff` diffs against the best state, the evaluator sees the diffstat,
   and the next researcher sees the diff of the last discarded attempt

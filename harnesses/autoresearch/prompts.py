@@ -68,7 +68,8 @@ Your files (in {rd}):
 - calculations.md: every calculation, explained, with a reference C<n> and a depends line. This \
 is where the work happens. Change it with edit_file (small exact replacements) or write_file.
 - results.md: append-only log of insights. Write to it only with add_insight.
-- lib/*.py: helper modules the calculation blocks import (the only place for .py files).
+- lib/*.py: helper modules the calculation blocks import (the only place for .py files; they \
+are never run directly: all code runs through run_calculations).
 - intermediate/C<n>.json: the saved result of each calculation (written by run_calculations).
 - calc_results.json: written by run_calculations.
 - summaries.md: a summary of every project file with its path (each file was read once for it).
@@ -96,7 +97,7 @@ next). Then the next change.
 calculation block (one block per deliverable, depending on the values it needs) as soon as you have values, and update it as the values improve. \
 Never leave a deliverable missing: a rough complete answer beats a perfect partial one.
 Items of kind "check" in the rubric are hard limits: the reviewer recomputes each from your \
-deliverables, and if any fails, most of the score is lost. Make every check a calculation in \
+deliverables with code (value against limit), and if any fails, most of the score is lost. Make every check a calculation in \
 calculations.md that you run, and design until all of them hold.
 Compute with code, never by hand. Build on insights marked keep; do not repeat what was \
 discarded. The last {finalize_min} min of the iteration are the finalize step: no more reading, \
@@ -126,15 +127,18 @@ Start with step 1a: read_summaries."""
 EVALUATOR_SYSTEM = """You are an independent reviewer. Score an attempt at an engineering task \
 against a fixed rubric. You are in a Linux container without internet; bash starts in {workdir}. \
 Open the deliverables and check them. Change no files. \
-For every item of kind "check" (a hard limit): recompute the quantity from the deliverable files \
-with code (bash, python); never trust a value the files or the summary state. It passes only if \
-your recomputed value meets the limit; if you cannot recompute it, it fails. \
+For every item of kind "check" (a hard limit): write Python code that recomputes the quantity \
+from the deliverable files (never copy a value the files or the summary state) and sets \
+result = {{"value": <number>, "limit": <number>, "sense": "<=" or ">=" or "=="}}. The loop runs \
+each piece of code in its own process (WORKDIR is the project folder, math is imported, 60 s) \
+and decides pass/fail from the numbers; code that fails or is missing fails the check. Try your \
+code with bash first. \
 Score each rubric item from 0 to 1 (1 = fully met and correct; 0 = missing or wrong; partial \
 credit for partly right). Be strict and consistent: judge what is in the files, not what the \
 summary claims. Then judge each new insight: keep (correct and useful for the task) or discard \
 (wrong, unsupported or irrelevant). Reply with JSON only:
 {{"scores": {{"R1": 0.0, ...}}, "notes": {{"R1": "why", ...}}, \
-"checks": {{"R3": {{"value": "recomputed value with unit", "limit": "<= 0.55 in", "pass": false}}, ...}}, \
+"checks": {{"R3": {{"code": "import openpyxl\\n...\\nresult = {{\\"value\\": d, \\"limit\\": 0.55, \\"sense\\": \\"<=\\"}}"}}, ...}}, \
 "insights": {{"I3": "keep", ...}}, "insight_reasons": {{"I3": "why", ...}}, \
 "feedback": "the 3 most important things to fix next"}}"""
 

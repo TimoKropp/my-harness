@@ -384,3 +384,30 @@ def test_relative_research_paths_and_file_access(tmp_path, monkeypatch):
     assert "115 mph" in await ar.research_tool("read_file", {"path": "specs/wind.txt"})
 
   asyncio.run(flow())
+
+
+def test_checks_are_recomputed_by_code(tmp_path, monkeypatch):
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
+  monkeypatch.setenv("AR_RESEARCH_DIR", str(tmp_path / "rd"))
+  for m in HARNESS_MODULES:
+    sys.modules.pop(m, None)
+  monkeypatch.syspath_prepend(str(HERE))
+  import serve
+  work = tmp_path / "proj"
+  (work / "output").mkdir(parents=True)
+  (work / "output" / "drift.txt").write_text("0.61")
+  ar = serve.AutoResearch(FakeSession(work, "task"))
+  (tmp_path / "rd").mkdir()
+  (tmp_path / "rd" / "calc_runner.py").write_bytes((HERE / "calc_runner.py").read_bytes())
+  ar.rubric = [{"id": f"R{n}", "weight": 3, "kind": "check", "text": "x"} for n in range(1, 6)]
+  read = 'd = float(open(WORKDIR + "/output/drift.txt").read())\n'
+  raw = {"R1": {"code": read + 'result = {"value": d, "limit": 0.55, "sense": "<="}'},
+         "R2": {"code": read + 'result = {"value": d, "limit": 0.75, "sense": "<="}'},
+         "R3": {"code": "1/0"},
+         "R4": {"value": "0.4", "pass": True}}  # a claimed pass without code
+  out = asyncio.run(ar.run_checks(raw))
+  assert out["R1"]["pass"] is False and out["R1"]["margin"] == pytest.approx(-0.1091, abs=1e-3)
+  assert out["R2"]["pass"] is True
+  assert out["R3"]["pass"] is False and "ZeroDivisionError" in out["R3"]["error"]
+  assert out["R4"]["pass"] is False and out["R5"]["pass"] is False

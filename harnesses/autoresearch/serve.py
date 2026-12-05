@@ -134,13 +134,39 @@ def score01(v):
 
 
 def check_passed(item_id, score, checks):
-  """Whether a check item passed: the evaluator's explicit verdict, else a full score."""
+  """Whether a check item passed: only a verdict computed from code counts (run_checks).
+
+  A check without one failed: the evaluator could not recompute it.
+  """
   c = checks.get(item_id)
   if isinstance(c, dict) and "pass" in c:
     return c["pass"] is True or str(c["pass"]).lower() == "true"
   if isinstance(c, bool):
     return c
-  return score >= 0.999
+  return False
+
+
+SENSES = {"<=": lambda v, l: v <= l, "<": lambda v, l: v < l, ">=": lambda v, l: v >= l,
+          ">": lambda v, l: v > l, "==": lambda v, l: abs(v - l) <= 0.01 * max(abs(l), 1e-9)}
+
+
+def check_verdict(result):
+  """{"value", "limit", "sense"} computed by a check's code -> verdict dict.
+
+  margin: signed relative slack, (limit - value) / |limit| for <=, the opposite for >=
+  (> 0 passes with room, < 0 is the relative violation).
+  """
+  try:
+    v, l = float(result["value"]), float(result["limit"])
+    sense = str(result.get("sense", "<=")).strip()
+    ok = SENSES[sense](v, l)
+  except (KeyError, TypeError, ValueError) as exc:
+    return {"pass": False, "error": f"result must hold numeric value, limit and sense "
+            f"(<=, >=, ==): {exc}"}
+  scale = abs(l) or 1.0
+  margin = (l - v) / scale if sense in ("<=", "<") else (v - l) / scale if sense in (">=", ">") \
+      else -abs(v - l) / scale
+  return {"value": v, "limit": l, "sense": sense, "pass": ok, "margin": round(margin, 4)}
 
 
 def val_score(rubric, scores, checks, gate_weight):
@@ -160,14 +186,16 @@ def val_score(rubric, scores, checks, gate_weight):
 
 
 def is_better(val, present, best, best_present):
-  """Keep rule: a higher val_score; on a tie, more of the required deliverables present.
+  """Keep rule: a higher val_score; on a tie, the newer attempt unless it has fewer of the
+  required deliverables.
 
-  The tie-break keeps a first package over an empty best state when both score
-  0 (run 2 discarded its only packaging attempt that way).
+  The newer attempt was made with more evaluator feedback (run 5 discarded a
+  better-structured second iteration on a 1.000 tie). On a tie with fewer
+  deliverables the older state stays (run 2: never lose a package to an empty one).
   """
   if best is None:
     return True
-  return val > best or (val == best and present > best_present)
+  return val > best or (val == best and present >= best_present)
 
 
 def keep_decision(parsed, val, present, best, best_present):
@@ -356,7 +384,7 @@ class AutoResearch:
     p = os.path.normpath(path if path.startswith("/") else os.path.join(self.workdir, path))
     return (p in {f"{self.rd}/{n}" for n in ("results.md", "calc_runner.py", "calc_results.json",
                                               "summaries.md", "extract.py")}
-            or p.startswith(f"{self.rd}/intermediate/"))
+            or p.startswith((f"{self.rd}/intermediate/", f"{self.rd}/checks/")))
 
   RESEARCH_NAMES = ("calculations.md", "results.md", "summaries.md", "calc_results.json")
 
@@ -749,12 +777,50 @@ class AutoResearch:
         execute, time.monotonic() + seconds)
     data = parse_json(text) or {}
     scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
-    checks = data.get("checks") if isinstance(data.get("checks"), dict) else {}
+    checks = await self.run_checks(data.get("checks") if isinstance(data.get("checks"), dict) else {})
     data["val_score"], data["mean_score"], data["failed_checks"] = val_score(
         self.rubric, scores, checks, CFG["gate_weight"])
     data["checks"] = checks
     data["parsed"] = bool(scores)
     return data
+
+  async def run_checks(self, raw):
+    """Runs each check item's code (from the evaluator) in its own process; pass/fail
+    comes from the numbers it computes, not from the evaluator's opinion."""
+    items = [i["id"] for i in self.rubric if i.get("kind") == "check"]
+    out, blocks, refs = {}, [], {}
+    for rid in items:
+      c = raw.get(rid)
+      code = c.get("code") if isinstance(c, dict) else None
+      if not isinstance(code, str) or not code.strip():
+        out[rid] = {"pass": False, "error": "no code to recompute it"}
+        continue
+      ref = f"C{len(refs) + 1}"
+      refs[ref] = rid
+      blocks.append(f"## {ref}: check {rid}\ndepends: -\ntimeout: 60\n```python\n{code}\n```\n")
+    if blocks:
+      d = f"{self.rd}/checks"
+      await self.sh(f"mkdir -p {shlex.quote(d)}", 30)
+      await self.s.write_file(f"{d}/checks.md", "\n".join(blocks))
+      await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py checks/checks.md "
+                    f"checks/check_results.json {shlex.quote(self.workdir)} "
+                    f"{','.join(refs)}", 60 * len(blocks) + 60)  # all forced: no stale cache
+      try:
+        data = json.loads((await self.cread(f"{d}/check_results.json") or b"{}").decode())
+      except ValueError:
+        data = {}
+      for ref, rid in refs.items():
+        r = data.get("calcs", {}).get(ref)
+        if not r:
+          out[rid] = {"pass": False, "error": "check did not run"}
+        elif r["status"] != "ok":
+          out[rid] = {"pass": False, "error": r.get("error", "failed")[:300]}
+        else:
+          out[rid] = check_verdict(r["result"])
+    self.emit("checks", **{rid: {k: v for k, v in c.items() if k in ("value", "limit", "pass", "margin",
+                                                                       "error")}
+                           for rid, c in out.items()})
+    return out
 
   def calc_summary_worktree(self):
     try:
