@@ -22,6 +22,8 @@ env:
   # context condenser and stuck detection (agent.py, condense.py, stuck.py)
   CONDENSE_AT_TOKENS: "120000"
   STUCK_REPEATS: "3"
+  # first research iteration (grows x1.5 while val_score does not improve)
+  AR_START_SEC: "900"
   # comparison trial on wind-diaphragm-shear: stop by itself within the
   # minimal baseline's budget (47 min, $3.04); remove both for a full run
   AR_MAX_SEC: "3000"
