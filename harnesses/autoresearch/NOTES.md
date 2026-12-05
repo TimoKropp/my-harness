@@ -196,3 +196,33 @@ checks run as code (write_check -> checks/<id>.py, reused across iterations), an
 val = 0.4 S + 0.6 S G O with G = geometric mean of exp(margin / 0.1) over the checks and
 O = target / value of an optional objective item (cost). Run 5's state would have scored
 S ~ G ~ low instead of 1.000: its grader O_raw 0.73 is exactly what O measures.
+
+## autoresearch-wind-6 (2026-12-05, continuous score, code checks, 300-line blocks)
+
+Commit 23db783, `--no-export`, run dir /srv/ple-runs/autoresearch-wind-6.
+
+| | Minimal | wind-4 | wind-5 | **wind-6** |
+|---|---|---|---|---|
+| Score (grader) | **0.179** | 0.143 | 0.103 | **0.059** |
+| Cost (list) | $3.04 | $2.66 | $2.53 | $2.61 |
+| Time | 47 min | 43 min | 37 min | 42 min |
+| Internal val (best) | - | 1.000 | 1.000 | **0.335** |
+
+Grader: p 0.15 (wind-5: 0.26), feasibility gate failed in all 7 scenarios, O_raw 0.67
+unpaid (installed $257k vs bound $171k). Failed in every scenario: G1 footprint, G2 parapet
+height, G3 piers, G11 embed spacing, G13 PDF, G15 GCi, F5/F6, F9-F13 agreement, D1
+governing. Register precision 0.89, recall 0.46.
+
+Loop: it1 5 blocks C1-C5 through run_calculations (no direct scripts; but a 32 KB
+lib/generate_deliverables.py holds the deliverable logic), zip built by C5 in finalize;
+evaluator saved NO check code (inspected with bash for 7 min) -> G 0.007, val 0.162.
+it2: added C6; first cache reuse on wind (5/6 cached); evaluator wrote checks this time:
+G 0.37 (2 of 11 failed), S 0.84, val 0.335, kept. Stopped at $2.61.
+
+Findings:
+- The internal score now moves and is no longer pinned at 1.000, but S 0.84 vs grader p
+  0.15: the text/value items are still judged far too leniently -> evidence quotes and
+  fixed levels (b9cba70). Our 11 checks pass where the grader's fail: the rubric's checks
+  do not cover the grader's geometry checks (footprint, parapet, piers).
+- Evaluator skipped write_check in it1 -> checks-first nudges (19850da).
+- lib/ monoliths: a size cap for lib modules and per-module cache invalidation are open.
