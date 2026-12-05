@@ -348,3 +348,39 @@ def test_gate_order_and_finalize_opens_it(tmp_path, monkeypatch):
 
   asyncio.run(flow())
   assert "### D1 · decisions of iteration 1" in ar.results_log and "plan" in ar.results_log
+
+
+def test_relative_research_paths_and_file_access(tmp_path, monkeypatch):
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
+  monkeypatch.setenv("AR_RESEARCH_DIR", str(tmp_path / "rd"))
+  for m in HARNESS_MODULES:
+    sys.modules.pop(m, None)
+  monkeypatch.syspath_prepend(str(HERE))
+  import access
+  import serve
+  work = tmp_path / "proj"
+  (work / "specs").mkdir(parents=True)
+  (work / "specs" / "wind.txt").write_text("V = 115 mph")
+  ar = serve.AutoResearch(FakeSession(work, "task"))
+  rd = tmp_path / "rd"
+  (rd / "lib").mkdir(parents=True)
+  ar.access = access.Access(str(work), str(rd), {str(work / "specs" / "wind.txt")})
+  ar.iter_start, ar.iter_seconds, ar.finalizing = time.monotonic(), 900, False
+  ar.gate, ar.context["iteration"] = "open", 1
+  assert ar.resolve("calculations.md") == f"{rd}/calculations.md"
+  assert ar.resolve("lib/geo.py") == f"{rd}/lib/geo.py"
+  assert ar.resolve("output/a.txt") == f"{work}/output/a.txt"
+
+  async def flow():
+    await ar.research_tool("write_file", {"path": "calculations.md", "content": "## C1: a\n"})
+    assert (rd / "calculations.md").exists() and not (work / "calculations.md").exists()
+    assert "refused" in await ar.research_tool("write_file", {"path": "solve.py", "content": ""})
+    assert "wrote" in await ar.research_tool("write_file", {"path": "lib/geo.py", "content": "X=1"})
+    assert "refused" in await ar.research_tool("read_file", {"path": "specs/wind.txt"})
+    assert "refused" in await ar.research_tool("bash", {"command": "ls -R"})
+    out = await ar.research_tool("write_decisions", {"text": "open wind.txt for the speed"})
+    assert "wind.txt" in out
+    assert "115 mph" in await ar.research_tool("read_file", {"path": "specs/wind.txt"})
+
+  asyncio.run(flow())

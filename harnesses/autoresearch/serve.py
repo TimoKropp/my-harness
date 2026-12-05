@@ -345,7 +345,20 @@ class AutoResearch:
                                               "summaries.md", "extract.py")}
             or p.startswith(f"{self.rd}/intermediate/"))
 
+  RESEARCH_NAMES = ("calculations.md", "results.md", "summaries.md", "calc_results.json")
+
+  def resolve(self, path):
+    """Absolute path; relative names of the research files mean the research folder."""
+    if not path or path.startswith("/"):
+      return path
+    rel = os.path.normpath(path)
+    if rel in self.RESEARCH_NAMES or rel.split("/")[0] in ("lib", "intermediate"):
+      return f"{self.rd}/{rel}"
+    return os.path.normpath(os.path.join(self.workdir, rel))
+
   async def research_tool(self, name, args):
+    if isinstance(args.get("path"), str):
+      args = {**args, "path": self.resolve(args["path"])}
     step = STEP_OF_TOOL.get(name, "inspect")
     arg = args.get("command") or args.get("path") or args.get("refs") or ""
     self.emit("step", step=step, tool=name, arg=str(arg)[:200])

@@ -257,6 +257,9 @@ def summary(data, width=400):
       lines.append(f"{ref} {r['status']:7} [{dep}] {r['title']}: {r['error']}")
   for p in data["problems"]:
     lines.append(f"problem: {p}")
+  if not data["calcs"]:
+    lines.append("problem: no `## C<n>: title` sections found in this calculations.md "
+                 "(is it the one in the research folder?)")
   ok = sum(r["status"] == "ok" for r in data["calcs"].values())
   cached = sum(bool(r.get("cached")) for r in data["calcs"].values())
   lines.append(f"{ok}/{len(data['calcs'])} calculations ok ({cached} cached)")
