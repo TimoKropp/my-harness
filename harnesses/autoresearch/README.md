@@ -12,7 +12,7 @@ changes are thrown away.
 | 0 setup | controller | research folder in the task container (`/tmp/autoresearch`: `calculations.md`, `results.md`, `calc_runner.py`); git repo in the serve container (`$HOME/autoresearch/<run>/ws`) |
 | 0b survey | controller + one model call per file | **every project file is read once**: `extract.py` turns it into text in the task container (xlsx cells, pdf pages, dxf layers/entities/texts, ifc elements with property sets, ply statistics over all points, docx paragraphs, raw text otherwise). Text over 60k characters is split into parts that are summarized in parallel and merged. Result: `summaries.md`, one block per file with its path, size and a summary of at most min(6000, size/2) characters, so **strictly smaller than the file**. Not time-boxed by the iteration budget; only a safety limit at 40 % of the run time (`AR_SURVEY_SHARE`) lists unfinished files as such |
 | 1 rubric | fresh session, no tools | the validation set: 8-20 weighted rubric items from the task and the summaries only, frozen as `rubric.json` (tag `eval/v1`), plus the list of deliverable paths |
-| 2 research | researcher session | **fixed order, enforced**: `read_summaries` first (every other tool is refused), then `write_decisions` (rubric items to work on, files to open and why, plan; appended to results.md as `### D<k>`), only then full files and all other tools; opens only files its decisions name → loop **edit** calculations.md → **execute** (`run_calculations`) → **evaluate** against the task → **insight** (`add_insight`). Time-boxed |
+| 2 research | researcher session | **fixed order, enforced**: `read_summaries` first (every other tool is refused), then `write_decisions` (rubric items to work on, files to open and why, plan; appended to results.md as `### D<k>`), only then all other tools. **No re-reading**: folder listings of the project (`ls`, `find`, `tree`, `du`, `os.walk`, `glob`) are refused (summaries.md lists every file; the output folder and the research folder may be listed), and a project file can be opened (`read_file` or a bash command naming it) only once this iteration's decisions name it; another `write_decisions` adds files (`access.py`) → loop **edit** calculations.md → **execute** (`run_calculations`) → **evaluate** against the task → **insight** (`add_insight`). Time-boxed |
 | 2b finalize | same session, the last max(5 min, 20 % of the iteration) (`AR_FINALIZE_MIN_SEC`, `AR_FINALIZE_SHARE`), never more than the iteration | **a result is enforced**: `read_file` is refused, the missing deliverables are named, the researcher is sent back until every deliverable exists; if one is still missing at the end the loop writes a placeholder (zip with README, or a note for md/txt/csv/json) so the evaluation can always score |
 | 3 evaluate | fresh evaluator session | opens the deliverables, scores every rubric item 0-1 → `val_score` (weighted mean); judges each new insight keep/discard |
 | 4 decide | controller | `val_score` > best: **kept** (main moves, tag `best`). Otherwise **discarded**: calculations.md and deliverables reset to `best`, results.md keeps the whole path. Every attempt stays under `refs/attempts/<k>` |
@@ -43,6 +43,18 @@ LLM's judgement, so it is noisier than val_bpb.
   on) from the researcher, `### E<k>` verdicts (score, keep/discard per
   insight, weakest items, feedback) from the evaluator. The controller is the
   only writer: other edits are undone.
+- **Modular, independent calculations** (`calc_runner.py`): each block runs in
+  its own process with its own timeout (`timeout: N`, default 120 s), so a
+  crash or a hang stops only that block and its dependents. Each result is an
+  **intermediate result** in `intermediate/C<n>.json`, keyed by a hash of the
+  block's code, its inputs and `lib/`; an unchanged block is reused (shown as
+  `cached`), so each run (and each new iteration) only redoes what changed.
+  `run_calculations(refs)` forces the given blocks and their dependents. A
+  block has at most 120 code lines (split bigger steps); shared helpers live
+  in `lib/*.py`, which is versioned with calculations.md and reset on a
+  discard. A block that writes a deliverable lists it in `result["files"]`
+  and runs again when the file is missing. Standalone `.py` scripts outside
+  `lib/` are refused: code lives in blocks.
 - git makes the files diff-based. `edit_file` makes exact small replacements,
   `show_diff` diffs against the best state, the evaluator sees the diffstat,
   and the next researcher sees the diff of the last discarded attempt

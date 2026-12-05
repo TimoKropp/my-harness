@@ -133,3 +133,22 @@ tie-break below.
   iteration. Evaluation time 300 -> 420 s (AR_EVAL_SEC) for the recomputation.
 - Tie-break: on an equal val_score the state with more required deliverables
   present is kept (run 2, step 4).
+
+## No re-reading, modular calculations (after run 4)
+
+Why: in runs 2 and 4 each iteration started by listing and reading the
+project folder again (run 4: 42 inspect calls in iteration 1), and the work
+lived in big generator scripts that either ran completely or not at all, so
+an iteration that ran out of time left nothing reusable.
+- Every iteration starts from summaries.md (read_summaries, write_decisions).
+  Folder listings of the project are refused; a project file opens only after
+  this iteration's decisions name it (access.py). Listing output/ and the
+  research folder is allowed.
+- calc_runner: one process per block with its own timeout, results saved in
+  intermediate/C<n>.json and reused while code, inputs and lib/ are
+  unchanged; run_calculations(refs) reruns selected blocks and dependents;
+  120-line limit per block; lib/*.py helpers (versioned, reset on discard);
+  standalone .py scripts outside lib/ refused. A deliverable is built by its
+  own block, so later iterations rebuild only what changed.
+- Tests: tests/test_modular.py (cache, refs, timeout, crash, line limit, lib,
+  missing deliverable rerun, CLI, listing/file/script refusals).
