@@ -226,3 +226,31 @@ Findings:
   do not cover the grader's geometry checks (footprint, parapet, piers).
 - Evaluator skipped write_check in it1 -> checks-first nudges (19850da).
 - lib/ monoliths: a size cap for lib modules and per-module cache invalidation are open.
+
+## autoresearch-wind-7 (2026-12-05, evidence quotes, fixed levels, checks first, survey high)
+
+Commit f5cac9d, `--no-export`, run dir /srv/ple-runs/autoresearch-wind-7.
+
+| | Minimal | wind-5 | wind-6 | **wind-7** |
+|---|---|---|---|---|
+| Score (grader) | **0.179** | 0.103 | 0.059 | **0.000** |
+| Cost (list) | $3.04 | $2.53 | $2.61 | $2.33 |
+| Time | 47 min | 37 min | 42 min | 36 min |
+| Internal val (best) | - | 1.000 | 0.335 | 0.255 |
+
+Grader: "register voided (precision<0.6)": constraint_register.xlsx had 36 rows, 32 wrong
+(precision 0.11). The task states it: precision = 1 - wrong/claimed, below 0.60 the whole
+register is voided and every family counts as unregistered -> p 0 in every scenario. Installed
+cost $352k vs bound $171k (O_raw 0.49).
+
+Loop: survey with high reasoning 11.7 min, $1.31 (run 6, low: 1.8 min, ~$0.35); rubric 21
+items with levels, 2.5 min; it1 15 min: zip only in finalize (C4); evaluator saved check code
+for every check (R01 cost 360871 vs 310000, margin -0.16; R02 drift 0.43 vs 0.55 pass; 5
+failed) -> G 0.09; evidence 10 of 11 judged items verified, R11 cut to 0; S 0.64, val 0.255.
+No room for it2 (cost limit after the survey).
+
+Findings:
+- The new evaluation works: checks from code with real margins, evidence found/cut. But the
+  internal score could not see the register rule that zeroed the grade: no rubric item checks
+  that each register row's document and clause exist in the corpus.
+- High reasoning for the survey cost a full iteration ($1.31, 12 min) for no visible gain.
