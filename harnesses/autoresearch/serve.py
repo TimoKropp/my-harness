@@ -166,7 +166,7 @@ def check_verdict(result):
   scale = abs(l) or 1.0
   margin = (l - v) / scale if sense in ("<=", "<") else (v - l) / scale if sense in (">=", ">") \
       else -abs(v - l) / scale
-  return {"value": v, "limit": l, "sense": sense, "pass": ok, "margin": round(margin, 4)}
+  return {"value": v, "limit": l, "sense": sense, "pass": ok, "margin": round(margin, 4) + 0.0}  # + 0.0: no -0.0
 
 
 def val_score(rubric, scores, checks, gate_weight):
