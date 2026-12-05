@@ -170,6 +170,18 @@ def is_better(val, present, best, best_present):
   return val > best or (val == best and present > best_present)
 
 
+def keep_decision(parsed, val, present, best, best_present):
+  """Keep or discard. An unparsed evaluation is no verdict: it keeps the attempt only
+  if there is no best state yet or the attempt has more required deliverables.
+
+  (Smoke check: a correct first attempt was discarded on an unparsed evaluation and
+  its file deleted.)
+  """
+  if parsed:
+    return is_better(val, present, best, best_present)
+  return best is None or present > best_present
+
+
 def instruction_paths(text):
   return sorted(set(re.findall(r"(?<![\w.~])(/[\w.\-/]+\.[A-Za-z0-9]{1,6})\b", text or "")))
 
@@ -756,7 +768,7 @@ class AutoResearch:
     self.phase("decide")
     val = ev["val_score"]
     present = ev.get("present", 0)
-    better = ev["parsed"] and is_better(val, present, self.best, self.best_present)
+    better = keep_decision(ev["parsed"], val, present, self.best, self.best_present)
     before = "none" if self.best is None else f"{self.best:.3f}"
     verdicts = ev.get("insights") if isinstance(ev.get("insights"), dict) else {}
     reasons = ev.get("insight_reasons") if isinstance(ev.get("insight_reasons"), dict) else {}
@@ -773,7 +785,8 @@ class AutoResearch:
     checks_txt = (f"\nChecks (hard limits, gate {CFG['gate_weight']:.0%} of the score): "
                   f"{n_checks - len(failed)}/{n_checks} pass" + (f"; FAILED: {detail}" if failed else "")
                   if n_checks else "")
-    block = (f"### E{k} · evaluation of iteration {k} · val_score {val:.3f} (best before {before}) "
+    unscored = "" if ev["parsed"] else " (evaluation unreadable: kept only if no best yet or more deliverables)"
+    block = (f"### E{k} · evaluation of iteration {k} · val_score {val:.3f}{unscored} (best before {before}) "
              f"→ {'KEPT' if better else 'DISCARDED'}\n" + "\n".join(lines) +
              f"{checks_txt}\nWeakest items: {weak_txt}\nFeedback: {ev.get('feedback', '')}")
     await self.append_results(block)

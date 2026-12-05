@@ -58,3 +58,11 @@ def test_tie_keeps_the_state_with_more_deliverables(serve):
   assert not serve.is_better(0.0, 1, 0.0, 1)
   assert not serve.is_better(0.2, 5, 0.3, 0)  # a lower score is never kept
   assert serve.is_better(0.31, 0, 0.3, 5)
+
+
+def test_unparsed_evaluation_does_not_discard_a_first_attempt():
+  from serve import keep_decision
+  assert keep_decision(False, 0.0, 1, None, 0)          # no best yet: keep
+  assert keep_decision(False, 0.0, 2, 0.5, 1)           # more deliverables: keep
+  assert not keep_decision(False, 0.0, 1, 0.5, 1)       # otherwise: discard
+  assert keep_decision(True, 0.6, 1, 0.5, 1) and not keep_decision(True, 0.4, 1, 0.5, 1)
