@@ -43,7 +43,11 @@ Linux container without internet. You get the task and a summary of every projec
 file was read once for it). Work from these summaries; you have no tools. Reply with JSON only:
 {{"deliverables": ["/absolute/path/of/each/file/the/task/asks/you/to/write"], \
 "items": [{{"id": "R1", "weight": 1-3, "kind": "check|objective|deliverable|value|method|format|consistency", \
-"text": "one checkable requirement, naming the file, value, unit or rule"}}]}}
+"text": "one checkable requirement, naming the file, value, unit or rule", \
+"levels": {{"1": "what fully meets it", "0.5": "what partly meets it", "0": "what fails it"}}}}]}}
+Every item that is not a check or objective gets "levels": three short, concrete descriptions \
+(what the file must contain for 1, for 0.5 and for 0), so that every attempt is judged against \
+the same wording.
 Items of kind "check" are the hard limits: every acceptance criterion or design limit the task or \
 its governing documents impose on the result (a maximum drift or deflection, a cost ceiling, \
 capacity >= demand, a minimum count or maximum spacing, a code limit). One item per limit, weight 3, \
@@ -157,12 +161,16 @@ run again on every attempt, so the checks stay the same; replace a check only if
 wrong or cannot read these deliverables. Never put check code into your JSON reply. \
 For the item of kind "objective" (if any), save code the same way that sets \
 result = {{"value": <number>, "target": <number from the item>, "sense": "min" or "max"}}. \
-Score every other item in steps of 0.25: 1 = fully met and correct; 0.75 = met with small \
-errors; 0.5 = partly met or partly correct; 0.25 = attempted but mostly wrong or incomplete; \
-0 = missing. Check and objective items are scored by their code; give them no score. Be strict and consistent: judge what is in the files, not what the \
+Score every other item in steps of 0.25 against its levels in the rubric (1, 0.5 and 0 are \
+described there; 0.75 and 0.25 lie between). For every item you score above 0, give evidence: \
+the deliverable (zip member name or path) and an exact quote of the passage, cell values or \
+drawing text that supports the score, copied from the file, not paraphrased. The loop searches \
+each quote in the deliverables' text; an item without a quote that is found scores 0. Check and \
+objective items are scored by their code; give them no score. Be strict and consistent: judge what is in the files, not what the \
 summary claims. Then judge each new insight: keep (correct and useful for the task) or discard \
 (wrong, unsupported or irrelevant). Reply with JSON only:
 {{"scores": {{"R1": 0.0, ...}}, "notes": {{"R1": "why", ...}}, \
+"evidence": {{"R1": [{{"file": "design_basis.md", "quote": "exact text from the file"}}], ...}}, \
 "insights": {{"I3": "keep", ...}}, "insight_reasons": {{"I3": "why", ...}}, \
 "feedback": "the 3 most important things to fix next"}}"""
 

@@ -245,6 +245,20 @@ def val_score(rubric, scores, checks, gate_weight, tau=0.1):
   return (1 - gate_weight) * s + gate_weight * s * g * o, s, failed, g, o
 
 
+def apply_evidence(rubric, scores, found):
+  """Judged items (not check/objective) keep a score above 0 only with at least one quote
+  that was found in the deliverables. Returns (scores, ids cut to 0 for lack of evidence)."""
+  out, cut = dict(scores), []
+  for i in rubric:
+    rid = i["id"]
+    if i.get("kind") in GATED or score01(out.get(rid, 0)) == 0:
+      continue
+    if (found.get(rid) or {}).get("verified", 0) < 1:
+      out[rid] = 0.0
+      cut.append(rid)
+  return out, cut
+
+
 def is_better(val, present, best, best_present, eps=0.0):
   """Keep rule: a higher val_score; on a tie, the newer attempt unless it has fewer of the
   required deliverables.
@@ -373,6 +387,7 @@ class AutoResearch:
     self.results_log = prompts.RESULTS_TEMPLATE
     await self.s.write_file(f"{self.rd}/calc_runner.py", (HERE / "calc_runner.py").read_bytes())
     await self.s.write_file(f"{self.rd}/extract.py", (HERE / "extract.py").read_bytes())
+    await self.s.write_file(f"{self.rd}/evidence.py", (HERE / "evidence.py").read_bytes())
     await self.s.write_file(f"{self.rd}/calculations.md", calcs)
     await self.s.write_file(f"{self.rd}/results.md", self.results_log)
     self.ws.init({"task.md": self.s.instruction, "calculations.md": calcs,
@@ -411,6 +426,8 @@ class AutoResearch:
     items = [i for i in data.get("items", []) if isinstance(i, dict) and i.get("text")]
     for n, it in enumerate(items, 1):
       it["id"] = str(it.get("id") or f"R{n}")
+      if not isinstance(it.get("levels"), dict) or it.get("kind") in GATED:
+        it.pop("levels", None)
       try:
         it["weight"] = max(1.0, min(3.0, float(it.get("weight", 1))))
       except (TypeError, ValueError):
@@ -430,8 +447,13 @@ class AutoResearch:
     self.emit("rubric", items=len(items), fallback=not data.get("items"), deliverables=self.expected)
 
   def rubric_text(self):
-    return "\n".join(f"- {i['id']} (weight {i['weight']:g}, {i.get('kind', '')}): {i['text']}"
-                     for i in self.rubric)
+    lines = []
+    for i in self.rubric:
+      lines.append(f"- {i['id']} (weight {i['weight']:g}, {i.get('kind', '')}): {i['text']}")
+      levels = i.get("levels")
+      if isinstance(levels, dict) and levels:
+        lines += [f"    {k}: {v}" for k, v in sorted(levels.items(), key=lambda kv: -score01(kv[0]))]
+    return "\n".join(lines)
 
   # -- tools --------------------------------------------------------------------
   async def basic_tool(self, name, args):
@@ -446,7 +468,7 @@ class AutoResearch:
   def protected(self, path):
     p = os.path.normpath(path if path.startswith("/") else os.path.join(self.workdir, path))
     return (p in {f"{self.rd}/{n}" for n in ("results.md", "calc_runner.py", "calc_results.json",
-                                              "summaries.md", "extract.py")}
+                                              "summaries.md", "extract.py", "evidence.py")}
             or p.startswith((f"{self.rd}/intermediate/", f"{self.rd}/checks/")))
 
   RESEARCH_NAMES = ("calculations.md", "results.md", "summaries.md", "calc_results.json")
@@ -872,13 +894,35 @@ class AutoResearch:
         execute, t_eval + seconds, keep_going=keep_going if self.check_ids() else None)
     data = parse_json(text) or {}
     scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
+    data["parsed"] = bool(scores)
+    found = await self.verify_evidence(data.get("evidence"), deliverables)
+    scores, data["unsupported"] = apply_evidence(self.rubric, scores, found)
+    data["evidence_found"] = found
     checks = await self.run_checks(data.get("checks") if isinstance(data.get("checks"), dict) else {})
     data.pop("checks", None)
     (data["val_score"], data["mean_score"], data["failed_checks"], data["gate"],
      data["objective"]) = val_score(self.rubric, scores, checks, CFG["gate_weight"], CFG["gate_tau"])
     data["checks"] = checks
-    data["parsed"] = bool(scores)
+    data["scores"] = scores
     return data
+
+  async def verify_evidence(self, evidence, deliverables):
+    """{id: {"verified", "total", "missing"}}: the evaluator's quotes searched in the
+    deliverables' text (evidence.py in the task container, zip members included)."""
+    if not isinstance(evidence, dict) or not evidence:
+      return {}
+    d = f"{self.rd}/checks"
+    await self.s.write_file(f"{d}/evidence_in.json", json.dumps(
+        {"files": deliverables, "evidence": evidence}, ensure_ascii=False))
+    r = await self.sh(f"cd {shlex.quote(self.rd)} && python3 evidence.py checks/evidence_in.json "
+                      "checks/evidence_out.json", 300)
+    try:
+      found = json.loads((await self.cread(f"{d}/evidence_out.json") or b"{}").decode())
+    except ValueError:
+      found = {}
+    self.emit("evidence", exit_code=r.get("exit_code"),
+              found={k: f"{v.get('verified', 0)}/{v.get('total', 0)}" for k, v in found.items()})
+    return found
 
   def check_ids(self):
     return [i["id"] for i in self.rubric if i.get("kind") in GATED]
@@ -1010,6 +1054,9 @@ class AutoResearch:
     checks_txt += (f"\nScore parts: S {ev.get('mean_score', 0):.3f}, gate G {ev.get('gate', 1):.3f}, "
                    f"objective O {ev.get('objective', 1):.3f}; val = {1 - CFG['gate_weight']:.1f} S + "
                    f"{CFG['gate_weight']:.1f} S G O")
+    if ev.get("unsupported"):
+      checks_txt += ("\nScored 0 for lack of evidence (no quote found in the deliverables): "
+                     + ", ".join(ev["unsupported"]))
     unscored = "" if ev["parsed"] else " (evaluation unreadable: kept only if no best yet or more deliverables)"
     block = (f"### E{k} · evaluation of iteration {k} · val_score {val:.3f}{unscored} (best before {before}) "
              f"→ {'KEPT' if better else 'DISCARDED'}\n" + "\n".join(lines) +
@@ -1031,6 +1078,7 @@ class AutoResearch:
     self.emit("eval", iteration=k, val_score=round(val, 4), best=round(self.best or 0, 4),
               mean_score=round(ev.get("mean_score", val), 4), failed_checks=ev.get("failed_checks", []),
               gate=round(ev.get("gate", 1.0), 4), objective=round(ev.get("objective", 1.0), 4),
+              unsupported=ev.get("unsupported", []),
               kept=better, parsed=ev["parsed"], insights=len(self.iter_insights),
               cost_total_usd=self.ledger.total())
     return better

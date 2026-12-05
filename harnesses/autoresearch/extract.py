@@ -135,21 +135,22 @@ HANDLERS = {".xlsx": xlsx, ".xlsm": xlsx, ".pdf": pdf, ".docx": docx, ".dxf": dx
             ".ifc": ifc, ".ply": ply}
 
 
-def main():
-  path = sys.argv[1]
+def text_of(path):
+  """(method line, text) for one file; falls back to the raw text."""
   ext = ("." + path.rsplit(".", 1)[-1].lower()) if "." in path.rsplit("/", 1)[-1] else ""
   handler = HANDLERS.get(ext)
   if handler:
     try:
-      text = handler(path)
-      print(f"[extracted with {handler.__name__}]")
-      print(text)
-      return
+      return f"[extracted with {handler.__name__}]", handler(path)
     except Exception as exc:  # noqa: BLE001  fall back to raw text
-      print(f"[{handler.__name__} failed: {type(exc).__name__}: {exc}; raw text follows]")
-  else:
-    print("[raw text]")
-  print(raw(path))
+      return f"[{handler.__name__} failed: {type(exc).__name__}: {exc}; raw text follows]", raw(path)
+  return "[raw text]", raw(path)
+
+
+def main():
+  how, text = text_of(sys.argv[1])
+  print(how)
+  print(text)
 
 
 if __name__ == "__main__":

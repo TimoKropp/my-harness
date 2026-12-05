@@ -38,7 +38,12 @@ grader's `0.4 p + 0.6 [all hard checks hold] O'` without its jumps:
   code returns `{"value", "target", "sense": "min"|"max"}`, `O = target / value` (min), at most 1.
   Without an objective item O = 1.
 - **S**: weighted mean of all items; check items count with their credit, the objective with O,
-  the rest with the reviewer's score in steps of 0.25 with fixed descriptions.
+  the rest (text domain: method, values, format, consistency) with the reviewer's score in
+  steps of 0.25 against **fixed levels** the rubric wrote once per item (what 1, 0.5 and 0
+  look like). Every score above 0 needs **evidence**: a file and an exact quote. `evidence.py`
+  extracts the deliverables' text in the task container (zip members, xlsx cells, pdf, dxf
+  texts via extract.py) and searches each quote (normalized; tolerant to line breaks); an
+  item without a quote that is found scores 0. So text items are judged, but grounded.
 - **Keep rule**: keep if `val > best + ε` (`AR_KEEP_EPS` 0.005); within ε it is a tie and the
   newer attempt is kept unless it has fewer required deliverables.
 

@@ -71,7 +71,8 @@ class Survey:
         try:
           r = await asyncio.wait_for(agent.client().chat.completions.create(
               model=self.rt.model, messages=[{"role": "user", "content": prompt}],
-              reasoning_effort="low", max_completion_tokens=max(512, cap)), 600)
+              reasoning_effort=getattr(self.rt, "effort", "high"),  # as the other roles
+              max_completion_tokens=getattr(self.rt, "max_out", 32000)), 600)  # incl. reasoning; fit() cuts
           await self.rt.book("survey", r.usage)
           return r.choices[0].message.content or ""
         except Exception as exc:  # noqa: BLE001  retried, then reported in the summary

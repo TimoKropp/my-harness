@@ -18,6 +18,7 @@ class Rt:
 
   def __init__(self, workdir, rd, instruction="Compute the wind load."):
     self.workdir, self.rd, self.model = str(workdir), str(rd), "m"
+    self.effort, self.max_out = "high", 32000
     self.s = types.SimpleNamespace(instruction=instruction)
     self.events, self.booked = [], 0
 
@@ -42,6 +43,7 @@ def fake_model(monkeypatch, answer=lambda prompt: "S" * 10_000):
   prompts = []
 
   async def create(**kw):
+    assert kw["reasoning_effort"] == "high"  # the survey reasons like the other roles
     prompt = kw["messages"][0]["content"]
     prompts.append(prompt)
     msg = types.SimpleNamespace(content=answer(prompt))

@@ -122,6 +122,8 @@ class Script:
       ids = sorted(set(__import__("re").findall(r"### (I\d+) ", msgs[1]["content"])))
       return reply("```json\n" + json.dumps({
           "scores": {"R1": s, "R2": s}, "notes": {"R2": "check unit"},
+          "evidence": {"R1": [{"file": "answer.txt", "quote": "force_kN="}],
+                       "R2": [{"file": "answer.txt", "quote": "force_kN"}]},
           "insights": {i: "keep" for i in ids}, "feedback": f"fix more ({s})"}) + "\n```")
     # researcher: fixed order read_summaries -> write_decisions -> work
     seen = " ".join(m.get("content", "") for m in msgs if m["role"] == "tool")
