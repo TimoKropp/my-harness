@@ -763,12 +763,23 @@ class AutoResearch:
         deliverables=", ".join(sizes) or "none", rd=self.rd,
         diffstat=agent.clip(self.ws.diff("--stat", "HEAD"), 3000) or "nothing",
         calculations=agent.clip(calcs, 20_000), calc_summary=self.calc_summary_worktree(),
-        insights="\n\n".join(new) or "(none)")
+        insights="\n\n".join(new) or "(none)", check_code=await self.saved_check_code())
     tools = [agent.tool("bash", "Run a bash command (120 s limit); do not change files.",
                         command="string"),
              agent.tool("read_file", "Read a text file.", path="string")]
+    if self.check_ids():
+      tools.append(agent.tool(
+          "write_check", "Save the Python code that recomputes one check item from the "
+          "deliverables (sets result = {\"value\": number, \"limit\": number, \"sense\": \"<=\" "
+          "or \">=\" or \"==\"}) and run it; returns the verdict. Call again to fix it.",
+          id="string", code="string"))
 
     async def execute(name, args):
+      if name == "write_check":
+        try:
+          return await self.write_check(str(args["id"]), str(args["code"]))
+        except KeyError as exc:
+          return f"error: missing argument {exc}"
       return await self.basic_tool(name, args)
 
     seconds = min(self.eval_sec, max(30, self.left() - self.reserve_sec / 2))
@@ -778,45 +789,84 @@ class AutoResearch:
     data = parse_json(text) or {}
     scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
     checks = await self.run_checks(data.get("checks") if isinstance(data.get("checks"), dict) else {})
+    data.pop("checks", None)
     data["val_score"], data["mean_score"], data["failed_checks"] = val_score(
         self.rubric, scores, checks, CFG["gate_weight"])
     data["checks"] = checks
     data["parsed"] = bool(scores)
     return data
 
-  async def run_checks(self, raw):
-    """Runs each check item's code (from the evaluator) in its own process; pass/fail
-    comes from the numbers it computes, not from the evaluator's opinion."""
-    items = [i["id"] for i in self.rubric if i.get("kind") == "check"]
+  def check_ids(self):
+    return [i["id"] for i in self.rubric if i.get("kind") == "check"]
+
+  def check_path(self, rid):
+    return f"{self.rd}/checks/{re.sub(r'[^A-Za-z0-9_-]', '_', rid)}.py"
+
+  async def saved_check_code(self):
+    parts = []
+    for rid in self.check_ids():
+      data = await self.cread(self.check_path(rid))
+      if data:
+        parts.append(f"### {rid}\n```python\n{data.decode('utf-8', 'replace')}\n```")
+    return agent.clip("\n".join(parts), 12_000) if parts else "(none yet)"
+
+  async def write_check(self, rid, code):
+    """Evaluator tool: saves checks/<id>.py and runs it at once (verdict to fix it by)."""
+    if rid not in self.check_ids():
+      return f"error: {rid} is not a check item; check items: {', '.join(self.check_ids())}"
+    await self.s.write_file(self.check_path(rid), code)
+    v = (await self.execute_checks({rid: code}))[rid]
+    if "error" in v:
+      return f"saved {rid}; it FAILED to run: {v['error']}\nFix the code and call write_check again."
+    return (f"saved {rid}: value {v['value']:g} {v['sense']} limit {v['limit']:g} -> "
+            f"{'PASS' if v['pass'] else 'FAIL'} (margin {v['margin']:+.3f})")
+
+  async def execute_checks(self, codes):
+    """{id: code} -> {id: verdict}; each code runs in its own process (calc_runner)."""
     out, blocks, refs = {}, [], {}
-    for rid in items:
-      c = raw.get(rid)
-      code = c.get("code") if isinstance(c, dict) else None
-      if not isinstance(code, str) or not code.strip():
-        out[rid] = {"pass": False, "error": "no code to recompute it"}
-        continue
+    for rid, code in codes.items():
       ref = f"C{len(refs) + 1}"
       refs[ref] = rid
       blocks.append(f"## {ref}: check {rid}\ndepends: -\ntimeout: 60\n```python\n{code}\n```\n")
-    if blocks:
-      d = f"{self.rd}/checks"
-      await self.sh(f"mkdir -p {shlex.quote(d)}", 30)
-      await self.s.write_file(f"{d}/checks.md", "\n".join(blocks))
-      await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py checks/checks.md "
-                    f"checks/check_results.json {shlex.quote(self.workdir)} "
-                    f"{','.join(refs)}", 60 * len(blocks) + 60)  # all forced: no stale cache
-      try:
-        data = json.loads((await self.cread(f"{d}/check_results.json") or b"{}").decode())
-      except ValueError:
-        data = {}
-      for ref, rid in refs.items():
-        r = data.get("calcs", {}).get(ref)
-        if not r:
-          out[rid] = {"pass": False, "error": "check did not run"}
-        elif r["status"] != "ok":
-          out[rid] = {"pass": False, "error": r.get("error", "failed")[:300]}
-        else:
-          out[rid] = check_verdict(r["result"])
+    if not blocks:
+      return out
+    d = f"{self.rd}/checks"
+    await self.s.write_file(f"{d}/checks.md", "\n".join(blocks))
+    await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py checks/checks.md "
+                  f"checks/check_results.json {shlex.quote(self.workdir)} "
+                  f"{','.join(refs)}", 60 * len(blocks) + 60)  # all forced: no stale cache
+    try:
+      data = json.loads((await self.cread(f"{d}/check_results.json") or b"{}").decode())
+    except ValueError:
+      data = {}
+    for ref, rid in refs.items():
+      r = data.get("calcs", {}).get(ref)
+      if not r:
+        out[rid] = {"pass": False, "error": "check did not run"}
+      elif r["status"] != "ok":
+        out[rid] = {"pass": False, "error": r.get("error", "failed")[:300]}
+      else:
+        out[rid] = check_verdict(r["result"])
+    return out
+
+  async def run_checks(self, raw=None):
+    """Runs every check item's code in its own process; pass/fail comes from the numbers it
+    computes, not from the evaluator's opinion. The code is checks/<id>.py (write_check;
+    kept across iterations, so later evaluations reuse it), else a "code" field in the JSON."""
+    raw = raw or {}
+    codes, out = {}, {}
+    for rid in self.check_ids():
+      data = await self.cread(self.check_path(rid))
+      code = data.decode("utf-8", "replace") if data else None
+      c = raw.get(rid)
+      if not code and isinstance(c, dict) and isinstance(c.get("code"), str):
+        code = c["code"]
+      if code and code.strip():
+        codes[rid] = code
+      else:
+        out[rid] = {"pass": False, "error": "no code to recompute it (write_check)"}
+    out.update(await self.execute_checks(codes))
+    out = {rid: out[rid] for rid in self.check_ids()}
     self.emit("checks", **{rid: {k: v for k, v in c.items() if k in ("value", "limit", "pass", "margin",
                                                                        "error")}
                            for rid, c in out.items()})

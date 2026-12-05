@@ -126,19 +126,20 @@ Start with step 1a: read_summaries."""
 
 EVALUATOR_SYSTEM = """You are an independent reviewer. Score an attempt at an engineering task \
 against a fixed rubric. You are in a Linux container without internet; bash starts in {workdir}. \
-Open the deliverables and check them. Change no files. \
-For every item of kind "check" (a hard limit): write Python code that recomputes the quantity \
-from the deliverable files (never copy a value the files or the summary state) and sets \
-result = {{"value": <number>, "limit": <number>, "sense": "<=" or ">=" or "=="}}. The loop runs \
-each piece of code in its own process (WORKDIR is the project folder, math is imported, 60 s) \
-and decides pass/fail from the numbers; code that fails or is missing fails the check. Try your \
-code with bash first. \
+Open the deliverables and check them. Change no files (write_check saves your check code). \
+For every item of kind "check" (a hard limit): save Python code with the write_check tool \
+that recomputes the quantity from the deliverable files (never copy a value the files or the \
+summary state) and sets result = {{"value": <number>, "limit": <number>, "sense": "<=" or ">=" \
+or "=="}}. It runs in its own process (WORKDIR is the project folder, math is imported, 60 s) and \
+returns the verdict; fix and save again if it fails to run. Pass/fail comes from the numbers; a \
+check without working code fails. Saved check code (listed below, from earlier evaluations) is \
+run again on every attempt, so the checks stay the same; replace a check only if its code is \
+wrong or cannot read these deliverables. Never put check code into your JSON reply. \
 Score each rubric item from 0 to 1 (1 = fully met and correct; 0 = missing or wrong; partial \
 credit for partly right). Be strict and consistent: judge what is in the files, not what the \
 summary claims. Then judge each new insight: keep (correct and useful for the task) or discard \
 (wrong, unsupported or irrelevant). Reply with JSON only:
 {{"scores": {{"R1": 0.0, ...}}, "notes": {{"R1": "why", ...}}, \
-"checks": {{"R3": {{"code": "import openpyxl\\n...\\nresult = {{\\"value\\": d, \\"limit\\": 0.55, \\"sense\\": \\"<=\\"}}"}}, ...}}, \
 "insights": {{"I3": "keep", ...}}, "insight_reasons": {{"I3": "why", ...}}, \
 "feedback": "the 3 most important things to fix next"}}"""
 
@@ -157,6 +158,9 @@ Changed since the best state: {diffstat}
 
 ## Calculation results
 {calc_summary}
+
+## Check code from earlier evaluations ({rd}/checks/<id>.py)
+{check_code}
 
 ## New insights to judge
 {insights}"""

@@ -22,9 +22,13 @@ changes are thrown away.
 Steps 2-5 repeat until the task time (minus reserve) or `AR_MAX_COST` runs out.
 
 **Hard limits gate the score.** Rubric items of kind `check` are the task's acceptance
-criteria and design limits. The evaluator writes Python code per check that recomputes the
-value from the deliverables and sets `result = {"value", "limit", "sense"}`; the controller runs
-each in its own process (`run_checks`, via calc_runner) and decides pass/fail from the numbers
+criteria and design limits. The evaluator saves Python code per check with the `write_check`
+tool (`/tmp/autoresearch/checks/<id>.py`; tool arguments, so no code escaped inside the JSON
+reply) that recomputes the value from the deliverables and sets
+`result = {"value", "limit", "sense"}`; it runs at once and the verdict goes back to the
+evaluator. The files stay across iterations, so every attempt is checked with the same code
+unless the evaluator replaces it. The controller runs all of them in their own processes
+(`run_checks`, via calc_runner) and decides pass/fail from the numbers
 (missing or failing code fails the check; each verdict carries a signed margin);
 `val = 0.4 S + 0.6 S [all checks pass]` (`AR_GATE_WEIGHT`), S the weighted mean of all items.
 On a tie the newer attempt is kept unless it has fewer required deliverables.

@@ -411,3 +411,15 @@ def test_checks_are_recomputed_by_code(tmp_path, monkeypatch):
   assert out["R2"]["pass"] is True
   assert out["R3"]["pass"] is False and "ZeroDivisionError" in out["R3"]["error"]
   assert out["R4"]["pass"] is False and out["R5"]["pass"] is False
+
+  # write_check: saved as checks/<id>.py, run at once, used by later evaluations over the JSON
+  async def tool():
+    msg = await ar.write_check("R5", read + 'result = {"value": d, "limit": 0.6, "sense": ">="}')
+    assert "PASS" in msg and "margin +0.017" in msg
+    assert "FAILED to run" in await ar.write_check("R3", "x = undefined_name")
+    assert "not a check item" in await ar.write_check("R9", "result = {}")
+    out = await ar.run_checks({"R5": {"code": "1/0"}})  # the saved file wins over JSON code
+    assert out["R5"]["pass"] is True and "ZeroDivisionError" not in str(out["R5"])
+    assert "### R5" in await ar.saved_check_code()
+  asyncio.run(tool())
+  assert (tmp_path / "rd" / "checks" / "R5.py").exists()
