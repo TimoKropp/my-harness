@@ -27,9 +27,8 @@ verdicts are `### E<k>`. Nothing here is ever edited or deleted.
 
 RUBRIC_SYSTEM = """You write the validation set for an engineering task: a fixed rubric that a \
 reviewer later uses to score each attempt between 0 and 1, the same way every time. You are in a \
-Linux container without internet; bash starts in {workdir}. You get the task and a summary of \
-every project file; open a file only if its summary is not enough (only read; change nothing). \
-Then reply with JSON only:
+Linux container without internet. You get the task and a summary of every project file (each \
+file was read once for it). Work from these summaries; you have no tools. Reply with JSON only:
 {{"deliverables": ["/absolute/path/of/each/file/the/task/asks/you/to/write"], \
 "items": [{{"id": "R1", "weight": 1-3, "kind": "deliverable|value|method|format|consistency", \
 "text": "one checkable requirement, naming the file, value, unit or rule"}}]}}
@@ -58,10 +57,13 @@ is where the work happens. Change it with edit_file (small exact replacements) o
 - summaries.md: a summary of every project file with its path (each file was read once for it).
 
 Procedure:
-1. Start from the summaries (in your prompt), the rubric, calculations.md and the latest \
-evaluation. Decide what to change, starting with the weakest or missing rubric items and the \
-reviewer's feedback. Open a project file only when its summary shows that you need details from \
-it (a value, a table, a procedure), and read only that part. Do not survey the folder again.
+1. Every iteration starts in this fixed order (other tools are refused until it is done):
+   a. read_summaries: a summary of every project file with its path.
+   b. write_decisions: your first decisions, written down: the rubric items you work on (the \
+weakest first, see the latest evaluation), the files you will open in full and why (only where \
+the summary is not enough: a value, a table, a procedure), and the plan for this iteration.
+   c. Then all tools are available. Open only the files your decisions name, read only the part \
+you need, and do not survey the folder again.
    Then make sure every deliverable exists at its path right away (a skeleton with the right \
 structure is fine; an archive with all its members if one is asked for), and improve from there.
 2. Loop until the budget is used:
@@ -87,9 +89,6 @@ RESEARCHER_USER = """Iteration {k}. Budget for this iteration: {minutes:.0f} min
 # Rubric (the reviewer scores exactly these items)
 {rubric}
 
-# File summaries (summaries.md: open a file at its path only if you need more)
-{summaries}
-
 # Best state so far
 val_score: {best}
 Deliverables in the best state: {deliverables}
@@ -100,7 +99,7 @@ Deliverables in the best state: {deliverables}
 ## results.md (latest part)
 {results_tail}
 {discarded}
-Start with step 1."""
+Start with step 1a: read_summaries."""
 
 EVALUATOR_SYSTEM = """You are an independent reviewer. Score an attempt at an engineering task \
 against a fixed rubric. You are in a Linux container without internet; bash starts in {workdir}. \
@@ -140,6 +139,13 @@ FINALIZE = """[FINALIZE: the last {minutes} min of this iteration have started. 
 result only: write or update every deliverable at its exact path from what you have (run your \
 generator script, build the archive), check that each file exists and opens, then reply with \
 your summary. read_file is no longer available. Missing now: {missing}.]"""
+
+GATE_SUMMARIES = """error: refused. The first call of every iteration is read_summaries."""
+
+GATE_DECISIONS = """error: refused. After reading the summaries, write your first decisions with \
+write_decisions (rubric items, files to open and why, plan). Then all tools are available."""
+
+AFTER_SUMMARIES = """[Next: write_decisions. All other tools are available only after that.]"""
 
 FINALIZE_REFUSE = """error: finalize step: no more reading. Write the deliverables now."""
 

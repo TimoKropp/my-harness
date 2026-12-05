@@ -69,7 +69,8 @@ CFG = {
     "max_output_tokens": int(env_float("MAX_OUTPUT_TOKENS", 32000)),
 }
 MAX_FILE = 4 << 20  # deliverables larger than this are not versioned
-STEP_OF_TOOL = {"bash": "inspect", "read_file": "inspect", "show_diff": "inspect",
+STEP_OF_TOOL = {"read_summaries": "summaries", "write_decisions": "decisions",
+                "bash": "inspect", "read_file": "inspect", "show_diff": "inspect",
                 "edit_file": "edit", "write_file": "edit",
                 "run_calculations": "execute", "add_insight": "insight"}
 
@@ -165,6 +166,7 @@ class AutoResearch:
     self.summaries = ""
     self.expected = []  # deliverable paths named by the task
     self.finalizing = False
+    self.gate = "open"
     self.best = None
     self.best_eval = None
     self.preexisting = set()
@@ -245,17 +247,15 @@ class AutoResearch:
   # -- rubric (validation set) --------------------------------------------------
   async def make_rubric(self):
     self.phase("rubric")
-    tools = [agent.tool("bash", "Run a bash command (120 s limit); read-only use.", command="string"),
-             agent.tool("read_file", "Read a text file.", path="string")]
 
     async def execute(name, args):
-      return await self.basic_tool(name, args)
+      return f"error: there is no tool named {name}"
 
     user = prompts.RUBRIC_USER.format(task=self.s.instruction,
                                       summaries=agent.clip(self.summaries, 60_000))
     text = await agent.run_agent(
         self, "rubric", prompts.RUBRIC_SYSTEM.format(workdir=self.workdir), user,
-        tools, execute, time.monotonic() + self.rubric_sec)
+        [], execute, time.monotonic() + self.rubric_sec)  # summaries only, no file tools
     data = parse_json(text) or {}
     named = [p for p in data.get("deliverables", []) if isinstance(p, str) and p.startswith("/")]
     self.expected = sorted(set(named) | {p for p in instruction_paths(self.s.instruction)
@@ -302,12 +302,30 @@ class AutoResearch:
     step = STEP_OF_TOOL.get(name, "inspect")
     arg = args.get("command") or args.get("path") or args.get("refs") or ""
     self.emit("step", step=step, tool=name, arg=str(arg)[:200])
-    if step in ("edit", "execute"):
-      self.iter_changes += 1
     if self.finalizing and name == "read_file":
       return prompts.FINALIZE_REFUSE
+    refused = self.gated(name)
+    if refused:
+      self.emit("gate_refused", tool=name, gate=self.gate)
+      return refused
+    if step in ("edit", "execute"):
+      self.iter_changes += 1
     result = await self.run_research_tool(name, args)
     return result + await self.finalize_note() + self.inspect_cap()
+
+  def gated(self, name):
+    """Order per iteration: read_summaries, then write_decisions, then everything else.
+
+    The finalize step opens the gate: the result must be written in any case.
+    """
+    if self.gate != "open" and (self.finalizing or self.in_finalize()):
+      self.gate = "open"
+      self.emit("gate", gate="open", reason="finalize")
+    if self.gate == "summaries" and name != "read_summaries":
+      return prompts.GATE_SUMMARIES
+    if self.gate == "decisions" and name not in ("write_decisions", "read_summaries"):
+      return prompts.GATE_DECISIONS
+    return None
 
   def used(self):
     return (time.monotonic() - self.iter_start) / self.iter_seconds
@@ -398,6 +416,22 @@ class AutoResearch:
         return f"exit code {r['exit_code']}\n{r['output']}"
       if name == "add_insight":
         return await self.add_insight(args["text"], args.get("refs", ""))
+      if name == "read_summaries":
+        if self.gate == "summaries":
+          self.gate = "decisions"
+          self.emit("gate", gate="decisions")
+        return self.summaries + "\n" + prompts.AFTER_SUMMARIES
+      if name == "write_decisions":
+        if self.gate == "summaries":
+          return prompts.GATE_SUMMARIES
+        k = self.context.get("iteration")
+        mins = (time.monotonic() - self.t0) / 60
+        await self.append_results(f"### D{k} · decisions of iteration {k} · t={mins:.0f} min\n"
+                                  f"{args['text'].strip()}")
+        if self.gate == "decisions":
+          self.gate = "open"
+          self.emit("gate", gate="open")
+        return f"decisions D{k} added to results.md; all tools are available now"
       if name == "show_diff":
         await self.snapshot()
         out = (self.ws.diff("--stat", "HEAD") + "\n" + self.ws.diff("HEAD", "--", "calculations.md")).strip()
@@ -409,6 +443,11 @@ class AutoResearch:
   def research_tools(self):
     t = agent.tool
     return [
+        t("read_summaries", "Read summaries.md: one summary per project file with its path. "
+          "Must be the first call of every iteration."),
+        t("write_decisions", "Write your first decisions after reading the summaries (appended to "
+          "results.md): the rubric items you work on, the files you will open and why, the plan. "
+          "Required before any other tool.", text="string"),
         t("bash", "Run a bash command (120 s limit) in the task container.", command="string"),
         t("read_file", "Read a text file.", path="string"),
         t("write_file", "Create or overwrite a file (calculations.md, deliverables).",
@@ -507,6 +546,7 @@ class AutoResearch:
     self.iter_insights = []
     self.iter_start, self.iter_seconds = time.monotonic(), max(1.0, seconds)
     self.iter_changes, self.cap_sent, self.finalizing = 0, set(), False
+    self.gate = "summaries"  # read_summaries -> write_decisions -> open
     deadline = time.monotonic() + seconds
     discarded = ""
     last = self.ws.git("for-each-ref", "--sort=-creatordate", "--count=1",
@@ -521,7 +561,6 @@ class AutoResearch:
         k=k, minutes=seconds / 60,
         cost=f" and ${cost_cap:.2f}" if self.ledger.known else "",
         task=self.s.instruction, rubric=self.rubric_text(),
-        summaries=agent.clip(self.summaries, 60_000),
         best="none yet" if self.best is None else f"{self.best:.3f}",
         deliverables=", ".join(deliverables) or "none yet",
         calc_summary=self.calc_summary(), results_tail=self.results_log[-6000:],

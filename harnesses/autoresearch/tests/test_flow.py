@@ -102,6 +102,7 @@ class Script:
     self.iteration = 0
     self.eval_scores = [0.5, 0.3, 0.8]
     self.survey_prompts = []
+    self.gate_errors = []
 
   async def create(self, **kw):
     msgs = kw["messages"]
@@ -122,18 +123,25 @@ class Script:
       return reply("```json\n" + json.dumps({
           "scores": {"R1": s, "R2": s}, "notes": {"R2": "check unit"},
           "insights": {i: "keep" for i in ids}, "feedback": f"fix more ({s})"}) + "\n```")
-    # researcher
-    if done == 0:
+    # researcher: fixed order read_summaries -> write_decisions -> work
+    seen = " ".join(m.get("content", "") for m in msgs if m["role"] == "tool")
+    if "# File summaries" not in seen:
       self.iteration += 1
+      early = [("read_file", {"path": f"{self.workdir}/input.txt"})] if self.iteration == 1 else []
+      return reply(None, early + [("read_summaries", {})])  # the early read is refused
+    if "decisions D" not in seen:
+      self.gate_errors.append(seen)
+      return reply(None, [("bash", {"command": "ls"}),  # refused: decisions first
+                          ("write_decisions", {"text": f"work on R1; open input.txt; it{self.iteration}"})])
+    if f"bytes to {self.rd}/calculations.md" not in seen:
       q = {1: 1.0, 2: 9.0, 3: 2.0}[self.iteration]
       extra = [("write_file", {"path": f"{self.workdir}/out/junk_{self.iteration}.txt",
                                "content": "tmp"})] if self.iteration == 2 else []
       return reply(None, [("write_file", {"path": f"{self.rd}/calculations.md",
                                           "content": CALCS.format(q=q)})] + extra)
-    if done in (1, 2) and not any("calculations ok" in m.get("content", "") for m in msgs
-                                  if m["role"] == "tool"):
+    if "calculations ok" not in seen:
       return reply(None, [("run_calculations", {})])
-    if not any("added I" in m.get("content", "") for m in msgs if m["role"] == "tool"):
+    if "added I" not in seen:
       return reply(None, [("add_insight", {"text": f"force computed it{self.iteration}",
                                            "refs": "C1, C2"}),
                           ("write_file", {"path": f"{self.rd}/results.md", "content": "hack"})])
@@ -149,7 +157,8 @@ def run(tmp_path, monkeypatch):
   monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
   for k, v in {"AR_RESEARCH_DIR": str(rd), "AR_WORK_ROOT": str(tmp_path / "wsroot"),
                "AR_START_SEC": "130", "AR_EVAL_SEC": "10", "AR_RESERVE_SEC": "0",
-               "AR_MAX_ITERS": "3", "AR_RUBRIC_SEC": "30"}.items():
+               "AR_MAX_ITERS": "3", "AR_RUBRIC_SEC": "30",
+               "AR_FINALIZE_MIN_SEC": "20"}.items():  # 130 s iterations: finalize = last 26 s
     monkeypatch.setenv(k, v)
   for m in HARNESS_MODULES:  # fresh imports, all sharing the scripted `agent`
     sys.modules.pop(m, None)
@@ -189,7 +198,8 @@ def test_loop_keeps_better_discards_worse(run):
       "refs/attempts/1", "refs/attempts/2", "refs/attempts/3"]
   assert b"2.0" in ar.ws.read("calculations.md", "best")
   assert "out/answer.txt" in msg and "0.800" in msg
-  assert {"inspect", "edit", "execute", "insight"} >= {e["step"] for e in events if e["event"] == "step"}
+  assert {"summaries", "decisions", "inspect", "edit", "execute", "insight"} >= {
+      e["step"] for e in events if e["event"] == "step"}
   assert ar.ledger.total() > 0
   # survey: every project file has a summary smaller than the file
   summaries = (rd / "summaries.md").read_text()
@@ -197,6 +207,12 @@ def test_loop_keeps_better_discards_worse(run):
   block = summaries.split(f"## {work}/input.txt\n")[1].split("\n## ")[0]
   assert len(block.splitlines()[1]) < 9
   assert "summary failed" not in summaries and script.survey_prompts
+  # gate: summaries first (the early read_file was refused), then decisions, then the rest
+  refused = [(e["tool"], e["gate"]) for e in events if e["event"] == "gate_refused"]
+  assert refused[0] == ("read_file", "summaries")
+  assert ("bash", "decisions") in refused and len(refused) == 4  # 1 + one bash per iteration
+  assert all(f"### D{k} · decisions of iteration {k}" in log for k in (1, 2, 3))
+  assert log.index("### D1") < log.index("### I1")
   assert any(e["event"] == "survey_end" and e["summarized"] == 1 for e in events)
 
 
@@ -302,3 +318,33 @@ def test_short_task_still_gets_an_iteration(tmp_path, monkeypatch):
   assert budget["budget_sec"] >= 400
   assert [e["iteration"] for e in events if e["event"] == "eval"] == [1]
   assert (work / "out" / "answer.txt").exists()
+
+
+def test_gate_order_and_finalize_opens_it(tmp_path, monkeypatch):
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
+  monkeypatch.setenv("AR_RESEARCH_DIR", str(tmp_path / "rd"))
+  for m in HARNESS_MODULES:
+    sys.modules.pop(m, None)
+  monkeypatch.syspath_prepend(str(HERE))
+  import serve
+  ar = serve.AutoResearch(FakeSession(tmp_path, "task"))
+  ar.summaries = "# File summaries\n## /p/a.pdf\n10 bytes\nx"
+  ar.iter_start, ar.iter_seconds, ar.finalizing = time.monotonic(), 900, False
+  ar.gate, ar.context["iteration"] = "summaries", 1
+
+  async def flow():
+    assert "read_summaries" in await ar.research_tool("bash", {"command": "ls"})
+    assert "read_summaries" in await ar.research_tool("write_decisions", {"text": "x"})
+    assert "/p/a.pdf" in await ar.research_tool("read_summaries", {})
+    assert "write_decisions" in await ar.research_tool("read_file", {"path": "/p/a.pdf"})
+    assert "write_decisions" in await ar.research_tool("write_file", {"path": "/x", "content": ""})
+    assert ar.iter_changes == 0  # refused edits are no changes
+    assert "all tools are available" in await ar.research_tool("write_decisions", {"text": "plan"})
+    assert "exit code 0" in await ar.research_tool("bash", {"command": "true"})
+    # a new iteration that never got past the summaries: the finalize step opens the gate
+    ar.gate, ar.iter_start = "summaries", time.monotonic() - 700  # 3.3 min of 15 left
+    assert "exit code 0" in await ar.research_tool("bash", {"command": "true"})
+
+  asyncio.run(flow())
+  assert "### D1 · decisions of iteration 1" in ar.results_log and "plan" in ar.results_log

@@ -7,7 +7,7 @@ Usage:
 RUN is a metrics.jsonl (serve side, <work root>/<run>/metrics.jsonl), a
 serve.log (lines `AUTORESEARCH {json}`) or an eval run folder (all
 **/agent/serve.log). The background shows the procedure step at each moment
-(survey, rubric, inspect, edit, execute, insight, finalize, evaluate, decide); dashed lines mark
+(survey, rubric, summaries, decisions, inspect, edit, execute, insight, finalize, evaluate, decide); dashed lines mark
 iteration starts with their time budget.
 """
 
@@ -22,7 +22,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 PREFIX = "AUTORESEARCH "
-STEP_COLORS = {"survey": "#b7d7e8", "rubric": "#d9d9d9", "inspect": "#cfe2f3", "edit": "#fde9c4",
+STEP_COLORS = {"survey": "#b7d7e8", "rubric": "#d9d9d9", "summaries": "#9ecae1",
+               "decisions": "#fdd0a2", "inspect": "#cfe2f3", "edit": "#fde9c4",
                "execute": "#e1d5f0", "insight": "#d4edd4", "finalize": "#ffcc80", "evaluate": "#f6cfcf",
                "decide": "#e8d8c8", "publish": "#bfbfbf"}
 

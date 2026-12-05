@@ -80,7 +80,7 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
   async def ask(history):  # one tool-less call for the condenser's notes
     try:
       r = await asyncio.wait_for(client().chat.completions.create(
-          model=rt.model, messages=history, tools=tools, tool_choice="none",
+          model=rt.model, messages=history, **({"tools": tools, "tool_choice": "none"} if tools else {}),
           reasoning_effort=rt.effort, max_completion_tokens=rt.max_out),
           max(30, deadline - time.monotonic()))
     except (openai.APIError, asyncio.TimeoutError) as exc:
@@ -103,9 +103,9 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
       messages.append(dict(WRAP_UP))
     timeout = wrap_sec + 120 if wrap else max(5, deadline - wrap_sec - now)
     try:
+      tool_args = {"tools": tools, "tool_choice": "none" if wrap else "auto"} if tools else {}
       reply = await asyncio.wait_for(client().chat.completions.create(
-          model=rt.model, messages=messages, tools=tools,
-          tool_choice="none" if wrap else "auto", reasoning_effort=rt.effort,
+          model=rt.model, messages=messages, **tool_args, reasoning_effort=rt.effort,
           max_completion_tokens=rt.max_out), timeout)
     except asyncio.TimeoutError:
       if wrap:

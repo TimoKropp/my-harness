@@ -103,7 +103,8 @@ def test_agent_loop_nudges_then_wraps_up(monkeypatch):
   async def execute(name, args):
     return "exit code 2\nls: cannot access '/data'"
 
-  text = asyncio.run(agent.run_agent(rt, "researcher", "sys", "task", [], execute,
+  bash = [agent.tool("bash", "Run a command.", command="string")]
+  text = asyncio.run(agent.run_agent(rt, "researcher", "sys", "task", bash, execute,
                                      time.monotonic() + 600))
   stuck = [l for l in lines if l.startswith("STUCK:")]
   assert len(stuck) == 2
