@@ -35,6 +35,7 @@ sys.path.insert(0, str(HERE))
 import taskbridge  # noqa: E402
 
 import agent  # noqa: E402
+import access  # noqa: E402
 import calc_runner  # noqa: E402
 import survey  # noqa: E402
 import prompts  # noqa: E402
@@ -210,6 +211,8 @@ class AutoResearch:
     self.best_eval = None
     self.best_present = 0  # required deliverables present in the best state
     self.preexisting = set()
+    self.access = access.Access(self.workdir, self.rd, ())
+    self.decision_n = 0
 
   # -- plumbing ---------------------------------------------------------------
   def emit(self, event, **fields):
@@ -257,10 +260,11 @@ class AutoResearch:
   async def setup(self):
     self.base.mkdir(parents=True, exist_ok=True)
     rd = shlex.quote(self.rd)
-    await self.sh(f"mkdir -p {rd} && touch {rd}/.start")
+    await self.sh(f"mkdir -p {rd}/lib {rd}/intermediate && touch {rd}/.start")
     r = await self.sh(f"find {shlex.quote(self.workdir)} -type f -not -path '*/.git/*' "
                       f"2>/dev/null | head -20000", 120)
     self.preexisting = set(r.get("output", "").splitlines())
+    self.access = access.Access(self.workdir, self.rd, self.preexisting)
     calcs = prompts.CALCULATIONS_TEMPLATE.format(workdir=self.workdir)
     self.results_log = prompts.RESULTS_TEMPLATE
     await self.s.write_file(f"{self.rd}/calc_runner.py", (HERE / "calc_runner.py").read_bytes())
@@ -317,6 +321,8 @@ class AutoResearch:
     self.ws.write({"rubric.json": json.dumps({"items": items}, indent=1, ensure_ascii=False)})
     self.ws.commit("rubric: frozen validation set")
     self.ws.tag("eval/v1")
+    self.access = access.Access(self.workdir, self.rd, self.preexisting,
+                                {os.path.dirname(p) for p in self.expected})
     self.emit("rubric", items=len(items), fallback=not data.get("items"), deliverables=self.expected)
 
   def rubric_text(self):
@@ -335,8 +341,9 @@ class AutoResearch:
 
   def protected(self, path):
     p = os.path.normpath(path if path.startswith("/") else os.path.join(self.workdir, path))
-    return p in {f"{self.rd}/{n}" for n in ("results.md", "calc_runner.py", "calc_results.json",
-                                             "summaries.md", "extract.py")}
+    return (p in {f"{self.rd}/{n}" for n in ("results.md", "calc_runner.py", "calc_results.json",
+                                              "summaries.md", "extract.py")}
+            or p.startswith(f"{self.rd}/intermediate/"))
 
   async def research_tool(self, name, args):
     step = STEP_OF_TOOL.get(name, "inspect")
@@ -347,6 +354,10 @@ class AutoResearch:
     refused = self.gated(name)
     if refused:
       self.emit("gate_refused", tool=name, gate=self.gate)
+      return refused
+    refused = self.access_refused(name, args)
+    if refused:
+      self.emit("access_refused", tool=name, arg=str(arg)[:200], reason=refused[:60])
       return refused
     if step in ("edit", "execute"):
       self.iter_changes += 1
@@ -365,6 +376,19 @@ class AutoResearch:
       return prompts.GATE_SUMMARIES
     if self.gate == "decisions" and name not in ("write_decisions", "read_summaries"):
       return prompts.GATE_DECISIONS
+    return None
+
+  def access_refused(self, name, args):
+    """Summaries first: no folder listings, project files only once the decisions name them."""
+    try:
+      if name == "bash":
+        return self.access.bash(args["command"])
+      if name == "read_file":
+        return self.access.read(args["path"])
+      if name in ("write_file", "edit_file"):
+        return self.access.script(args["path"])
+    except KeyError:
+      return None
     return None
 
   def used(self):
@@ -448,12 +472,7 @@ class AutoResearch:
         await self.s.write_file(args["path"], text.replace(args["old"], args["new"], 1))
         return f"edited {args['path']}"
       if name == "run_calculations":
-        r = await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py calculations.md "
-                          f"calc_results.json {shlex.quote(self.workdir)}", 600)
-        ok = re.search(r"(\d+)/(\d+) calculations ok", r["output"])
-        self.emit("calc_run", ok=int(ok.group(1)) if ok else None,
-                  total=int(ok.group(2)) if ok else None)
-        return f"exit code {r['exit_code']}\n{r['output']}"
+        return await self.run_calculations(args.get("refs", ""))
       if name == "add_insight":
         return await self.add_insight(args["text"], args.get("refs", ""))
       if name == "read_summaries":
@@ -465,13 +484,19 @@ class AutoResearch:
         if self.gate == "summaries":
           return prompts.GATE_SUMMARIES
         k = self.context.get("iteration")
+        self.decision_n += 1
+        did = f"D{k}" + (f".{self.decision_n}" if self.decision_n > 1 else "")
         mins = (time.monotonic() - self.t0) / 60
-        await self.append_results(f"### D{k} · decisions of iteration {k} · t={mins:.0f} min\n"
+        await self.append_results(f"### {did} · decisions of iteration {k} · t={mins:.0f} min\n"
                                   f"{args['text'].strip()}")
+        self.access.decide(args["text"])
+        files = sorted(os.path.basename(p) for p in self.access.named(self.access.decisions))
+        self.emit("decisions", id=did, files=files)
         if self.gate == "decisions":
           self.gate = "open"
           self.emit("gate", gate="open")
-        return f"decisions D{k} added to results.md; all tools are available now"
+        return (f"decisions {did} added to results.md; all tools are available now. Files you may "
+                f"open: {', '.join(files) or 'none (add them with write_decisions)'}")
       if name == "show_diff":
         await self.snapshot()
         out = (self.ws.diff("--stat", "HEAD") + "\n" + self.ws.diff("HEAD", "--", "calculations.md")).strip()
@@ -480,22 +505,37 @@ class AutoResearch:
       return f"error: {type(exc).__name__}: {exc}"
     return f"error: there is no tool named {name}"
 
+  async def run_calculations(self, refs=""):
+    """Runs calculations.md; unchanged blocks come from intermediate/ (cached)."""
+    refs = ",".join(re.findall(r"C\d+", refs or ""))
+    r = await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py calculations.md "
+                      f"calc_results.json {shlex.quote(self.workdir)} {shlex.quote(refs)}", 600)
+    ok = re.search(r"(\d+)/(\d+) calculations ok(?: \((\d+) cached\))?", r["output"])
+    self.emit("calc_run", refs=refs or "all", ok=int(ok.group(1)) if ok else None,
+              total=int(ok.group(2)) if ok else None,
+              cached=int(ok.group(3)) if ok and ok.group(3) else None)
+    return f"exit code {r['exit_code']}\n{r['output']}"
+
   def research_tools(self):
     t = agent.tool
     return [
         t("read_summaries", "Read summaries.md: one summary per project file with its path. "
           "Must be the first call of every iteration."),
-        t("write_decisions", "Write your first decisions after reading the summaries (appended to "
-          "results.md): the rubric items you work on, the files you will open and why, the plan. "
-          "Required before any other tool.", text="string"),
+        t("write_decisions", "Write your decisions after reading the summaries (appended to "
+          "results.md): the rubric items you work on, the project files you will open and why, "
+          "the plan. Required before any other tool. Call it again to add more files (name each "
+          "file and what you need from it): only files named here can be opened.", text="string"),
         t("bash", "Run a bash command (120 s limit) in the task container.", command="string"),
         t("read_file", "Read a text file.", path="string"),
-        t("write_file", "Create or overwrite a file (calculations.md, deliverables).",
+        t("write_file", "Create or overwrite a file (calculations.md, lib/*.py helpers, "
+          "deliverables). No standalone .py scripts outside lib/.",
           path="string", content="string"),
         t("edit_file", "Replace one exact, unique piece of text in a file.",
           path="string", old="string", new="string"),
-        t("run_calculations", "Run every calculation in calculations.md in dependency order; "
-          "returns one line per C ref."),
+        t("run_calculations", "Run calculations.md in dependency order, each block in its own "
+          "process. Unchanged blocks reuse their cached result (intermediate/C<n>.json). refs: "
+          "'' for all, or e.g. 'C4, C7' to force those and their dependents again. Returns one "
+          "line per C ref.", refs="string"),
         t("add_insight", "Append one insight to results.md (append-only). refs: the C refs it rests "
           "on, e.g. 'C3, C5'.", text="string", refs="string"),
         t("show_diff", "git diff of calculations.md and deliverables against the best state."),
@@ -552,8 +592,23 @@ class AutoResearch:
         files[rel] = data
         keep.add(rel)
     self.ws.remove_except("deliverables", keep)
+    libs = await self.lib_files()
+    self.ws.remove_except("lib", set(libs))
+    files.update(libs)
     self.ws.write(files)
     return sorted(k[len("deliverables"):] for k in keep)
+
+  async def lib_files(self):
+    """{"lib/<name>.py": bytes} of the helper modules in <rd>/lib."""
+    lib = f"{self.rd}/lib"
+    r = await self.sh(f"find {shlex.quote(lib)} -maxdepth 1 -type f -name '*.py' 2>/dev/null", 60)
+    out = {}
+    for path in r.get("output", "").splitlines():
+      if path.startswith(lib + "/"):
+        data = await self.cread(path)
+        if data is not None and len(data) <= MAX_FILE:
+          out["lib/" + os.path.basename(path)] = data
+    return out
 
   async def restore(self, ref):
     """Puts calculations and deliverables of `ref` back into the task container."""
@@ -561,6 +616,12 @@ class AutoResearch:
       data = self.ws.read(name, ref)
       if data is not None:
         await self.s.write_file(f"{self.rd}/{name}", data)
+    libs = set(self.ws.files(ref, "lib"))
+    for rel in sorted(libs):
+      await self.s.write_file(f"{self.rd}/{rel}", self.ws.read(rel, ref))
+    stale = [f"{self.rd}/{rel}" for rel in await self.lib_files() if rel not in libs]
+    if stale:
+      await self.sh("rm -f " + " ".join(shlex.quote(p) for p in stale))
     best = {f[len("deliverables"):] for f in self.ws.files(ref, "deliverables")}
     for path in sorted(best):
       await self.s.write_file(path, self.ws.read("deliverables" + path, ref))
@@ -587,6 +648,8 @@ class AutoResearch:
     self.iter_start, self.iter_seconds = time.monotonic(), max(1.0, seconds)
     self.iter_changes, self.cap_sent, self.finalizing = 0, set(), False
     self.gate = "summaries"  # read_summaries -> write_decisions -> open
+    self.decision_n = 0
+    self.access.new_iteration()  # files must be named again in this iteration's decisions
     deadline = time.monotonic() + seconds
     discarded = ""
     last = self.ws.git("for-each-ref", "--sort=-creatordate", "--count=1",

@@ -7,6 +7,7 @@ and other calculations cite it.
 
     ## C<n>: <title>
     depends: C1, C2        (or `depends: -`)
+    timeout: 120           (optional, seconds, max 600)
     <explanation: what is computed, method/code clause, source file and cell,
      units, assumptions>
     ```python
@@ -14,9 +15,18 @@ and other calculations cite it.
     result = {{"x_unit": x}}           # a dict of named values, units in the names
     ```
 
+Keep calculations small and independent (at most 120 code lines each): one
+input extraction, one design step, one check or one deliverable per block.
+Each block runs in its own process; its result is saved in
+intermediate/C<n>.json and reused while its code, its inputs and lib/ are
+unchanged, so a run only redoes what changed and a failing block stops only
+itself and its dependents. Shared helpers go into lib/*.py next to this file
+(`from helpers import f`). A block that writes a deliverable lists it in
+result["files"] (absolute paths); the block runs again if a file is missing.
+
 `WORKDIR` is the project folder ({workdir}); `math` is imported. A block may
-import numpy/pandas/openpyxl if installed and may write deliverable files.
-Run all of them with the run_calculations tool; results go to calc_results.json.
+import numpy/pandas/openpyxl if installed. Run them with the run_calculations
+tool (refs '' for all); results go to calc_results.json.
 """
 
 RESULTS_TEMPLATE = """# Results and insights (append-only)
@@ -58,6 +68,8 @@ Your files (in {rd}):
 - calculations.md: every calculation, explained, with a reference C<n> and a depends line. This \
 is where the work happens. Change it with edit_file (small exact replacements) or write_file.
 - results.md: append-only log of insights. Write to it only with add_insight.
+- lib/*.py: helper modules the calculation blocks import (the only place for .py files).
+- intermediate/C<n>.json: the saved result of each calculation (written by run_calculations).
 - calc_results.json: written by run_calculations.
 - summaries.md: a summary of every project file with its path (each file was read once for it).
 
@@ -67,19 +79,21 @@ Procedure:
    b. write_decisions: your first decisions, written down: the rubric items you work on (the \
 weakest first, see the latest evaluation), the files you will open in full and why (only where \
 the summary is not enough: a value, a table, a procedure), and the plan for this iteration.
-   c. Then all tools are available. Open only the files your decisions name, read only the part \
-you need, and do not survey the folder again.
+   c. Then all tools are available. Only files your decisions name can be opened (call \
+write_decisions again to add one, with the reason); read only the part you need. Folder listings \
+of the project are refused: summaries.md already lists every file. The previous iterations' \
+calculations and their saved results are still there: build on them, do not redo them.
    Then make sure every deliverable exists at its path right away (a skeleton with the right \
 structure is fine; an archive with all its members if one is asked for), and improve from there.
 2. Loop until the budget is used:
    a. edit calculations.md (add or fix calculations; cite sources and code clauses),
-   b. run_calculations,
+   b. run_calculations (only changed blocks and their dependents run again),
    c. evaluate: compare the results with the task and the rubric (units, magnitude, method, \
 whether every requested value exists),
    d. add_insight: one finding, citing the C refs it rests on (what you learned, what is \
 next). Then the next change.
-   Write each deliverable exactly where and in the format the task asks (from a calculation \
-block or with write_file) as soon as you have values, and update it as the values improve. \
+   Write each deliverable exactly where and in the format the task asks, from its own \
+calculation block (one block per deliverable, depending on the values it needs) as soon as you have values, and update it as the values improve. \
 Never leave a deliverable missing: a rough complete answer beats a perfect partial one.
 Items of kind "check" in the rubric are hard limits: the reviewer recomputes each from your \
 deliverables, and if any fails, most of the score is lost. Make every check a calculation in \
@@ -148,8 +162,8 @@ unchanged. Stop reading: work from summaries.md, write the missing deliverables 
 fine) and the first calculations, and run them.]"""
 
 FINALIZE = """[FINALIZE: the last {minutes} min of this iteration have started. From now on produce the \
-result only: write or update every deliverable at its exact path from what you have (run your \
-generator script, build the archive), check that each file exists and opens, then reply with \
+result only: write or update every deliverable at its exact path from what you have (run_calculations \
+for the deliverable blocks, build the archive), check that each file exists and opens, then reply with \
 your summary. read_file is no longer available. Missing now: {missing}.]"""
 
 GATE_SUMMARIES = """error: refused. The first call of every iteration is read_summaries."""
