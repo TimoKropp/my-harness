@@ -3,8 +3,9 @@
 Differences to `basic/serve.py`'s solve(): the conversation ends at its own
 deadline or cost cap (one tool-less wrap-up call), tools are executed by a
 callback, `keep_going` can send the model back to work when it stops early,
-and the context condenser (condense.py) summarizes old turns past
-CONDENSE_AT_TOKENS.
+the context condenser (condense.py) summarizes old turns past
+CONDENSE_AT_TOKENS, and stuck detection (stuck.py) nudges a model that repeats
+itself and ends the conversation if it keeps doing so.
 """
 
 import asyncio
@@ -15,6 +16,8 @@ import time
 import openai
 
 import condense
+from stuck import WRAP as STUCK_WRAP
+from stuck import StuckDetector
 
 RESULT_CHARS = 20_000  # a longer tool result loses its middle
 RETRY_WAITS = (5, 15, 30, 60, 120)
@@ -52,7 +55,7 @@ def clip(text, n=RESULT_CHARS):
 
 
 async def announce(rt, line, event, **fields):
-  """One plain line in the serve log (CONDENSED:), the evaluator log and the metrics."""
+  """One plain line in the serve log (CONDENSED: / STUCK:), the evaluator log and the metrics."""
   print(line, flush=True)
   await rt.log(line)
   rt.emit(event, line=line, **fields)
@@ -72,7 +75,7 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
   wrap_sec = min(wrap_sec, max(0.0, deadline - time.monotonic()) / 5)  # short steps wrap later
   start_cost = rt.ledger.total() or 0.0
   nudges, head, final, waits = 0, "", "", iter(RETRY_WAITS)
-  prompt_tokens = 0
+  detector, stuck_wrap, prompt_tokens = StuckDetector(), False, 0
 
   async def ask(history):  # one tool-less call for the condenser's notes
     try:
@@ -94,9 +97,9 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
 
   while True:
     now = time.monotonic()
-    wrap = now > deadline - wrap_sec or (
+    wrap = stuck_wrap or now > deadline - wrap_sec or (
         cost_cap is not None and rt.ledger.known and spent() >= cost_cap)
-    if wrap and messages[-1] != WRAP_UP:
+    if wrap and messages[-1] != WRAP_UP and not stuck_wrap:  # stuck: its own message wraps up
       messages.append(dict(WRAP_UP))
     timeout = wrap_sec + 120 if wrap else max(5, deadline - wrap_sec - now)
     try:
@@ -150,6 +153,7 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
       continue
     nudges, head = 0, ""
     messages.append(turn)
+    stuck = None
     for call in turn["tool_calls"]:
       fn = call["function"]
       try:
@@ -162,8 +166,14 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
         fn["arguments"] = "{}"
         result = f"error: the arguments are not a JSON object ({exc}); send the call again"
       messages.append({"role": "tool", "tool_call_id": call["id"], "content": clip(str(result))})
+      stuck = detector.add(fn["name"], json.loads(fn["arguments"]), result) or stuck
     left = max(0, int((deadline - time.monotonic()) // 60))
     budget = (f", ${max(0.0, cost_cap - spent()):.2f} of the cost budget"
               if cost_cap is not None and rt.ledger.known else "")
     messages[-1]["content"] += f"\n[{left} min{budget} left in this step]"
+    if stuck:
+      advice = detector.message()
+      stuck_wrap = advice == STUCK_WRAP
+      await announce(rt, f"STUCK: {stuck} [{role}]", "stuck", role=role, wrap=stuck_wrap)
+      messages.append({"role": "user", "content": advice})
     await condense.condense(messages, prompt_tokens, ask, log_condensed)
