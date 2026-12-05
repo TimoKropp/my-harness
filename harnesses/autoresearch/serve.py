@@ -225,6 +225,7 @@ class AutoResearch:
     self.preexisting = set()
     self.access = access.Access(self.workdir, self.rd, ())
     self.decision_n = 0
+    self.slowest_call = 0.0  # seconds, longest model call so far (agent.run_agent)
 
   # -- plumbing ---------------------------------------------------------------
   def emit(self, event, **fields):
@@ -826,7 +827,10 @@ class AutoResearch:
     for k in range(1, CFG["max_iters"] + 1):
       self.context["iteration"] = k
       room = self.left() - self.reserve_sec - self.eval_sec
-      if room < 120:
+      need = 120 + 3 * self.slowest_call  # an iteration must fit at the measured model speed
+      if room < need:
+        self.emit("stop", reason="no room for another iteration", room_sec=round(room),
+                  need_sec=round(need))
         break
       if self.ledger.known and self.ledger.total() >= CFG["max_cost"]:
         self.emit("stop", reason="max_cost")

@@ -102,11 +102,17 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
     if wrap and messages[-1] != WRAP_UP and not stuck_wrap:  # stuck: its own message wraps up
       messages.append(dict(WRAP_UP))
     timeout = wrap_sec + 120 if wrap else max(5, deadline - wrap_sec - now)
+    hard = rt.left() - 10 if hasattr(rt, "left") else timeout  # never past the task deadline
+    if hard < 5:
+      return final
+    timeout = min(timeout, hard)
     try:
       tool_args = {"tools": tools, "tool_choice": "none" if wrap else "auto"} if tools else {}
+      t_call = time.monotonic()
       reply = await asyncio.wait_for(client().chat.completions.create(
           model=rt.model, messages=messages, **tool_args, reasoning_effort=rt.effort,
           max_completion_tokens=rt.max_out), timeout)
+      rt.slowest_call = max(getattr(rt, "slowest_call", 0.0), time.monotonic() - t_call)
     except asyncio.TimeoutError:
       if wrap:
         return final
