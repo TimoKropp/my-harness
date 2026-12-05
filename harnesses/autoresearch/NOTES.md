@@ -187,3 +187,12 @@ Findings:
   while the grader's gate fails on 9 checks: the evaluator does not really
   recompute (or the rubric's checks miss the grader's). With val at 1.0 the
   ratchet cannot see any improvement; it2's tie went to the older state.
+
+## Continuous val_score (after run 5)
+
+Why: in runs 4 and 5 val_score sat at 1.000 while the grader's feasibility gate failed
+(run 5: 9 failed checks, 0.103), so the ratchet could not tell attempts apart. Since then:
+checks run as code (write_check -> checks/<id>.py, reused across iterations), and
+val = 0.4 S + 0.6 S G O with G = geometric mean of exp(margin / 0.1) over the checks and
+O = target / value of an optional objective item (cost). Run 5's state would have scored
+S ~ G ~ low instead of 1.000: its grader O_raw 0.73 is exactly what O measures.

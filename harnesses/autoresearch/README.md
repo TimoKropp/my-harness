@@ -21,17 +21,29 @@ changes are thrown away.
 
 Steps 2-5 repeat until the task time (minus reserve) or `AR_MAX_COST` runs out.
 
-**Hard limits gate the score.** Rubric items of kind `check` are the task's acceptance
-criteria and design limits. The evaluator saves Python code per check with the `write_check`
-tool (`/tmp/autoresearch/checks/<id>.py`; tool arguments, so no code escaped inside the JSON
-reply) that recomputes the value from the deliverables and sets
-`result = {"value", "limit", "sense"}`; it runs at once and the verdict goes back to the
-evaluator. The files stay across iterations, so every attempt is checked with the same code
-unless the evaluator replaces it. The controller runs all of them in their own processes
-(`run_checks`, via calc_runner) and decides pass/fail from the numbers
-(missing or failing code fails the check; each verdict carries a signed margin);
-`val = 0.4 S + 0.6 S [all checks pass]` (`AR_GATE_WEIGHT`), S the weighted mean of all items.
-On a tie the newer attempt is kept unless it has fewer required deliverables.
+**Continuous val_score.** `val = 0.4 S + 0.6 S G O` (`AR_GATE_WEIGHT`), mirroring the
+grader's `0.4 p + 0.6 [all hard checks hold] O'` without its jumps:
+
+- **Checks** (rubric kind `check`) are the task's hard limits. The evaluator saves Python code
+  per check with the `write_check` tool (`/tmp/autoresearch/checks/<id>.py`; a tool argument, so
+  no code escaped inside the JSON reply) that recomputes the value from the deliverables and
+  sets `result = {"value", "limit", "sense"}`. It runs at once and the verdict goes back to the
+  evaluator. The files stay across iterations, so every attempt is checked by the same code.
+  Pass/fail and the signed margin come from the numbers (`margin` = relative slack, < 0 = over).
+- **G**, the soft gate: geometric mean of the check credits, credit 1 for a check that holds and
+  `exp(margin / τ)` for one that does not (`AR_GATE_TAU` 0.1: 10 % over -> 0.37, 50 % over
+  -> 0.007; no working code counts as 50 % over). G is 1 only if every check holds, and every
+  step closer to a limit raises it.
+- **O**, the objective: one optional rubric item of kind `objective` (e.g. installed cost),
+  code returns `{"value", "target", "sense": "min"|"max"}`, `O = target / value` (min), at most 1.
+  Without an objective item O = 1.
+- **S**: weighted mean of all items; check items count with their credit, the objective with O,
+  the rest with the reviewer's score in steps of 0.25 with fixed descriptions.
+- **Keep rule**: keep if `val > best + ε` (`AR_KEEP_EPS` 0.005); within ε it is a tie and the
+  newer attempt is kept unless it has fewer required deliverables.
+
+The E<k> block in results.md lists S, G, O and the failed checks worst-first with value, limit
+and margin, so the next iteration knows which limit to work on.
 
 **val_score instead of val_bpb.** These tasks have no validation loss. The
 analogue of Karpathy's fixed validation set is the rubric, written once and

@@ -40,13 +40,17 @@ reviewer later uses to score each attempt between 0 and 1, the same way every ti
 Linux container without internet. You get the task and a summary of every project file (each \
 file was read once for it). Work from these summaries; you have no tools. Reply with JSON only:
 {{"deliverables": ["/absolute/path/of/each/file/the/task/asks/you/to/write"], \
-"items": [{{"id": "R1", "weight": 1-3, "kind": "check|deliverable|value|method|format|consistency", \
+"items": [{{"id": "R1", "weight": 1-3, "kind": "check|objective|deliverable|value|method|format|consistency", \
 "text": "one checkable requirement, naming the file, value, unit or rule"}}]}}
 Items of kind "check" are the hard limits: every acceptance criterion or design limit the task or \
 its governing documents impose on the result (a maximum drift or deflection, a cost ceiling, \
 capacity >= demand, a minimum count or maximum spacing, a code limit). One item per limit, weight 3, \
 text: the quantity, the limit with its unit and source, and how to recompute the quantity from the \
 deliverables. A result that breaks any of them loses most of its score, so list every one.
+If the task asks to minimize or maximize something (installed cost, weight, material), add \
+exactly one item of kind "objective", weight 3: the quantity, how to compute it from the \
+deliverables, and its target: the best value one can hope for (for a cost, a lower bound such as \
+the cheapest admissible option for every element), with its source.
 Write 8-25 items. Cover: every hard limit as a check item; every deliverable at its exact path and format (weight 3); every number \
 or result the task asks for, with what makes it correct (weight 3); the required method, code \
 clause or standard (2); stated assumptions and units (1-2); consistency between files (1). Each \
@@ -97,7 +101,11 @@ next). Then the next change.
 calculation block (one block per deliverable, depending on the values it needs) as soon as you have values, and update it as the values improve. \
 Never leave a deliverable missing: a rough complete answer beats a perfect partial one.
 Items of kind "check" in the rubric are hard limits: the reviewer recomputes each from your \
-deliverables with code (value against limit), and if any fails, most of the score is lost. Make every check a calculation in \
+deliverables with code (value against limit). 60 % of the score is paid in proportion to the \
+checks: a check that holds counts fully, one 10 % over its limit about a third, one 50 % over almost \
+nothing, so every step closer to a limit pays and all checks holding pays most. An item of kind \
+"objective" (e.g. installed cost) multiplies that share by target / value: once the checks \
+hold, a cheaper design scores higher. Make every check a calculation in \
 calculations.md that you run, and design until all of them hold.
 Compute with code, never by hand. Build on insights marked keep; do not repeat what was \
 discarded. The last {finalize_min} min of the iteration are the finalize step: no more reading, \
@@ -135,8 +143,11 @@ returns the verdict; fix and save again if it fails to run. Pass/fail comes from
 check without working code fails. Saved check code (listed below, from earlier evaluations) is \
 run again on every attempt, so the checks stay the same; replace a check only if its code is \
 wrong or cannot read these deliverables. Never put check code into your JSON reply. \
-Score each rubric item from 0 to 1 (1 = fully met and correct; 0 = missing or wrong; partial \
-credit for partly right). Be strict and consistent: judge what is in the files, not what the \
+For the item of kind "objective" (if any), save code the same way that sets \
+result = {{"value": <number>, "target": <number from the item>, "sense": "min" or "max"}}. \
+Score every other item in steps of 0.25: 1 = fully met and correct; 0.75 = met with small \
+errors; 0.5 = partly met or partly correct; 0.25 = attempted but mostly wrong or incomplete; \
+0 = missing. Check and objective items are scored by their code; give them no score. Be strict and consistent: judge what is in the files, not what the \
 summary claims. Then judge each new insight: keep (correct and useful for the task) or discard \
 (wrong, unsupported or irrelevant). Reply with JSON only:
 {{"scores": {{"R1": 0.0, ...}}, "notes": {{"R1": "why", ...}}, \

@@ -22,6 +22,7 @@ Every event is a line `AUTORESEARCH {json}` in the serve log and in
 
 import datetime
 import json
+import math
 import os
 import pathlib
 import re
@@ -58,6 +59,10 @@ CFG = {
     "eval_sec": env_float("AR_EVAL_SEC", 420),  # checks are recomputed, which takes time
     # share of val_score that is paid only if every check item passes (hard limits gate the score)
     "gate_weight": env_float("AR_GATE_WEIGHT", 0.6),
+    # soft gate: a check `margin` short of its limit (relative) counts exp(margin / tau)
+    "gate_tau": env_float("AR_GATE_TAU", 0.1),
+    # keep only if val_score beats the best by more than this (LLM-scored items are noisy)
+    "keep_eps": env_float("AR_KEEP_EPS", 0.005),
     "reserve_sec": env_float("AR_RESERVE_SEC", 300),  # kept free before the task deadline
     "max_cost": env_float("AR_MAX_COST", 25.0),       # USD for the whole run
     "max_iters": int(env_float("AR_MAX_ITERS", 50)),
@@ -169,23 +174,77 @@ def check_verdict(result):
   return {"value": v, "limit": l, "sense": sense, "pass": ok, "margin": round(margin, 4) + 0.0}  # + 0.0: no -0.0
 
 
-def val_score(rubric, scores, checks, gate_weight):
-  """(val_score, plain weighted mean, failed check ids).
+def objective_verdict(result):
+  """{"value", "target", "sense": "min" | "max"} from the objective's code -> {"o": 0-1, ...}.
 
-  Items of kind "check" are hard limits: the gate_weight share of the score is
-  paid only if all of them pass, val = (1 - g) * S + g * S * [all checks pass].
-  Without check items, val = S.
+  min (e.g. cost): o = target / value; max: o = value / target; capped at 1. The target is the
+  best value one can hope for (a lower bound for a cost), fixed in the saved code.
   """
+  try:
+    v, t = float(result["value"]), float(result["target"])
+    sense = str(result.get("sense", "min")).strip().lower()
+    if sense not in ("min", "max") or v <= 0 or t <= 0:
+      raise ValueError(f"need sense min/max and positive value and target, got {v}, {t}, {sense}")
+    o = t / v if sense == "min" else v / t
+  except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+    return {"o": 0.0, "pass": False, "error": f"result must hold numeric value and target and "
+            f"sense min or max: {exc}"}
+  return {"value": v, "target": t, "sense": sense, "o": round(max(0.0, min(1.0, o)), 4),
+          "pass": True}
+
+
+GATED = ("check", "objective")  # item kinds scored by code (write_check), not by opinion
+NO_CODE_MARGIN = -0.5  # a check that could not be recomputed counts as 50 % over its limit
+
+
+def check_credit(verdict, tau):
+  """Credit of one check, 0-1: 1 if it holds, exp(margin / tau) if it is short by `margin`."""
+  if not isinstance(verdict, dict):
+    return math.exp(NO_CODE_MARGIN / tau)
+  margin = verdict.get("margin")
+  passed = verdict.get("pass") is True or str(verdict.get("pass")).lower() == "true"
+  if passed:
+    return 1.0
+  if not isinstance(margin, (int, float)) or margin >= 0:
+    margin = NO_CODE_MARGIN  # failed without a usable margin
+  return math.exp(max(margin, -50 * tau) / tau)
+
+
+def val_score(rubric, scores, checks, gate_weight, tau=0.1):
+  """Continuous val_score: (val, S, failed check ids, G, O).
+
+    val = (1 - g) * S + g * S * G * O
+    S  weighted mean of all items; "check" items count with their credit and the
+       "objective" item with O (both from code), the rest with the reviewer's 0-1 score
+    G  soft gate: geometric mean of the check credits, 1 only if every check holds; a
+       check 10 % over its limit gives 0.37 (tau 0.1), so getting closer always pays
+    O  objective factor 0-1 from the "objective" item (e.g. target cost / cost), 1 if none
+  Mirrors the grader's 0.4 p + 0.6 [all hard checks hold] O', but without the jumps.
+  """
+  credits = {i["id"]: check_credit(checks.get(i["id"]), tau) for i in rubric if i.get("kind") == "check"}
+  objective = [i for i in rubric if i.get("kind") == "objective"]
+  o = 1.0
+  if objective:
+    v = checks.get(objective[0]["id"])
+    o = score01(v.get("o")) if isinstance(v, dict) and "o" in v else 0.0
   total = sum(i["weight"] for i in rubric) or 1.0
-  s = sum(i["weight"] * score01(scores.get(i["id"], 0)) for i in rubric) / total
-  failed = [i["id"] for i in rubric if i.get("kind") == "check"
-            and not check_passed(i["id"], score01(scores.get(i["id"], 0)), checks)]
-  if not any(i.get("kind") == "check" for i in rubric):
-    return s, s, []
-  return (1 - gate_weight) * s + gate_weight * s * (not failed), s, failed
+
+  def item(i):
+    if i.get("kind") == "check":
+      return credits[i["id"]]
+    if i.get("kind") == "objective":
+      return o
+    return score01(scores.get(i["id"], 0))
+
+  s = sum(i["weight"] * item(i) for i in rubric) / total
+  failed = [rid for rid, c in credits.items() if c < 1.0]
+  g = math.exp(sum(math.log(max(c, 1e-300)) for c in credits.values()) / len(credits)) if credits else 1.0
+  if not credits and not objective:
+    return s, s, [], 1.0, 1.0
+  return (1 - gate_weight) * s + gate_weight * s * g * o, s, failed, g, o
 
 
-def is_better(val, present, best, best_present):
+def is_better(val, present, best, best_present, eps=0.0):
   """Keep rule: a higher val_score; on a tie, the newer attempt unless it has fewer of the
   required deliverables.
 
@@ -195,10 +254,12 @@ def is_better(val, present, best, best_present):
   """
   if best is None:
     return True
-  return val > best or (val == best and present >= best_present)
+  if val > best + eps:
+    return True
+  return abs(val - best) <= eps and present >= best_present
 
 
-def keep_decision(parsed, val, present, best, best_present):
+def keep_decision(parsed, val, present, best, best_present, eps=0.0):
   """Keep or discard. An unparsed evaluation is no verdict: it keeps the attempt only
   if there is no best state yet or the attempt has more required deliverables.
 
@@ -206,7 +267,7 @@ def keep_decision(parsed, val, present, best, best_present):
   its file deleted.)
   """
   if parsed:
-    return is_better(val, present, best, best_present)
+    return is_better(val, present, best, best_present, eps)
   return best is None or present > best_present
 
 
@@ -790,14 +851,17 @@ class AutoResearch:
     scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
     checks = await self.run_checks(data.get("checks") if isinstance(data.get("checks"), dict) else {})
     data.pop("checks", None)
-    data["val_score"], data["mean_score"], data["failed_checks"] = val_score(
-        self.rubric, scores, checks, CFG["gate_weight"])
+    (data["val_score"], data["mean_score"], data["failed_checks"], data["gate"],
+     data["objective"]) = val_score(self.rubric, scores, checks, CFG["gate_weight"], CFG["gate_tau"])
     data["checks"] = checks
     data["parsed"] = bool(scores)
     return data
 
   def check_ids(self):
-    return [i["id"] for i in self.rubric if i.get("kind") == "check"]
+    return [i["id"] for i in self.rubric if i.get("kind") in GATED]
+
+  def kind_of(self, rid):
+    return next((i.get("kind") for i in self.rubric if i["id"] == rid), "")
 
   def check_path(self, rid):
     return f"{self.rd}/checks/{re.sub(r'[^A-Za-z0-9_-]', '_', rid)}.py"
@@ -818,6 +882,9 @@ class AutoResearch:
     v = (await self.execute_checks({rid: code}))[rid]
     if "error" in v:
       return f"saved {rid}; it FAILED to run: {v['error']}\nFix the code and call write_check again."
+    if self.kind_of(rid) == "objective":
+      return (f"saved {rid} (objective): value {v['value']:g}, target {v['target']:g} "
+              f"({v['sense']}) -> factor {v['o']:.3f}")
     return (f"saved {rid}: value {v['value']:g} {v['sense']} limit {v['limit']:g} -> "
             f"{'PASS' if v['pass'] else 'FAIL'} (margin {v['margin']:+.3f})")
 
@@ -846,7 +913,8 @@ class AutoResearch:
       elif r["status"] != "ok":
         out[rid] = {"pass": False, "error": r.get("error", "failed")[:300]}
       else:
-        out[rid] = check_verdict(r["result"])
+        out[rid] = (objective_verdict(r["result"]) if self.kind_of(rid) == "objective"
+                    else check_verdict(r["result"]))
     return out
 
   async def run_checks(self, raw=None):
@@ -867,8 +935,8 @@ class AutoResearch:
         out[rid] = {"pass": False, "error": "no code to recompute it (write_check)"}
     out.update(await self.execute_checks(codes))
     out = {rid: out[rid] for rid in self.check_ids()}
-    self.emit("checks", **{rid: {k: v for k, v in c.items() if k in ("value", "limit", "pass", "margin",
-                                                                       "error")}
+    self.emit("checks", **{rid: {k: v for k, v in c.items() if k in ("value", "limit", "target", "pass",
+                                                                       "margin", "o", "error")}
                            for rid, c in out.items()})
     return out
 
@@ -885,7 +953,7 @@ class AutoResearch:
     self.phase("decide")
     val = ev["val_score"]
     present = ev.get("present", 0)
-    better = keep_decision(ev["parsed"], val, present, self.best, self.best_present)
+    better = keep_decision(ev["parsed"], val, present, self.best, self.best_present, CFG["keep_eps"])
     before = "none" if self.best is None else f"{self.best:.3f}"
     verdicts = ev.get("insights") if isinstance(ev.get("insights"), dict) else {}
     reasons = ev.get("insight_reasons") if isinstance(ev.get("insight_reasons"), dict) else {}
@@ -897,11 +965,20 @@ class AutoResearch:
     weak_txt = "; ".join(f"{rid} {s:.2f} {notes.get(rid, '')}".strip() for s, rid in weak)
     n_checks = sum(i.get("kind") == "check" for i in self.rubric)
     failed = ev.get("failed_checks", [])
+    def margin_of(rid):
+      m = (ev.get("checks") or {}).get(rid, {}).get("margin")
+      return m if isinstance(m, (int, float)) else NO_CODE_MARGIN
     detail = "; ".join(f"{rid} ({json.dumps(ev['checks'].get(rid, notes.get(rid, '')), ensure_ascii=False)})"
-                       for rid in failed)
+                       for rid in sorted(failed, key=margin_of))
     checks_txt = (f"\nChecks (hard limits, gate {CFG['gate_weight']:.0%} of the score): "
-                  f"{n_checks - len(failed)}/{n_checks} pass" + (f"; FAILED: {detail}" if failed else "")
+                  f"{n_checks - len(failed)}/{n_checks} pass" + (f"; FAILED, worst first: {detail}" if failed else "")
                   if n_checks else "")
+    obj = [i["id"] for i in self.rubric if i.get("kind") == "objective"]
+    if obj:
+      checks_txt += f"\nObjective {obj[0]}: {json.dumps((ev.get('checks') or {}).get(obj[0], {}), ensure_ascii=False)}"
+    checks_txt += (f"\nScore parts: S {ev.get('mean_score', 0):.3f}, gate G {ev.get('gate', 1):.3f}, "
+                   f"objective O {ev.get('objective', 1):.3f}; val = {1 - CFG['gate_weight']:.1f} S + "
+                   f"{CFG['gate_weight']:.1f} S G O")
     unscored = "" if ev["parsed"] else " (evaluation unreadable: kept only if no best yet or more deliverables)"
     block = (f"### E{k} · evaluation of iteration {k} · val_score {val:.3f}{unscored} (best before {before}) "
              f"→ {'KEPT' if better else 'DISCARDED'}\n" + "\n".join(lines) +
@@ -922,6 +999,7 @@ class AutoResearch:
       await self.restore("HEAD")
     self.emit("eval", iteration=k, val_score=round(val, 4), best=round(self.best or 0, 4),
               mean_score=round(ev.get("mean_score", val), 4), failed_checks=ev.get("failed_checks", []),
+              gate=round(ev.get("gate", 1.0), 4), objective=round(ev.get("objective", 1.0), 4),
               kept=better, parsed=ev["parsed"], insights=len(self.iter_insights),
               cost_total_usd=self.ledger.total())
     return better
