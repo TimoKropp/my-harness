@@ -247,3 +247,31 @@ def test_inspect_cap_and_project_map(tmp_path, monkeypatch):
   assert "50% of this iteration" in note and "Record the project map" not in note
   ar.cap_sent, ar.iter_changes = set(), 1  # after an edit: no notes
   assert ar.inspect_cap() == ""
+
+
+def test_short_task_still_gets_an_iteration(tmp_path, monkeypatch):
+  """The kit's smoke task has 600 s: with default phase budgets research must still run."""
+  work = tmp_path / "project"
+  (work / "out").mkdir(parents=True)
+  rd = tmp_path / "rd"
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("AR_RESEARCH_DIR", str(rd))
+  monkeypatch.setenv("AR_WORK_ROOT", str(tmp_path / "wsroot"))
+  monkeypatch.setenv("AR_MAX_ITERS", "1")
+  for m in ("serve", "agent"):
+    sys.modules.pop(m, None)
+  monkeypatch.syspath_prepend(str(HERE))
+  import agent
+  import serve
+  script = Script(str(work), str(rd))
+  agent._client = types.SimpleNamespace(chat=types.SimpleNamespace(
+      completions=types.SimpleNamespace(create=script.create)))
+  session = FakeSession(work, f"Write the force to {work}/out/answer.txt.", limit=600)
+  ar = serve.AutoResearch(session)
+  assert (ar.rubric_sec, ar.eval_sec, ar.reserve_sec) == pytest.approx((60, 90, 30), abs=1)
+  asyncio.run(ar.solve())
+  events = [json.loads(l) for l in ar.metrics.read_text().splitlines()]
+  budget = next(e for e in events if e["event"] == "budget")
+  assert budget["budget_sec"] >= 400
+  assert [e["iteration"] for e in events if e["event"] == "eval"] == [1]
+  assert (work / "out" / "answer.txt").exists()

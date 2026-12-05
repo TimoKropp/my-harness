@@ -134,6 +134,11 @@ class AutoResearch:
     self.deadline = self.t0 + (left if left is not None else CFG["no_limit_sec"])
     if CFG["max_sec"] > 0:
       self.deadline = min(self.deadline, self.t0 + CFG["max_sec"])
+    # fixed phases shrink with a short task (the kit's smoke task has 10 min)
+    total = self.deadline - self.t0
+    self.rubric_sec = min(CFG["rubric_sec"], 0.10 * total)
+    self.eval_sec = min(CFG["eval_sec"], 0.15 * total)
+    self.reserve_sec = min(CFG["reserve_sec"], 0.05 * total)
     run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     self.base = default_root() / run_id
     self.ws = Workspace(self.base / "ws")
@@ -222,7 +227,7 @@ class AutoResearch:
 
     text = await agent.run_agent(
         self, "rubric", prompts.RUBRIC_SYSTEM.format(workdir=self.workdir), self.s.instruction,
-        tools, execute, time.monotonic() + min(CFG["rubric_sec"], self.left() / 6))
+        tools, execute, time.monotonic() + self.rubric_sec)
     data = parse_json(text) or {}
     items = [i for i in data.get("items", []) if isinstance(i, dict) and i.get("text")]
     for n, it in enumerate(items, 1):
@@ -480,7 +485,7 @@ class AutoResearch:
     async def execute(name, args):
       return await self.basic_tool(name, args)
 
-    seconds = min(CFG["eval_sec"], max(60, self.left() - CFG["reserve_sec"] / 2))
+    seconds = min(self.eval_sec, max(30, self.left() - self.reserve_sec / 2))
     text = await agent.run_agent(
         self, "evaluator", prompts.EVALUATOR_SYSTEM.format(workdir=self.workdir), user, tools,
         execute, time.monotonic() + seconds)
@@ -553,7 +558,7 @@ class AutoResearch:
     secs, cost, flat = CFG["start_sec"], CFG["start_cost"], 0
     for k in range(1, CFG["max_iters"] + 1):
       self.context["iteration"] = k
-      room = self.left() - CFG["reserve_sec"] - CFG["eval_sec"]
+      room = self.left() - self.reserve_sec - self.eval_sec
       if room < 120:
         break
       if self.ledger.known and self.ledger.total() >= CFG["max_cost"]:
