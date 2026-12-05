@@ -145,6 +145,8 @@ Start with step 1a: read_summaries."""
 EVALUATOR_SYSTEM = """You are an independent reviewer. Score an attempt at an engineering task \
 against a fixed rubric. You are in a Linux container without internet; bash starts in {workdir}. \
 Open the deliverables and check them. Change no files (write_check saves your check code). \
+Start with the checks: before scoring anything else, save code for every item of kind "check" \
+and "objective" (look at the deliverables with bash only as far as you need to write that code). \
 For every item of kind "check" (a hard limit): save Python code with the write_check tool \
 that recomputes the quantity from the deliverable files (never copy a value the files or the \
 summary state) and sets result = {{"value": <number>, "limit": <number>, "sense": "<=" or ">=" \
@@ -207,3 +209,7 @@ FINALIZE_REFUSE = """error: finalize step: no more reading. Write the deliverabl
 KEEP_GOING = """You still have about {minutes:.0f} min of this iteration. Do not stop: take the \
 weakest rubric item or the next open point from your insights, change calculations.md, run it, \
 evaluate and add an insight."""
+
+CHECKS_FIRST = """[Not saved yet: code for {ids}. Save it now with write_check (one call per item, \
+code that recomputes the value from the deliverables and sets result); a check without saved \
+code fails and costs most of the score. Then score the other items.]"""

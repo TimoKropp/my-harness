@@ -841,18 +841,35 @@ class AutoResearch:
           "or \">=\" or \"==\"}) and run it; returns the verdict. Call again to fix it.",
           id="string", code="string"))
 
+    t_eval = time.monotonic()
+    seconds = min(self.eval_sec, max(30, self.left() - self.reserve_sec / 2))
+    nudges = [0]
+
     async def execute(name, args):
       if name == "write_check":
         try:
           return await self.write_check(str(args["id"]), str(args["code"]))
         except KeyError as exc:
           return f"error: missing argument {exc}"
-      return await self.basic_tool(name, args)
+      result = await self.basic_tool(name, args)
+      if (time.monotonic() - t_eval) / seconds >= 0.3:  # inspecting, checks still unsaved
+        miss = await self.missing_checks()
+        if miss:
+          result += "\n" + prompts.CHECKS_FIRST.format(ids=", ".join(miss))
+      return result
 
-    seconds = min(self.eval_sec, max(30, self.left() - self.reserve_sec / 2))
+    async def keep_going():  # stopped with unsaved checks: back to write_check
+      rest = t_eval + seconds - time.monotonic()
+      miss = await self.missing_checks()
+      if not miss or rest < 45 or nudges[0] >= 4:
+        return None
+      nudges[0] += 1
+      self.emit("checks_missing", ids=miss, seconds_left=round(rest))
+      return prompts.CHECKS_FIRST.format(ids=", ".join(miss))
+
     text = await agent.run_agent(
         self, "evaluator", prompts.EVALUATOR_SYSTEM.format(workdir=self.workdir), user, tools,
-        execute, time.monotonic() + seconds)
+        execute, t_eval + seconds, keep_going=keep_going if self.check_ids() else None)
     data = parse_json(text) or {}
     scores = data.get("scores") if isinstance(data.get("scores"), dict) else {}
     checks = await self.run_checks(data.get("checks") if isinstance(data.get("checks"), dict) else {})
@@ -871,6 +888,14 @@ class AutoResearch:
 
   def check_path(self, rid):
     return f"{self.rd}/checks/{re.sub(r'[^A-Za-z0-9_-]', '_', rid)}.py"
+
+  async def missing_checks(self):
+    """Check/objective items without saved code (checks/<id>.py)."""
+    out = []
+    for rid in self.check_ids():
+      if not await self.cread(self.check_path(rid)):
+        out.append(rid)
+    return out
 
   async def saved_check_code(self):
     parts = []
