@@ -69,7 +69,7 @@ LLM's judgement, so it is noisier than val_bpb.
   block's code, its inputs and `lib/`; an unchanged block is reused (shown as
   `cached`), so each run (and each new iteration) only redoes what changed.
   `run_calculations(refs)` forces the given blocks and their dependents. A
-  block has at most 120 code lines (split bigger steps); shared helpers live
+  block has at most 300 code lines (`AR_CALC_MAX_LINES`; split bigger steps); shared helpers live
   in `lib/*.py`, which is versioned with calculations.md and reset on a
   discard. A block that writes a deliverable lists it in `result["files"]`
   and runs again when the file is missing. Standalone `.py` scripts outside

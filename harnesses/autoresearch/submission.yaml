@@ -28,3 +28,4 @@ env:
   # minimal baseline's budget (47 min, $3.04); remove both for a full run
   AR_MAX_SEC: "3000"
   AR_MAX_COST: "2.5"
+  AR_CALC_MAX_LINES: "300"

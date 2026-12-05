@@ -143,3 +143,13 @@ def test_python_files_are_not_run_directly():
               f"python3 {RD}/extract.py {W}/output/a.pdf", "python3 -c 'import math; print(1)'",
               "python3 -m json.tool x.json", "python3 -m pip list"):
     assert a.bash(cmd) is None, cmd
+
+
+def test_line_limit_is_configurable(tmp_path):
+  code = "\n".join(f"v{i} = {i}" for i in range(250)) + "\nresult = {'n': 250}"
+  rd = setup_rd(tmp_path, block("C1", "-", code))
+  assert run(rd)["calcs"]["C1"]["status"] == "ok"  # 251 lines fit the default of 300
+  cmd = [sys.executable, str(HERE / "calc_runner.py"), str(rd / "calculations.md"),
+         str(rd / "calc_results.json"), str(tmp_path), "C1"]
+  out = subprocess.run(cmd, capture_output=True, text=True, env={"CALC_MAX_LINES": "100"}).stdout
+  assert "251 code lines (max 100)" in out

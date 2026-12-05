@@ -15,7 +15,7 @@ and other calculations cite it.
     result = {{"x_unit": x}}           # a dict of named values, units in the names
     ```
 
-Keep calculations small and independent (at most 120 code lines each): one
+Keep calculations small and independent (at most {max_lines} code lines each): one
 input extraction, one design step, one check or one deliverable per block.
 Each block runs in its own process; its result is saved in
 intermediate/C<n>.json and reused while its code, its inputs and lib/ are

@@ -63,6 +63,7 @@ CFG = {
     "gate_tau": env_float("AR_GATE_TAU", 0.1),
     # keep only if val_score beats the best by more than this (LLM-scored items are noisy)
     "keep_eps": env_float("AR_KEEP_EPS", 0.005),
+    "calc_max_lines": int(env_float("AR_CALC_MAX_LINES", 300)),  # code lines per calculation block
     "reserve_sec": env_float("AR_RESERVE_SEC", 300),  # kept free before the task deadline
     "max_cost": env_float("AR_MAX_COST", 25.0),       # USD for the whole run
     "max_iters": int(env_float("AR_MAX_ITERS", 50)),
@@ -367,7 +368,8 @@ class AutoResearch:
                       f"2>/dev/null | head -20000", 120)
     self.preexisting = set(r.get("output", "").splitlines())
     self.access = access.Access(self.workdir, self.rd, self.preexisting)
-    calcs = prompts.CALCULATIONS_TEMPLATE.format(workdir=self.workdir)
+    calcs = prompts.CALCULATIONS_TEMPLATE.format(workdir=self.workdir,
+                                                 max_lines=CFG["calc_max_lines"])
     self.results_log = prompts.RESULTS_TEMPLATE
     await self.s.write_file(f"{self.rd}/calc_runner.py", (HERE / "calc_runner.py").read_bytes())
     await self.s.write_file(f"{self.rd}/extract.py", (HERE / "extract.py").read_bytes())
@@ -623,7 +625,8 @@ class AutoResearch:
   async def run_calculations(self, refs=""):
     """Runs calculations.md; unchanged blocks come from intermediate/ (cached)."""
     refs = ",".join(re.findall(r"C\d+", refs or ""))
-    r = await self.sh(f"cd {shlex.quote(self.rd)} && python3 calc_runner.py calculations.md "
+    r = await self.sh(f"cd {shlex.quote(self.rd)} && CALC_MAX_LINES={CFG['calc_max_lines']} "
+                      f"python3 calc_runner.py calculations.md "
                       f"calc_results.json {shlex.quote(self.workdir)} {shlex.quote(refs)}", 600)
     ok = re.search(r"(\d+)/(\d+) calculations ok(?: \((\d+) cached\))?", r["output"])
     self.emit("calc_run", refs=refs or "all", ok=int(ok.group(1)) if ok else None,

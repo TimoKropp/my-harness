@@ -42,7 +42,7 @@ HEAD = re.compile(r"^##\s+(C\d+)\b[ \t:.\-]*(.*)$", re.M)
 DEPENDS = re.compile(r"^depends:[ \t]*(.*)$", re.M | re.I)
 TIMEOUT = re.compile(r"^timeout:[ \t]*(\d+)", re.M | re.I)
 CODE = re.compile(r"```python[ \t]*\n(.*?)```", re.S)
-MAX_LINES = 120
+MAX_LINES = int(os.environ.get("CALC_MAX_LINES") or 300)  # code lines per block
 DEFAULT_TIMEOUT, MAX_TIMEOUT = 120, 600
 MARK = "@@CALC_RESULT@@ "
 
