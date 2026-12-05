@@ -2,7 +2,9 @@
 
 Differences to `basic/serve.py`'s solve(): the conversation ends at its own
 deadline or cost cap (one tool-less wrap-up call), tools are executed by a
-callback, and `keep_going` can send the model back to work when it stops early.
+callback, `keep_going` can send the model back to work when it stops early,
+and the context condenser (condense.py) summarizes old turns past
+CONDENSE_AT_TOKENS.
 """
 
 import asyncio
@@ -12,8 +14,9 @@ import time
 
 import openai
 
+import condense
+
 RESULT_CHARS = 20_000  # a longer tool result loses its middle
-CUT_KEEP = 1000  # characters a tool result keeps once the context is full
 RETRY_WAITS = (5, 15, 30, 60, 120)
 MAX_NUDGES = 3
 CONTEXT_FULL = re.compile(
@@ -48,14 +51,11 @@ def clip(text, n=RESULT_CHARS):
   return f"{text[:half]}\n[... {len(text) - n} characters cut ...]\n{text[-half:]}"
 
 
-def shorten(messages):
-  """Cuts the older half of long tool results; False if there is nothing to cut."""
-  long = [i for i, m in enumerate(messages)
-          if m["role"] == "tool" and len(m["content"]) > 2 * CUT_KEEP]
-  for i in long[: max(1, len(long) // 2)]:
-    messages[i]["content"] = (messages[i]["content"][:CUT_KEEP]
-                              + "\n[... cut to save context; run the tool again if needed]")
-  return bool(long)
+async def announce(rt, line, event, **fields):
+  """One plain line in the serve log (CONDENSED:), the evaluator log and the metrics."""
+  print(line, flush=True)
+  await rt.log(line)
+  rt.emit(event, line=line, **fields)
 
 
 async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=None,
@@ -72,6 +72,22 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
   wrap_sec = min(wrap_sec, max(0.0, deadline - time.monotonic()) / 5)  # short steps wrap later
   start_cost = rt.ledger.total() or 0.0
   nudges, head, final, waits = 0, "", "", iter(RETRY_WAITS)
+  prompt_tokens = 0
+
+  async def ask(history):  # one tool-less call for the condenser's notes
+    try:
+      r = await asyncio.wait_for(client().chat.completions.create(
+          model=rt.model, messages=history, tools=tools, tool_choice="none",
+          reasoning_effort=rt.effort, max_completion_tokens=rt.max_out),
+          max(30, deadline - time.monotonic()))
+    except (openai.APIError, asyncio.TimeoutError) as exc:
+      await rt.log(f"{role}: condenser notes failed ({str(exc)[:200]})")
+      return None
+    await rt.book(f"{role}-condense", r.usage)
+    return r.choices[0].message.content if r.choices[0].finish_reason != "length" else None
+
+  async def log_condensed(line):
+    await announce(rt, f"{line} [{role}]", "condensed", role=role)
 
   def spent():
     return (rt.ledger.total() or 0.0) - start_cost
@@ -94,7 +110,7 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
       continue  # the next round is the wrap-up
     except openai.APIError as exc:
       status = getattr(exc, "status_code", None)
-      if status == 400 and CONTEXT_FULL.search(str(exc)) and shorten(messages):
+      if status == 400 and CONTEXT_FULL.search(str(exc)) and condense.shorten(messages):
         await rt.log(f"{role}: context full, cut old tool results")
         continue
       wait = next(waits, None)
@@ -106,6 +122,7 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
       continue
     waits = iter(RETRY_WAITS)
     await rt.book(role, reply.usage)
+    prompt_tokens = getattr(reply.usage, "prompt_tokens", 0) or 0
     msg, cut = reply.choices[0].message, reply.choices[0].finish_reason == "length"
     text = head + (msg.content or "")
     if text:
@@ -149,3 +166,4 @@ async def run_agent(rt, role, system, user, tools, execute, deadline, cost_cap=N
     budget = (f", ${max(0.0, cost_cap - spent()):.2f} of the cost budget"
               if cost_cap is not None and rt.ledger.known else "")
     messages[-1]["content"] += f"\n[{left} min{budget} left in this step]"
+    await condense.condense(messages, prompt_tokens, ask, log_condensed)
