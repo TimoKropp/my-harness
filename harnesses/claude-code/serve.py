@@ -1,0 +1,282 @@
+"""claude-code: Claude Code's harness architecture, rebuilt on basic's loop.
+
+One agent loop (run_agent) serves the main agent and its subagents:
+- Claude Code's tools (tools.py): Bash with a persistent working directory, Read with line
+  numbers and document extraction, Write/Edit with read-before-write and change detection,
+  Glob, Grep, TodoWrite; plus Task, which runs a subagent (its own context, own tools, only its
+  final report comes back). Read-only calls in one turn, and Task calls, run in parallel.
+- <system-reminder> text appended to tool results: the todo list, a nudge to plan, time left.
+- Auto-compaction: above COMPACT_AT_TOKENS prompt tokens the conversation is replaced by a
+  structured summary plus the todo list and the recently read files.
+- basic's robustness: retries with backoff, context-full trimming, cut-off replies continued,
+  a wrap-up before the time limit, usage reporting, Gemini thought signatures kept.
+"""
+
+import asyncio
+import datetime
+import os
+import pathlib
+import re
+import time
+
+import openai
+import taskbridge
+
+import prompts
+import tools as T
+
+HERE = pathlib.Path(__file__).resolve().parent
+MODEL = os.environ["MODEL_NAME"]
+MAX_EFFORT_MODELS = ("claude", "glm", "gpt-6", "deepseek-v4")
+EFFORT = os.environ.get("REASONING_EFFORT") or (
+    "max" if any(m in MODEL.lower() for m in MAX_EFFORT_MODELS) else "high")
+MAX_OUTPUT_TOKENS = int(os.environ.get("MAX_OUTPUT_TOKENS", "32000"))
+COMPACT_AT_TOKENS = int(os.environ.get("COMPACT_AT_TOKENS", "160000"))
+SUBAGENT_SEC = int(os.environ.get("SUBAGENT_SEC", "900"))  # longest a subagent may run
+WRAP_UP_SEC = 240  # main agent: ask for the summary this long before the time limit
+SUB_WRAP_SEC = 60
+TODO_EVERY = 8  # turns without TodoWrite before the list is shown again
+RETRY_WAITS = (5, 15, 30, 60, 120)
+MAX_NUDGES = 3
+CUT_KEEP = 1000
+CONTEXT_FULL = re.compile(r"context.?(length|window)|prompt is too long|maximum prompt length"
+                          r"|exceed[^.]{0,40}(token|context)", re.I)
+CACHE_MARK = "claude" in MODEL.lower()
+
+client = openai.AsyncOpenAI(max_retries=5, timeout=1800)
+
+TASK_SCHEMA = T.schema("Task", prompts.TASK_SCHEMA_DESC, ["description", "prompt", "subagent_type"],
+                       description=T.S, prompt=T.S, subagent_type=T.S)
+SUBAGENT_TOOLS = {"explore": ["Read", "Glob", "Grep", "Bash"],
+                  "general": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite"]}
+MAIN_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite", "Task"]
+
+
+def marked(messages):
+  """For Claude: a copy with cache_control on the system prompt and the newest message."""
+  if not CACHE_MARK:
+    return messages
+  out = list(messages)
+  for i in {0, len(out) - 1}:
+    m, content = out[i], out[i].get("content")
+    if isinstance(content, str) and content:
+      out[i] = {**m, "content": [{"type": "text", "text": content,
+                                  "cache_control": {"type": "ephemeral"}}]}
+    else:
+      out[i] = {**m, "cache_control": {"type": "ephemeral"}}
+  return out
+
+
+def shorten(messages):
+  long = [n for n, m in enumerate(messages)
+          if m["role"] == "tool" and len(m["content"]) > 2 * CUT_KEEP]
+  for n in long[:max(1, len(long) // 2)]:
+    messages[n]["content"] = messages[n]["content"][:CUT_KEEP] + "\n[... cut to save context]"
+  return bool(long)
+
+
+class Agent:
+  """One conversation: the main agent (depth 0) or a subagent (depth 1)."""
+
+  def __init__(self, session, system, user, names, deadline, label="main", wrap_sec=WRAP_UP_SEC):
+    self.s = session
+    self.tools = T.Tools(session)
+    self.names = names
+    self.schemas = [TASK_SCHEMA if n == "Task" else T.SCHEMAS[n] for n in names]
+    self.messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    self.instruction = user
+    self.deadline = deadline  # time.monotonic() value or None
+    self.label = label
+    self.wrap_sec = wrap_sec
+    self.turn = 0
+    self.todo_turn = 0  # turn of the last TodoWrite
+    self.todo_nudged = False
+    self.final = ""
+
+  def left(self):
+    return None if self.deadline is None else self.deadline - time.monotonic()
+
+  async def log(self, text):
+    await self.s.log(f"[{self.label}] {text}")
+
+  async def call(self, messages, tool_choice, timeout):
+    return await asyncio.wait_for(client.chat.completions.create(
+        model=MODEL, messages=marked(messages), tools=self.schemas, tool_choice=tool_choice,
+        reasoning_effort=EFFORT, max_completion_tokens=MAX_OUTPUT_TOKENS), timeout)
+
+  async def book(self, reply):
+    if reply.usage:
+      details = getattr(reply.usage, "prompt_tokens_details", None)
+      await self.s.usage(MODEL, reply.usage.prompt_tokens, reply.usage.completion_tokens,
+                         getattr(details, "cached_tokens", 0) or 0)
+
+  # -- tools ----------------------------------------------------------------------
+  async def run_call(self, call):
+    fn = call["function"]
+    args, err = T.parse_args(fn)
+    await self.log(f"{fn['name']} {fn['arguments'][:200]}")
+    if err:
+      return err
+    if fn["name"] not in self.names:
+      return f"<tool_use_error>No such tool: {fn['name']}</tool_use_error>"
+    if fn["name"] == "Task":
+      return await self.task(**{k: args.get(k, "") for k in ("description", "prompt", "subagent_type")})
+    if fn["name"] == "TodoWrite":
+      self.todo_turn = self.turn
+    return await self.tools.run(fn["name"], args)
+
+  async def run_calls(self, calls):
+    """Results in call order; consecutive read-only calls and Task calls run concurrently."""
+    results, batch = [], []
+
+    async def flush():
+      if batch:
+        results.extend(await asyncio.gather(*[self.run_call(c) for c in batch]))
+        batch.clear()
+
+    for c in calls:
+      if c["function"]["name"] in T.READ_ONLY | {"Task"}:
+        batch.append(c)
+      else:
+        await flush()
+        results.append(await self.run_call(c))
+    await flush()
+    return results
+
+  async def task(self, description, prompt, subagent_type):
+    kind = subagent_type if subagent_type in SUBAGENT_TOOLS else "general"
+    left = self.left()
+    budget = SUBAGENT_SEC if left is None else min(SUBAGENT_SEC, left - self.wrap_sec - 30)
+    if budget < 60:
+      return "<tool_use_error>Not enough time left for a subagent; do it yourself.</tool_use_error>"
+    sub = Agent(self.s, prompts.SUBAGENT[kind].format(workdir=self.tools.cwd), prompt,
+                SUBAGENT_TOOLS[kind], time.monotonic() + budget,
+                label=f"{self.label}>{kind}:{description[:30]}", wrap_sec=SUB_WRAP_SEC)
+    sub.tools.cwd = self.tools.cwd
+    await self.log(f"Task start ({kind}, {budget:.0f} s): {description}")
+    report = await sub.run()
+    await self.log(f"Task done: {description} ({len(report)} chars)")
+    return report or "(the subagent returned no report)"
+
+  # -- reminders and compaction ------------------------------------------------------
+  def reminders(self):
+    out = []
+    todo_capable = "TodoWrite" in self.names
+    if todo_capable and self.tools.todos and self.turn - self.todo_turn >= TODO_EVERY:
+      out.append(prompts.TODO_REMINDER.format(todos=self.tools.todo_text()))
+      self.todo_turn = self.turn  # shown; count again from here
+    if todo_capable and not self.tools.todos and self.turn >= 3 and not self.todo_nudged \
+        and self.label == "main":
+      out.append(prompts.TODO_EMPTY)
+      self.todo_nudged = True
+    left = self.left()
+    if left is not None:
+      out.append(prompts.TIME_REMINDER.format(minutes=int(left // 60)))
+    return "\n".join(out)
+
+  async def compact(self):
+    """Replaces the conversation with a structured summary (Claude Code's auto-compact)."""
+    try:
+      reply = await self.call(self.messages + [{"role": "user", "content": prompts.COMPACT}],
+                              "none", max(60, (self.left() or 600) - self.wrap_sec))
+    except (openai.APIError, asyncio.TimeoutError) as exc:
+      await self.log(f"compaction failed ({str(exc)[:200]}); trimming tool results instead")
+      shorten(self.messages)
+      return
+    await self.book(reply)
+    summary = (reply.choices[0].message.content or "").strip()
+    if not summary:
+      shorten(self.messages)
+      return
+    extra = [f"Todo list:\n{self.tools.todo_text()}"]
+    if self.tools.recent:
+      extra.append(prompts.AFTER_COMPACT_FILES.format(files=", ".join(self.tools.recent)))
+    before = len(self.messages)
+    self.messages = [self.messages[0], {"role": "user", "content": (
+        self.instruction + "\n\n" + prompts.CONTINUED.format(summary=summary) + "\n\n"
+        + "\n".join(extra))}]
+    await self.log(f"COMPACTED: {before} messages -> summary of {len(summary)} characters")
+
+  # -- loop --------------------------------------------------------------------------
+  async def run(self):
+    nudges, head, waits = 0, "", iter(RETRY_WAITS)
+    wrap_msg = {"role": "user", "content": prompts.WRAP_UP}
+    while True:
+      left = self.left()
+      wrap = left is not None and left < self.wrap_sec
+      if wrap and self.messages[-1:] != [wrap_msg]:
+        self.messages.append(dict(wrap_msg))
+      if left is not None and left < 5:
+        return self.final
+      try:
+        reply = await self.call(self.messages, "none" if wrap else "auto",
+                                None if left is None else (left if wrap else left - self.wrap_sec))
+      except asyncio.TimeoutError:
+        if wrap:
+          return self.final
+        continue
+      except openai.APIError as exc:
+        status = getattr(exc, "status_code", None)
+        if status == 400 and CONTEXT_FULL.search(str(exc)):
+          if shorten(self.messages):
+            continue
+          await self.compact()
+          continue
+        wait = next(waits, None)
+        if wait is None or not (status is None or status in (408, 409, 429) or status >= 500):
+          if self.label == "main":
+            raise
+          return self.final or f"(subagent stopped: {str(exc)[:200]})"
+        await self.log(f"model call failed ({str(exc)[:200]}); again in {wait} s")
+        await asyncio.sleep(min(wait, max(1, (self.left() or wait) - self.wrap_sec)))
+        continue
+      waits = iter(RETRY_WAITS)
+      await self.book(reply)
+      self.turn += 1
+      prompt_tokens = getattr(reply.usage, "prompt_tokens", 0) or 0
+      msg, cut = reply.choices[0].message, reply.choices[0].finish_reason == "length"
+      text = head + (msg.content or "")
+      if text:
+        self.final = text
+        if self.label == "main":
+          self.s.final_message = text
+      turn = msg.model_dump(exclude_none=True)  # keeps Gemini's thought signatures
+      if wrap or not msg.tool_calls:
+        turn.pop("tool_calls", None)
+        if wrap or (msg.content and not cut) or nudges == MAX_NUDGES:
+          return self.final
+        nudges, head = nudges + 1, text
+        if msg.content:
+          self.messages.append(turn)
+        self.messages.append({"role": "user", "content": (
+            "Your reply was cut off; continue where it stopped." if cut
+            else "Continue the task, and finish with your summary.")})
+        continue
+      nudges, head = 0, ""
+      self.messages.append(turn)
+      results = await self.run_calls(turn["tool_calls"])
+      for call, content in zip(turn["tool_calls"], results):
+        self.messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
+      note = self.reminders()
+      if note:
+        self.messages[-1]["content"] += "\n" + note
+      if prompt_tokens > COMPACT_AT_TOKENS:
+        await self.compact()
+
+
+async def solve(session):
+  left = session.time_left()
+  deadline = None if left is None else time.monotonic() + left
+  note = ("" if left is None else
+          f"Time limit: {left / 60:.0f} minutes from now; you get reminders of the time left.")
+  system = prompts.SYSTEM.format(workdir=session.workdir or "/",
+                                 date=datetime.date.today().isoformat(), time_note=note)
+  agent = Agent(session, system, session.instruction, MAIN_TOOLS, deadline)
+  await agent.tools.setup((HERE / "extract.py").read_bytes())
+  final = await agent.run()
+  session.final_message = final or session.final_message
+  return session.final_message
+
+
+if __name__ == "__main__":
+  taskbridge.run(solve)

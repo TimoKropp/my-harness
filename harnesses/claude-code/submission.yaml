@@ -1,0 +1,12 @@
+# claude-code: Claude Code's harness architecture rebuilt on basic's loop (see README.md).
+name: claude-code
+model_api: google-cloud/gemini-3.8-flash
+install: >-
+  uv venv --python 3.12 /opt/harness/venv
+  && uv pip install --python /opt/harness/venv/bin/python -r {src}/requirements.txt
+serve: /opt/harness/venv/bin/python {src}/serve.py
+env:
+  # auto-compaction: prompt tokens above which the conversation is summarized
+  COMPACT_AT_TOKENS: "160000"
+  # longest a subagent (Task tool) may run, in seconds
+  SUBAGENT_SEC: "900"
