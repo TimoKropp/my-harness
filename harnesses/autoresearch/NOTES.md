@@ -152,3 +152,38 @@ an iteration that ran out of time left nothing reusable.
   own block, so later iterations rebuild only what changed.
 - Tests: tests/test_modular.py (cache, refs, timeout, crash, line limit, lib,
   missing deliverable rerun, CLI, listing/file/script refusals).
+
+## autoresearch-wind-5 (2026-12-05, no re-reading + modular calculations)
+
+Commit d7b6929, `--no-export`, run dir /srv/ple-runs/autoresearch-wind-5.
+Limits AR_MAX_SEC=3000, AR_MAX_COST=2.5, AR_START_SEC=900.
+
+| | Baseline minimal | wind-4 | **wind-5** |
+|---|---|---|---|
+| Score (grader) | **0.179** | 0.143 | **0.103** |
+| Tokens in / cached / out | 20.0M / 19.2M / 262k | 11.5M / 10.1M / 219k | 10.5M / 9.2M / 227k |
+| Cost (list, computed) | $3.04 | $2.66 | $2.53 |
+| Time | 47 min | 43 min | 37 min |
+
+Grader: 0.4 p + 0.6 [h=1] O'; p 0.26, feasibility gate failed (min_h 0.18;
+W02 fails G11 embed spacing, G12 DXF, G13 PDF, F4 pier base, F6 overturning,
+F7 diaphragm drift, F9/F10/F12 agreement), O_raw 0.73 unpaid. Register
+precision 0.88, recall 0.42.
+
+Timeline: survey 2.1 min, rubric 1.5 min. it1 (15 min): access rules fired 4x
+(2 folder listings, 2 files before decisions), 3 write_decisions; but the
+researcher wrote 18 scripts into lib/ and ran them with bash, never
+run_calculations; the zip came from generate_submission.py in finalize.
+val_score 1.000, kept. it2: used the modular path as intended: 14
+calculations, reruns mostly cached (12/12, 12/13, 13/14 cached, refs C13,
+C14); val_score 1.000, tie, discarded, so it1's script-built package was
+published. Stopped at $2.53 (no room for it3: 220 s < 386 s needed).
+
+Findings:
+- lib/ is a loophole: scripts are allowed there and run directly with bash.
+  Next: refuse executing lib/*.py from bash (helpers are only imported by
+  blocks).
+- The internal evaluator still saturates at 1.000 with every check "passing"
+  while the grader's gate fails on 9 checks: the evaluator does not really
+  recompute (or the rubric's checks miss the grader's). With val at 1.0 the
+  ratchet cannot see any improvement; it2's tie went to the older state.
