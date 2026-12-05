@@ -53,6 +53,7 @@ CFG = {
     "max_cost": env_float("AR_MAX_COST", 25.0),       # USD for the whole run
     "max_iters": int(env_float("AR_MAX_ITERS", 50)),
     "no_limit_sec": env_float("AR_NO_LIMIT_SEC", 6 * 3600),  # if the task has no time limit
+    "max_sec": env_float("AR_MAX_SEC", 0),  # own cap on the run time (0: the task's limit)
     "research_dir": os.environ.get("AR_RESEARCH_DIR", "/tmp/autoresearch"),
     "max_output_tokens": int(env_float("MAX_OUTPUT_TOKENS", 32000)),
 }
@@ -131,6 +132,8 @@ class AutoResearch:
     self.t0 = time.monotonic()
     left = session.time_left()
     self.deadline = self.t0 + (left if left is not None else CFG["no_limit_sec"])
+    if CFG["max_sec"] > 0:
+      self.deadline = min(self.deadline, self.t0 + CFG["max_sec"])
     run_id = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     self.base = default_root() / run_id
     self.ws = Workspace(self.base / "ws")
