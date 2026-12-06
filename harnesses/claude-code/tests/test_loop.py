@@ -228,3 +228,75 @@ def test_cost_stop(tmp_path, monkeypatch):
   assert asyncio.run(agent.run()).startswith("Summary")
   assert seen == ["none"]  # one call, no tools: the wrap-up
   serve.LEDGER["usd"] = 0.0
+
+
+def test_deliverable_dirs(monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  text = ("You are working in `/data/task`; write your deliverable to "
+          "`/data/task/output/submission.zip`. Notes go to deliverables/notes.md; see specs/wind.md.")
+  assert serve.deliverable_dirs(text, "/data/task") == ["/data/task/output",
+                                                        "/data/task/deliverables"]
+  assert serve.deliverable_dirs("create mcp.txt in /app", "/app") == []
+
+
+def tail_agent(serve, tmp_path, monkeypatch):
+  out = tmp_path / "output"
+  out.mkdir()
+  monkeypatch.setattr(serve, "REQ_FILE", str(tmp_path / "requirements.md"))
+  monkeypatch.setattr(serve, "SNAP_DIR", str(tmp_path / "snaps"))
+  monkeypatch.setattr(serve.T, "SCENARIO_DIR", str(tmp_path / "no-scenarios"))
+  agent = serve.Agent(FakeSession(tmp_path), "sys", "task", serve.MAIN_TOOLS, None)
+  agent.deliv = [str(out)]
+  return agent, out
+
+
+def turns(agent, n):
+  """Advances n turns, running the tail check on each; returns the reminders given."""
+  notes = []
+  for _ in range(n):
+    agent.turn += 1
+    note = asyncio.run(agent.tail())
+    if note:
+      notes.append(note)
+  return notes
+
+
+def test_tail_ready_proposal_plateau_and_restore(tmp_path, monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  serve.LEDGER["usd"] = 1.0
+  agent, out = tail_agent(serve, tmp_path, monkeypatch)
+  assert turns(agent, 3) == []  # no deliverables yet
+  (out / "submission.zip").write_text("v1")
+  notes = turns(agent, 15)  # settled, no checklist: the requirements check is asked for once
+  assert len(notes) == 1 and "requirements check now" in notes[0] and agent.gate_reminded
+  assert agent.ready is None and not agent.stop_reason
+  (tmp_path / "requirements.md").write_text("- [x] zip | task | listed\n")
+  notes = turns(agent, 3)
+  assert notes and "checklist is complete" in notes[0]
+  assert agent.ready["snap"] and pathlib.Path(agent.ready["snap"]).exists()
+  turns(agent, serve.PLATEAU_TURNS)
+  assert agent.stop_reason.startswith("no change to the deliverables")
+  # a late change that breaks the checklist is undone at the end
+  (out / "submission.zip").write_text("broken")
+  (tmp_path / "requirements.md").write_text("- [x] zip | task | listed\n- [ ] PDF | spec | 3 pages\n")
+  asyncio.run(agent.finalize())
+  assert (out / "submission.zip").read_text() == "v1"
+  assert any("restored" in l for l in agent.s.logs)
+  serve.LEDGER["usd"] = 0.0
+
+
+def test_tail_polish_budget_and_good_final_state_kept(tmp_path, monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  serve.LEDGER["usd"] = 1.0
+  agent, out = tail_agent(serve, tmp_path, monkeypatch)
+  (out / "submission.zip").write_text("v1")
+  (tmp_path / "requirements.md").write_text("- [x] zip | task | listed\n")
+  assert "checklist is complete" in turns(agent, 3)[0]
+  for n in range(5):  # keeps changing the deliverables (no plateau) while spending
+    (out / "submission.zip").write_text(f"v{n + 2}")
+    serve.LEDGER["usd"] += 0.06
+    turns(agent, 3)
+  assert agent.stop_reason.endswith("spent since they were ready")
+  asyncio.run(agent.finalize())
+  assert (out / "submission.zip").read_text() == "v6"  # still passes: kept
+  serve.LEDGER["usd"] = 0.0

@@ -142,3 +142,18 @@ reply with your summary.
 {gate}
 </system-reminder>"""
 
+SETTLED_REMINDER = """<system-reminder>Your deliverables exist and have not changed for a \
+while. Run the requirements check now, then finish unless something material is wrong.
+{gate}
+</system-reminder>"""
+
+FINISH_PROPOSAL = """<system-reminder>Your requirements checklist is complete and the checks \
+pass, and a copy of the deliverables has been saved. Decide now whether to finish: list what \
+is still materially wrong (a requirement missed, a check that would fail, a wrong value), ranked \
+by impact. Fix only those. If nothing material is open, reply with your summary now; polishing \
+wording or layout is not worth the cost. If later changes break a check, the saved copy is \
+restored at the end.
+</system-reminder>"""
+
+TAIL_STOP = """Stop now: the deliverables have been ready for a while ({reason}). Do not change \
+them further. Reply with your summary."""

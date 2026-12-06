@@ -85,6 +85,33 @@ a finish-now reminder, with the requirements check if it has not had it. `CC_HAR
 every agent wraps up at once (one call without tools for the summary). 0 turns either off.
 Chosen below the $3 trial watchdog so a run ends graded.
 
+## Scripts survive compaction
+
+Every Bash command of 5 or more lines (inline `python3 -c`, heredocs) is saved before it runs as
+`/tmp/claude-code/scripts/NNN.sh` (with a `cd` to the working directory at the time), and the
+result names the file. After a compaction the summary lists the saved scripts (path, exit code,
+first comment or line), and the compaction prompt asks to name the file behind every piece of
+working code. Wind trial 2 ran about 50 inline scripts and lost them at its compaction.
+
+## Tail stop
+
+Not part of Claude Code; aims at the stretch after the deliverables are final (trial 1 spent
+14 minutes and about $0.75 refining a finished package).
+
+- Deliverable folders come from the task text: paths through an `output/`, `outputs/`,
+  `deliverables/`, `submission/` or `out/` folder. Every 3 turns the harness fingerprints them
+  (paths, sizes, modification times).
+- Settled: deliverables exist and have not changed for `PLATEAU_TURNS / 2` turns, and the
+  requirements check has not been asked for yet: it is asked for now.
+- Ready: checklist all `[x]` and no open Scenarios problems. The deliverables are saved
+  (`tar`, `/tmp/claude-code/snapshots/`) and the agent gets a finish proposal: fix only what is
+  materially wrong, otherwise finish. A later state that is still ready replaces the copy.
+- After ready the agent is stopped (summary without tools) when the deliverables have not
+  changed for `PLATEAU_TURNS` (8) turns, or when it has spent `POLISH_FRAC` (0.25) of the cost at
+  ready since then (at least $0.25).
+- At the end, if the deliverables changed after the last copy and are missing or no longer pass
+  the checklist and Scenarios, the copy is restored.
+
 ## Results (wind-diaphragm-shear)
 
 | Run | Score | Notes |

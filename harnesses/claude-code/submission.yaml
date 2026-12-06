@@ -16,3 +16,7 @@ env:
   # finish gate: rounds sent back for open checklist items; reminder this long before the end
   GATE_ROUNDS: "2"
   GATE_AT_SEC: "900"
+  # tail stop: after the deliverables are ready, wrap up when they are unchanged this many turns,
+  # or when this share of the cost at ready has been spent since (at least $0.25)
+  PLATEAU_TURNS: "8"
+  POLISH_FRAC: "0.25"

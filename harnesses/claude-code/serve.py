@@ -18,6 +18,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import time
 
 import openai
@@ -67,8 +68,34 @@ GATE_MIN_SEC = 180  # no gate round when less time than this is left before the 
 # finish (with the requirements check if not done yet); at HARD every agent wraps up at once
 SOFT_USD = float(os.environ.get("CC_SOFT_USD") or 0)
 HARD_USD = float(os.environ.get("CC_HARD_USD") or 0)
+# tail stop: once the deliverables exist and the checklist and Scenarios are clean ("ready"),
+# the agent gets a finish proposal and the deliverables are snapshotted; afterwards a plateau
+# (deliverables unchanged for PLATEAU_TURNS turns) or the polish budget (POLISH_FRAC of the cost
+# at ready, at least POLISH_MIN_USD) forces the wrap-up; a worse final state restores the snapshot
+TAIL_EVERY = 3  # turns between checks of the deliverables
+PLATEAU_TURNS = int(os.environ.get("PLATEAU_TURNS", "8"))
+POLISH_FRAC = float(os.environ.get("POLISH_FRAC", "0.25"))
+POLISH_MIN_USD = 0.25
+SNAP_DIR = "/tmp/claude-code/snapshots"
+OUT_NAMES = ("output", "outputs", "deliverables", "submission", "out")
+PATHS = re.compile(r"(?<![\w])(/?(?:[\w.\-]+/)+[\w.\-]*)")
 OPEN_ITEM = re.compile(r"^\s*[-*]\s*\[\s\]\s*(.+)$", re.M)
 DONE_ITEM = re.compile(r"^\s*[-*]\s*\[[xX]\]", re.M)
+
+
+def deliverable_dirs(instruction, workdir):
+  """Folders the task names for its deliverables (an output/ or deliverables/ folder)."""
+  dirs = []
+  for p in PATHS.findall(instruction or ""):
+    parts = p.rstrip("/").split("/")
+    for n, part in enumerate(parts):
+      if part.lower() in OUT_NAMES and (n < len(parts) - 1 or p.endswith("/") or "." not in part):
+        d = "/".join(parts[:n + 1])
+        d = d if d.startswith("/") else os.path.normpath(os.path.join(workdir or "/", d))
+        if d not in dirs and not any(d.startswith(x + "/") for x in dirs):
+          dirs.append(d)
+        break
+  return dirs[:4]
 
 
 def marked(messages):
@@ -115,6 +142,11 @@ class Agent:
     self.gate_rounds = 0  # times sent back for a missing or open checklist
     self.gate_reminded = False
     self.budget_warned = False
+    self.deliv = []  # deliverable folders (main agent; set by solve)
+    self.fp, self.fp_turn = None, 0  # deliverables fingerprint and the turn it last changed
+    self.ready = None  # {"turn", "usd", "fp", "snap"} once ready to finish
+    self.settled_nudged = False
+    self.stop_reason = ""
 
   def left(self):
     return None if self.deadline is None else self.deadline - time.monotonic()
@@ -267,6 +299,75 @@ class Agent:
       return []
     return [f"Scenarios: {p}" for p in st.get("problems", [])]
 
+  # -- tail stop ---------------------------------------------------------------------
+  async def fingerprint(self):
+    """(hash of paths, sizes and mtimes, number of files) of the deliverable folders."""
+    dirs = " ".join(shlex.quote(d) for d in self.deliv)
+    r = await self.tools.sh(f"find {dirs} -type f ! -name .keep -printf '%p %s %T@\\n' 2>/dev/null "
+                            f"| sort | md5sum | cut -c1-12; "
+                            f"find {dirs} -type f ! -name .keep 2>/dev/null | wc -l", 60)
+    lines = (r.get("output") or "").strip().splitlines()
+    try:
+      return lines[-2], int(lines[-1])
+    except (IndexError, ValueError):
+      return None, 0
+
+  async def ready_now(self):
+    text = await self.checklist()
+    if not text or OPEN_ITEM.search(text) or not DONE_ITEM.search(text):
+      return False
+    return not await self.scenario_problems()
+
+  async def snapshot(self):
+    path = f"{SNAP_DIR}/{self.turn:04d}.tar"
+    rel = " ".join(shlex.quote(d.lstrip("/")) for d in self.deliv)
+    r = await self.tools.sh(f"mkdir -p {SNAP_DIR} && for d in {rel}; do [ -e \"/$d\" ] && echo \"$d\"; "
+                            f"done | tar -C / -cf {path} -T -", 120)
+    return path if r.get("exit_code") == 0 else None
+
+  async def tail(self):
+    """Reminder text, or sets stop_reason; called after tool results (main agent)."""
+    if self.label != "main" or not self.deliv or self.turn % TAIL_EVERY:
+      return ""
+    fp, count = await self.fingerprint()
+    if fp != self.fp:
+      self.fp, self.fp_turn = fp, self.turn
+    if not count:
+      return ""
+    if self.ready is None:
+      if await self.ready_now():
+        snap = await self.snapshot()
+        self.ready = {"turn": self.turn, "usd": LEDGER["usd"], "fp": fp, "snap": snap}
+        await self.log(f"tail: ready at ${LEDGER['usd']:.2f} (snapshot {snap}); finish proposal")
+        return prompts.FINISH_PROPOSAL
+      if (not self.settled_nudged and not self.gated and not self.gate_reminded
+          and self.turn - self.fp_turn >= PLATEAU_TURNS // 2):
+        self.settled_nudged = self.gate_reminded = True
+        await self.log("tail: deliverables settled; requirements check asked for")
+        return prompts.SETTLED_REMINDER.format(gate=self.gate_prompt())
+      return ""
+    if fp != self.ready["fp"] and await self.ready_now():  # still ready after changes: new copy
+      self.ready.update(fp=fp, snap=await self.snapshot() or self.ready["snap"])
+    spent = LEDGER["usd"] - self.ready["usd"]
+    if self.turn - self.fp_turn >= PLATEAU_TURNS:
+      self.stop_reason = f"no change to the deliverables in {self.turn - self.fp_turn} turns"
+    elif spent > max(POLISH_MIN_USD, POLISH_FRAC * self.ready["usd"]):
+      self.stop_reason = f"${spent:.2f} spent since they were ready"
+    if self.stop_reason:
+      await self.log(f"tail stop: {self.stop_reason}")
+    return ""
+
+  async def finalize(self):
+    """Restores the ready snapshot when the final deliverables are missing or no longer pass."""
+    if not self.ready or not self.ready.get("snap"):
+      return
+    fp, count = await self.fingerprint()
+    if fp == self.ready["fp"] or (count and await self.ready_now()):
+      return
+    r = await self.tools.sh(f"tar -C / -xf {shlex.quote(self.ready['snap'])}", 120)
+    await self.log(f"tail: final deliverables {'missing' if not count else 'no longer pass'}; "
+                   f"restored {self.ready['snap']} (exit {r.get('exit_code')})")
+
   # -- compaction -------------------------------------------------------------------
   async def compact(self):
     """Replaces the conversation with a structured summary (Claude Code's auto-compact)."""
@@ -297,14 +398,18 @@ class Agent:
   async def run(self):
     nudges, head, waits = 0, "", iter(RETRY_WAITS)
     wrap_msg = {"role": "user", "content": prompts.WRAP_UP}
+    stop_msg = None
     while True:
       left = self.left()
       broke = bool(HARD_USD) and LEDGER["usd"] >= HARD_USD
-      wrap = broke or (left is not None and left < self.wrap_sec)
+      wrap = broke or bool(self.stop_reason) or (left is not None and left < self.wrap_sec)
+      if self.stop_reason and stop_msg is None:
+        stop_msg = {"role": "user", "content": prompts.TAIL_STOP.format(reason=self.stop_reason)}
+        self.messages.append(dict(stop_msg))
       if broke and not getattr(self, "broke_logged", False):
         self.broke_logged = True
         await self.log(f"cost stop: ${LEDGER['usd']:.2f} >= ${HARD_USD:.2f}; wrapping up")
-      if wrap and self.messages[-1:] != [wrap_msg]:
+      if wrap and self.messages[-1:] not in ([wrap_msg], [stop_msg]):
         self.messages.append(dict(wrap_msg))
       if left is not None and left < 5:
         return self.final
@@ -363,7 +468,7 @@ class Agent:
       results = await self.run_calls(turn["tool_calls"])
       for call, content in zip(turn["tool_calls"], results):
         self.messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
-      note = self.reminders()
+      note = "\n".join(x for x in (self.reminders(), await self.tail()) if x)
       if note:
         self.messages[-1]["content"] += "\n" + note
       if prompt_tokens > COMPACT_AT_TOKENS:
@@ -381,7 +486,10 @@ async def solve(session):
   await agent.tools.setup((HERE / "extract.py").read_bytes())
   await session.write_file(INSPECT, (HERE / "inspect_deliverables.py").read_bytes())
   await session.write_file(T.SCENARIOS, (HERE / "scenarios.py").read_bytes())
+  agent.deliv = deliverable_dirs(session.instruction, session.workdir)
+  await session.log(f"[main] deliverable folders: {agent.deliv}")
   final = await agent.run()
+  await agent.finalize()
   session.final_message = final or session.final_message
   return session.final_message
 
