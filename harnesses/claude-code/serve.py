@@ -61,6 +61,7 @@ MAIN_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite", "Tas
 # requirement and writes the checklist; open items send it back (at most GATE_ROUNDS times)
 INSPECT = "/tmp/claude-code/inspect_deliverables.py"
 REQ_FILE = "/tmp/claude-code/requirements.md"
+LEDGER_MD = "/tmp/claude-code/ledger.md"  # requirements applied, kept by the agent (system prompt)
 GATE_ROUNDS = int(os.environ.get("GATE_ROUNDS", "2"))
 GATE_AT_SEC = int(os.environ.get("GATE_AT_SEC", "900"))  # reminder this long before the end
 GATE_MIN_SEC = 180  # no gate round when less time than this is left before the wrap-up
@@ -246,7 +247,7 @@ class Agent:
 
   # -- finish gate -------------------------------------------------------------------
   def gate_prompt(self):
-    return prompts.FINISH_GATE.format(inspect=INSPECT, req_file=REQ_FILE)
+    return prompts.FINISH_GATE.format(inspect=INSPECT, req_file=REQ_FILE, ledger=LEDGER_MD)
 
   async def checklist(self):
     try:
@@ -265,12 +266,16 @@ class Agent:
     if not self.gated and not self.gate_reminded:
       self.gated = True
       await self.log("finish gate: requirements check asked for")
-      return self.gate_prompt()
+      view, _ = await self.inspect_deliverables()
+      return self.gate_prompt() + (prompts.GATE_INSPECTION.format(view=T.clip(view, 6000))
+                                   if view else "")
     self.gated = True
     text = await self.checklist()
     open_items = OPEN_ITEM.findall(text or "")
     done = len(DONE_ITEM.findall(text or ""))
     open_items += await self.scenario_problems()
+    view, warnings = await self.inspect_deliverables()
+    open_items += [f"Deliverables: {w.replace('WARNING', '').strip(' :')}" for w in warnings]
     if done and not open_items:
       await self.log(f"finish gate passed ({done} requirements checked)")
       return None
@@ -280,14 +285,27 @@ class Agent:
       return None
     self.gate_rounds += 1
     items = "\n".join(f"- [ ] {i.strip()[:300]}" for i in open_items[:30])
+    if view:
+      items += prompts.GATE_INSPECTION.format(view=T.clip(view, 6000))
     if not done and not OPEN_ITEM.findall(text or ""):
       problem = "does not exist or has no checklist items"
       items = self.gate_prompt() + ("\n" + items if items else "")
     else:
-      problem = f"and the scenario checks leave {len(open_items)} open item(s)"
+      problem = f"and the harness's checks leave {len(open_items)} open item(s)"
     await self.log(f"finish gate: {problem}")
     return prompts.GATE_OPEN.format(req_file=REQ_FILE, problem=problem, inspect=INSPECT,
                                     items=items)
+
+  async def inspect_deliverables(self):
+    """(inspector output, its WARNING lines) for the files in the deliverable folders."""
+    if not self.deliv:
+      return "", []
+    dirs = " ".join(shlex.quote(d) for d in self.deliv)
+    r = await self.tools.sh(f"find {dirs} -type f ! -name .keep -print0 2>/dev/null | "
+                            f"xargs -0 -r python3 {INSPECT}", 180)
+    text = (r.get("output") or "").strip()
+    warnings = [l.strip() for l in text.splitlines() if "WARNING" in l]
+    return text, warnings
 
   async def scenario_problems(self):
     """Open items from the Scenarios folder, if the agent set one up."""

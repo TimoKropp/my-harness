@@ -7,6 +7,10 @@ page size in points and inches, the first lines of each page; xlsx: every sheet 
 header row, number of data rows and the first data row; csv: header and row count; md/txt:
 headings and every table's header row with its row count; docx: headings; dxf: layers with
 entity counts and text count. A library that is missing is reported, not fatal.
+
+WARNING lines flag what strict readers commonly reject: a PDF too short to show the work (fewer
+than SHORT_PDF_PAGES pages), blank or placeholder cells (TBD, N/A, TODO, ...) in data rows, and
+markdown tables without the separator line under the header.
 """
 
 import csv
@@ -17,6 +21,9 @@ import sys
 import tempfile
 import zipfile
 
+SHORT_PDF_PAGES = 4
+PLACEHOLDERS = {"tbd", "n/a", "na", "todo", "tba", "?", "xxx", "placeholder", "-", "--", "none"}
+
 
 def pdf(path):
   try:
@@ -25,6 +32,10 @@ def pdf(path):
     return ["pypdf missing"]
   r = pypdf.PdfReader(path)
   out = [f"pages: {len(r.pages)}"]
+  if len(r.pages) < SHORT_PDF_PAGES:
+    out.append(f"WARNING: only {len(r.pages)} page(s): a calculation package or report must show "
+               "the work (inputs, method, equations, intermediate and final values) for every "
+               "required section; a summary this short is often rejected as incomplete")
   for n, page in enumerate(r.pages[:40], 1):
     box = page.mediabox
     w, h = float(box.width), float(box.height)
@@ -48,9 +59,14 @@ def xlsx(path):
       continue
     out.append(f"  [{ws.title}] header: {list(rows[0])}")
     out.append(f"  [{ws.title}] data rows: {len(rows) - 1}; first: {list(rows[1]) if len(rows) > 1 else None}")
-    empty = sum(1 for r in rows[1:] for v in r if v in (None, ""))
+    width = len(rows[0])
+    empty = sum(1 for r in rows[1:] for v in list(r)[:width] if v is None or str(v).strip() == "")
+    holders = sum(1 for r in rows[1:] for v in r
+                  if isinstance(v, str) and v.strip().lower() in PLACEHOLDERS)
     if empty:
-      out.append(f"  [{ws.title}] empty cells in data rows: {empty}")
+      out.append(f"  WARNING [{ws.title}]: {empty} blank cell(s) in data rows")
+    if holders:
+      out.append(f"  WARNING [{ws.title}]: {holders} placeholder value(s) (TBD, N/A, ...)")
   return out
 
 
@@ -70,6 +86,9 @@ def table_text(text):
     rows = len(block) - (2 if sep else 1)
     out.append(f"table ({rows} rows, {'with' if sep else 'no'} separator line): {block[0]}"
                + (f" | first row: {block[2 if sep else 1]}" if rows > 0 else ""))
+    if not sep and len(block) > 1:
+      out.append("WARNING: table without the |---| separator line under its header: markdown "
+                 "readers do not parse it as a table")
   return out
 
 

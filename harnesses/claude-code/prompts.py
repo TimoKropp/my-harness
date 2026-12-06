@@ -31,6 +31,10 @@ reference method with agreement tolerances, then run it. A benchmark example pas
 prove the model: the checks must hold for every case. Investigate every failure rather than \
 loosening the check. Build all deliverables from its results.json and governing.json with one \
 script, and rerun that script after every model change.
+- Keep a ledger of every requirement you apply, as you find and use it: one line in \
+/tmp/claude-code/ledger.md per rule (document id, clause or section, the requirement in its own \
+words, value, units, what it binds). Registers, compliance tables and design-basis tables are \
+built from it, so a rule you used but did not log is lost from them.
 - Use Task to delegate a self-contained search or analysis to a subagent: it works in its own \
 context and returns only its report, which keeps yours small. subagent_type "explore" is \
 read-only (find and summarize information across many files); "general" can also write files \
@@ -117,15 +121,26 @@ way a strict automated parser would read them.
 criteria, templates, examples): file names and locations, archive layout, file formats, page \
 size and page count, required sections or headings, sheet names, column headers and their order, \
 table layouts shown in examples (copy the example's exact form), units and number formats, \
-coverage (every case, scenario, item or line the task names), limits the values must meet. \
-Cite the source of each.
+coverage (every case, scenario, item or line the task names), limits the values must meet, \
+and every rule in how the task says it is graded or rejected. Cite the source of each.
 2. Look at the deliverables as they are on disk, not from memory: run \
 `python3 {inspect} <files or zip>`, which shows pages, sheets, headers, row counts, headings \
 and tables, and use code for anything it does not show.
 3. Write the checklist to {req_file}, one line per requirement: \
 `- [x] requirement | source | how it was verified` or `- [ ] requirement | source | what is wrong`.
-4. Fix every open item, rebuild the deliverables, inspect again and update the checklist. When \
-nothing is open, reply with your summary."""
+4. Substance, not only form: a calculation package or report shows the work for every required \
+section (inputs with sources, method, equations, intermediate and final values), not a summary. \
+A register, compliance matrix or traceability table has one row per requirement you applied \
+(your ledger, {ledger}, plus everything in this checklist), citing the exact document id and \
+clause, describing the requirement in that clause's own words, with its value and units; a vague \
+or missing row is lost credit.
+5. Fix every open item, rebuild the deliverables, inspect again and update the checklist. When \
+nothing is open, reply with your summary. WARNING lines from the inspector count as open items."""
+
+GATE_INSPECTION = """
+
+The harness inspected the deliverables as they are on disk now:
+{view}"""
 
 GATE_OPEN = """{req_file} {problem}. Fix these, rebuild the deliverables, run \
 `python3 {inspect}` on them again, update the checklist, then reply with your summary.

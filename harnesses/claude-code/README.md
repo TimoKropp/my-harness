@@ -50,6 +50,18 @@ PDF where the specification asks for 4+, governing-scenario tables the grader co
   parser sees them, zip members included: pdf pages and page size, xlsx sheets, headers and row
   counts, markdown headings and tables (with or without the separator line), docx headings, dxf
   layers. Generic, no task knowledge.
+- The harness also runs the inspector on the deliverable folders itself and attaches its view to
+  every gate message. Its WARNING lines count as open items: a PDF under 4 pages (a calculation
+  package must show the work, not summarise it), blank or placeholder cells (TBD, N/A, ...) in
+  spreadsheet data rows, markdown tables without the `|---|` line under the header. Added after
+  wind trial 3 shipped a 2-page calculation PDF that its own checklist had passed.
+- Registers: the system prompt asks for a ledger of every requirement applied
+  (`/tmp/claude-code/ledger.md`: document id, clause, the requirement in its own words, value,
+  units, what it binds), and the gate asks for registers and compliance tables built from it, one
+  row per rule. Wind trial 3 satisfied 28 of 36 constraint families in a scenario but was credited
+  for 7: the grader counts a family only when its governing clauses are in the register, and the
+  register had 18 credited rows (14 more were genuine but unindexed clauses, 8 named the clause but
+  not the requirement it sets).
 - When it tries to end again, the harness reads the checklist: all `[x]` lets it finish; a
   missing checklist or `[ ]` items send it back with those items, at most `GATE_ROUNDS` (2) times.
 - If the agent has not tried to end `GATE_AT_SEC` (900 s) before the time limit, the
