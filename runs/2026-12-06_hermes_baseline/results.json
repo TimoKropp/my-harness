@@ -1,0 +1,34 @@
+{
+  "submission": "hermes",
+  "model": "google-cloud/gemini-3.8-flash",
+  "score": 0.101587,
+  "complete": true,
+  "unmeasured": [],
+  "judge_model": "gemini-3.8-flash",
+  "date": "2026-12-06T17:09:56Z",
+  "submission_dir": "/home/kropp_timo/my-harness/harnesses/hermes",
+  "model_base_url": null,
+  "no_export": true,
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "tasks": [
+    {
+      "id": "wind-diaphragm-shear",
+      "score": 0.101587,
+      "reward": 0.101587,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1371,
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__xTj63fz",
+      "tokens": {
+        "input": 10602045,
+        "cache": 10088131,
+        "output": 158935
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    }
+  ]
+}

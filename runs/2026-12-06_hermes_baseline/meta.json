@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-06_hermes_baseline",
+  "date": "2026-12-06T17:09:56Z",
+  "source_run": "hermes-20261206-164609",
+  "harness_base": "hermes",
+  "harness_commit": "n/a",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-3.8-flash",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.101587
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.101587,
+      "reward": 0.101587,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1371,
+      "tokens": {
+        "input": 10602045,
+        "cache": 10088131,
+        "output": 158935
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__xTj63fz"
+    }
+  },
+  "mean_score": 0.101587,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 1371,
+  "tokens": {
+    "input": 10602045,
+    "cache": 10088131,
+    "output": 158935
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Hermes-Agent-Wrapper (PLE-Sample hermes-opus) mit budget-Plugin ($2.3/$2.7, 50/60 min); kein Limit erreicht (Ende nach 1365 s, 107 Modellaufrufe). Listenpreis-Kosten $1.74 aus dem Plugin-Ledger, daher nicht in cost_usd."
+}
