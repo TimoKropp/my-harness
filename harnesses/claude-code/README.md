@@ -121,6 +121,10 @@ Not part of Claude Code; aims at the stretch after the deliverables are final (t
 - After ready the agent is stopped (summary without tools) when the deliverables have not
   changed for `PLATEAU_TURNS` (8) turns, or when it has spent `POLISH_FRAC` (0.25) of the cost at
   ready since then (at least $0.25).
+- Deliverables first: while no deliverable file exists, the agent is told to write a complete
+  first version once it has spent `FIRST_USD` ($0.80, list price) or `FIRST_SEC` (1500 s), and
+  again, more firmly, at twice either. Wind trial 4 wrote its package at step ~350 of 366; a run
+  stopped earlier (trial 2) had none.
 - At the end, if the deliverables changed after the last copy and are missing or no longer pass
   the checklist and Scenarios, the copy is restored.
 

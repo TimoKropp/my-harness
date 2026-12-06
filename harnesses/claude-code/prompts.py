@@ -172,3 +172,14 @@ restored at the end.
 
 TAIL_STOP = """Stop now: the deliverables have been ready for a while ({reason}). Do not change \
 them further. Reply with your summary."""
+
+FIRST_DRAFT = ["""<system-reminder>No deliverable exists yet (${usd:.2f} and {minutes} minutes \
+spent; expected in {dirs}). Write a complete first version of every deliverable now, in the \
+required format and location, from what you have: an imperfect complete package earns partial \
+credit, a missing one earns none. Then improve it in place; rebuild it after every change. Keep \
+it complete at all times.
+</system-reminder>""", """<system-reminder>Still no deliverable after ${usd:.2f} and {minutes} \
+minutes. Stop the analysis now and write the complete package in {dirs} with your current \
+results, before anything else. Unfinished parts go in with your best current values and a note.
+</system-reminder>"""]
+

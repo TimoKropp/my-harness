@@ -78,6 +78,10 @@ PLATEAU_TURNS = int(os.environ.get("PLATEAU_TURNS", "8"))
 POLISH_FRAC = float(os.environ.get("POLISH_FRAC", "0.25"))
 POLISH_MIN_USD = 0.25
 SNAP_DIR = "/tmp/claude-code/snapshots"
+# deliverables first: no deliverable files yet after FIRST_USD (list price) or FIRST_SEC -> the
+# agent is told to write a complete first version now; again, more firmly, at twice either
+FIRST_USD = float(os.environ.get("FIRST_USD", "0.8"))
+FIRST_SEC = float(os.environ.get("FIRST_SEC", "1500"))
 OUT_NAMES = ("output", "outputs", "deliverables", "submission", "out")
 PATHS = re.compile(r"(?<![\w])(/?(?:[\w.\-]+/)+[\w.\-]*)")
 OPEN_ITEM = re.compile(r"^\s*[-*]\s*\[\s\]\s*(.+)$", re.M)
@@ -148,6 +152,8 @@ class Agent:
     self.ready = None  # {"turn", "usd", "fp", "snap"} once ready to finish
     self.settled_nudged = False
     self.stop_reason = ""
+    self.started = time.monotonic()
+    self.first_nudges = 0  # deliverables-first reminders given
 
   def left(self):
     return None if self.deadline is None else self.deadline - time.monotonic()
@@ -351,7 +357,7 @@ class Agent:
     if fp != self.fp:
       self.fp, self.fp_turn = fp, self.turn
     if not count:
-      return ""
+      return await self.first_draft()
     if self.ready is None:
       if await self.ready_now():
         snap = await self.snapshot()
@@ -373,6 +379,20 @@ class Agent:
       self.stop_reason = f"${spent:.2f} spent since they were ready"
     if self.stop_reason:
       await self.log(f"tail stop: {self.stop_reason}")
+    return ""
+
+  async def first_draft(self):
+    """Reminder to write a complete first version when none exists after a share of the budget."""
+    if self.first_nudges >= 2:
+      return ""
+    k = self.first_nudges + 1  # thresholds: 1x, then 2x
+    spent, elapsed = LEDGER["usd"], time.monotonic() - self.started
+    if (FIRST_USD and spent >= k * FIRST_USD) or (FIRST_SEC and elapsed >= k * FIRST_SEC):
+      self.first_nudges = k
+      await self.log(f"first draft: no deliverables after ${spent:.2f}, {elapsed / 60:.0f} min "
+                     f"(reminder {k})")
+      return prompts.FIRST_DRAFT[k - 1].format(usd=spent, minutes=int(elapsed // 60),
+                                               dirs=", ".join(self.deliv))
     return ""
 
   async def finalize(self):

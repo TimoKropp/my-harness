@@ -265,7 +265,8 @@ def test_tail_ready_proposal_plateau_and_restore(tmp_path, monkeypatch):
   serve = fresh_serve(monkeypatch)
   serve.LEDGER["usd"] = 1.0
   agent, out = tail_agent(serve, tmp_path, monkeypatch)
-  assert turns(agent, 3) == []  # no deliverables yet
+  notes = turns(agent, 3)  # no deliverables yet, $1.00 spent: write a first version
+  assert len(notes) == 1 and "Write a complete first version" in notes[0]
   (out / "submission.zip").write_text("v1")
   notes = turns(agent, 15)  # settled, no checklist: the requirements check is asked for once
   assert len(notes) == 1 and "requirements check now" in notes[0] and agent.gate_reminded
@@ -300,3 +301,25 @@ def test_tail_polish_budget_and_good_final_state_kept(tmp_path, monkeypatch):
   asyncio.run(agent.finalize())
   assert (out / "submission.zip").read_text() == "v6"  # still passes: kept
   serve.LEDGER["usd"] = 0.0
+
+
+def test_deliverables_first(tmp_path, monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  serve.LEDGER["usd"] = 0.5
+  agent, out = tail_agent(serve, tmp_path, monkeypatch)
+  assert turns(agent, 6) == []  # below $0.80 and 25 minutes
+  serve.LEDGER["usd"] = 0.9
+  first = turns(agent, 6)
+  assert len(first) == 1 and "No deliverable exists yet ($0.90" in first[0]
+  assert str(out) in first[0]
+  serve.LEDGER["usd"] = 1.7
+  second = turns(agent, 3)
+  assert len(second) == 1 and "Stop the analysis now" in second[0]
+  serve.LEDGER["usd"] = 5.0
+  assert turns(agent, 9) == []  # two reminders at most
+  (tmp_path / "b").mkdir()
+  agent2, _ = tail_agent(serve, tmp_path / "b", monkeypatch)
+  serve.LEDGER["usd"] = 0.0
+  agent2.started -= serve.FIRST_SEC + 1  # time alone also triggers it
+  assert "No deliverable exists yet" in turns(agent2, 3)[0]
+

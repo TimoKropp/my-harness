@@ -20,3 +20,5 @@ env:
   # or when this share of the cost at ready has been spent since (at least $0.25)
   PLATEAU_TURNS: "8"
   POLISH_FRAC: "0.25"
+  FIRST_USD: "0.8"
+  FIRST_SEC: "1500"
