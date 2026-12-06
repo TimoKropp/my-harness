@@ -3,7 +3,7 @@
   "date": "2026-12-06T19:05:40Z",
   "source_run": "opencode-20261206-182840",
   "harness_base": "opencode",
-  "harness_commit": "n/a",
+  "harness_commit": "f0d065732589a389ca77427cd2ef03aca93835ac",
   "harness_dirty": false,
   "harness_tree": "n/a",
   "model": "google-cloud/gemini-3.8-flash",
@@ -48,5 +48,6 @@
     "output": 171281
   },
   "cost_usd": "n/a",
-  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). OpenCode-1.19.6-Wrapper (Tools per MCP im Task-Container) mit Budget-Stop ($2.3/$2.7, 50/60 min); Soft-Limit nach 2074 s bei $2.32 erreicht, danach selbst beendet (131 Modellschritte, 130 Tool-Aufrufe). Listenpreis-Kosten $2.60 aus dem Ledger, daher nicht in cost_usd."
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). OpenCode-1.19.6-Wrapper (Tools per MCP im Task-Container) mit Budget-Stop ($2.3/$2.7, 50/60 min); Soft-Limit nach 2074 s bei $2.32 erreicht, danach selbst beendet (131 Modellschritte, 130 Tool-Aufrufe). Listenpreis-Kosten $2.60 aus dem Ledger, daher nicht in cost_usd.",
+  "harness_commit_source": "git (eval run with --no-export, no export.json)"
 }

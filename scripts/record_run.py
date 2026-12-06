@@ -21,6 +21,11 @@ written as "n/a"):
     (set them the same way you set them for the run; unset means "n/a", i.e.
     the harness default applied)
   - cost: only what you pass with --cost-usd (eval/run.py records no cost)
+  - list-price cost (derived, not billed): the run's tokens times LIST_PRICES
+    below (uncached input, cached input, output); n/a for a model not listed
+  - score per USD: mean score / list-price cost (one price basis for all runs)
+
+  python scripts/record_run.py --rebuild   re-renders runs.csv and RUNS.md only
 
 Run artifacts are copied to runs/<run-id>/artifacts/, a path the kit leaves
 out of the harness bundle. The entry's top-level artifacts/ (the submission)
@@ -52,10 +57,37 @@ BASE_COLUMNS = [
     "run_id", "date", "harness_base", "harness_commit", "model",
     "reasoning_effort", "max_output_tokens", "max_turns", "time_budget_sec",
     "attempts", "n_tasks", "n_measured", "mean_score", "runtime_sec",
-    "tokens_input", "tokens_cache", "tokens_output", "cost_usd", "source_run",
+    "tokens_input", "tokens_cache", "tokens_output", "cost_usd",
+    "cost_list_usd", "score_per_usd", "source_run",
     "note",
 ]
 SCORE_PREFIX = "score:"
+
+
+# USD per token (uncached input, cached input, output) by model_api; Vertex AI
+# global endpoint, introductory prices until 2026-12-31 (as of 2026-12-04, from
+# lab-v1 config/prices.json). tokens_input includes the cached tokens.
+LIST_PRICES = {
+    "google-cloud/gemini-3.8-flash": (7.5e-7, 7.5e-8, 3.75e-6),
+}
+
+
+def derived(row: dict) -> dict:
+  """Adds the list-price cost and score per USD to a CSV row (strings)."""
+  price = LIST_PRICES.get(row.get("model", ""))
+  try:
+    inp, cache, out = (int(row[k]) for k in ("tokens_input", "tokens_cache", "tokens_output"))
+  except (KeyError, ValueError):
+    price = None
+  cost = None
+  if price:
+    cost = (inp - cache) * price[0] + cache * price[1] + out * price[2]
+  row["cost_list_usd"] = f"{cost:.2f}" if cost else NA
+  try:
+    row["score_per_usd"] = f"{float(row['mean_score']) / cost:.4f}" if cost else NA
+  except (KeyError, ValueError):
+    row["score_per_usd"] = NA
+  return row
 
 
 def load_json(path: pathlib.Path):
@@ -208,12 +240,14 @@ def csv_row(meta: dict) -> dict:
   }
   for t, s in meta["scores"].items():
     row[SCORE_PREFIX + t] = s
-  return {k: fmt(v) for k, v in row.items()}
+  return derived({k: fmt(v) for k, v in row.items()})
 
 
 def write_csv(rows: list[dict]) -> list[str]:
   tasks = sorted({k for r in rows for k in r if k.startswith(SCORE_PREFIX)})
   cols = BASE_COLUMNS + tasks
+  for r in rows:
+    derived(r)
   rows.sort(key=lambda r: (r["date"], r["run_id"]), reverse=True)
   with CSV_PATH.open("w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=cols, restval="", extrasaction="ignore")
@@ -235,10 +269,14 @@ def write_md(rows: list[dict]) -> None:
       "Max-Output-Tokens und Max-Turns heißt `n/a`: beim Eintragen war die "
       "Umgebungsvariable nicht gesetzt (eval/run.py speichert diese Werte nicht; "
       "ohne Variable gilt der Default in `serve.py`).\n\n"
+      "**Kosten** = abgerechnet (nur mit `--cost-usd`). **Listenpreis** = aus den "
+      "Tokens des Laufs berechnet (ungecachter Input, gecachter Input, Output × "
+      "`LIST_PRICES` in `scripts/record_run.py`), nicht abgerechnet. "
+      "**Score/$** = Mean Score / Listenpreis, für alle Läufe auf derselben Preisbasis.\n\n"
   )
   cols = ["Run-ID", "Datum", "Harness-Basis", "Harness-Commit", "Modell",
           "Parameter", "Tasks", "Mean Score", "Score pro Task", "Laufzeit",
-          "Kosten", "Notiz"]
+          "Kosten", "Listenpreis", "Score/$", "Notiz"]
   lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
   for r in rows:
     params = (f"effort={r['reasoning_effort']}, max_out={r['max_output_tokens']}, "
@@ -251,19 +289,30 @@ def write_md(rows: list[dict]) -> None:
     cells = [r["run_id"], r["date"][:10], r["harness_base"], f"`{commit}`",
              r["model"], params, tasks, r["mean_score"],
              f"[meta.json]({r['run_id']}/meta.json)", runtime, cost,
-             r["note"].replace("|", "\\|")]
+             "$" + r["cost_list_usd"] if r["cost_list_usd"] != NA else NA,
+             r["score_per_usd"], r["note"].replace("|", "\\|")]
     lines.append("| " + " | ".join(cells) + " |")
   MD_PATH.write_text(head + "\n".join(lines) + "\n")
 
 
 def main() -> None:
   ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-  ap.add_argument("run", type=pathlib.Path, help="eval/run.py output folder")
+  ap.add_argument("run", type=pathlib.Path, nargs="?", help="eval/run.py output folder")
+  ap.add_argument("--rebuild", action="store_true", help="only re-render runs.csv and RUNS.md")
   ap.add_argument("--run-id", help="default: <YYYY-MM-DD>_<harness>[_<label>]")
   ap.add_argument("--label", help="suffix for the default run id, e.g. baseline")
   ap.add_argument("--note", default="", help="free-text note")
   ap.add_argument("--cost-usd", type=float, help="cost from your billing (else n/a)")
   args = ap.parse_args()
+  if args.rebuild:
+    with CSV_PATH.open(newline="") as f:
+      rows = list(csv.DictReader(f))
+    write_csv(rows)
+    write_md(rows)
+    print(f"rebuilt {CSV_PATH.name} and {MD_PATH.name}: {len(rows)} run(s)")
+    return
+  if args.run is None:
+    ap.error("run folder required (or --rebuild)")
 
   run = args.run.expanduser().resolve()
   if not (run / "results.json").is_file():

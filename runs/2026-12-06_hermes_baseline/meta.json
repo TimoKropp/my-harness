@@ -3,7 +3,7 @@
   "date": "2026-12-06T17:09:56Z",
   "source_run": "hermes-20261206-164609",
   "harness_base": "hermes",
-  "harness_commit": "n/a",
+  "harness_commit": "8d6e91d30c6a29605701fd4ea8494458500281dc",
   "harness_dirty": false,
   "harness_tree": "n/a",
   "model": "google-cloud/gemini-3.8-flash",
@@ -48,5 +48,6 @@
     "output": 158935
   },
   "cost_usd": "n/a",
-  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Hermes-Agent-Wrapper (PLE-Sample hermes-opus) mit budget-Plugin ($2.3/$2.7, 50/60 min); kein Limit erreicht (Ende nach 1365 s, 107 Modellaufrufe). Listenpreis-Kosten $1.74 aus dem Plugin-Ledger, daher nicht in cost_usd."
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Hermes-Agent-Wrapper (PLE-Sample hermes-opus) mit budget-Plugin ($2.3/$2.7, 50/60 min); kein Limit erreicht (Ende nach 1365 s, 107 Modellaufrufe). Listenpreis-Kosten $1.74 aus dem Plugin-Ledger, daher nicht in cost_usd.",
+  "harness_commit_source": "git (eval run with --no-export, no export.json)"
 }
