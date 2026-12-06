@@ -196,7 +196,9 @@ BINOPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
 
 def prepare(expr: str) -> str:
   expr = expr.replace("^", "**").replace("·", "*").replace("×", "*").replace("µ", "u")
-  return NUM_UNIT.sub(r"\1*\2", expr)
+  expr = NUM_UNIT.sub(r"\1*\2", expr)
+  # `in` (inch) is a Python keyword: rename the bare word
+  return re.sub(r"(?<![\w.])in(?!\w)", "inch", expr)
 
 
 def evaluate(expr: str, syms: dict[str, Q] | None = None, trace: list | None = None) -> Q:

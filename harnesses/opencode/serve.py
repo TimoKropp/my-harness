@@ -482,6 +482,7 @@ async def solve(session: taskbridge.Session) -> str:
               session, env, work, events, t0,
           )
       finally:
+        runs, missing_end = skill_runs(skill_log), missing_checks(skill_log)
         if uploader is not None and not uploader.done():
           uploader.cancel()
           with contextlib.suppress(asyncio.CancelledError):
@@ -490,8 +491,8 @@ async def solve(session: taskbridge.Session) -> str:
   led["elapsed_sec"] = round(time.time() - t0, 1)
   summary = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in led.items()}
   summary["gate_rounds"] = gates
-  summary["skill_runs"] = skill_runs(skill_log)
-  summary["checks_missing"] = missing_checks(skill_log)
+  summary["skill_runs"] = runs  # read before the scratch directory is removed
+  summary["checks_missing"] = missing_end
   await session.log("budget: " + json.dumps(summary))
   if led["steps"]:
     await session.usage(

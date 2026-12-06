@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-06_opencode_skills-enforced",
+  "date": "2026-12-06T22:35:21Z",
+  "source_run": "opencode-20261206-220657",
+  "harness_base": "opencode",
+  "harness_commit": "badaf0d",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-3.8-flash",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.093651
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.093651,
+      "reward": 0.093651,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1652,
+      "tokens": {
+        "input": 12775819,
+        "cache": 12165097,
+        "output": 182947
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__woYmWPm"
+    }
+  },
+  "mean_score": 0.093651,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 1652,
+  "tokens": {
+    "input": 12775819,
+    "cache": 12165097,
+    "output": 182947
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Skills erzwungen (Preamble, Reminder, Finish-Gate; 1 Gate-Runde). 13 Skript-Aufrufe: orient dxf/facing, units check (5x, 2 an 'in'-Bug gescheitert), symcheck simplify/equiv, signcheck check. Score sinkt trotz Checks."
+}
