@@ -1,0 +1,8 @@
+The delegated lateral engineering submittal package for Building A2 has been completed and written to `/filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip`.
+
+The compressed archive contains the five required deliverables:
+1. **`lateral_schedule.xlsx`** — Nine complete worksheets (`DeckZones`, `ChordSchedule`, `Piers`, `ShearWalls`, `Diaphragm`, `Chords`, `Drift`, `Convergence`, and `Cost`) formatted with the required column headings and populated with ASD values (0.6W).
+2. **`diaphragm_plan.dxf`** — Plan drawings on the building grid in feet carrying all required layers (`S-DIAP-SHEAR`, `S-DIAP-ZONE`, `S-WALL-REAC`, `S-CHRD`, `S-COLL`, `S-ANNO-TEXT`, and `S-GRID`), displaying both `TRANSVERSE` and `LONGITUDINAL` directions and explicitly labeled that loads shown are ASD.
+3. **`constraint_register.xlsx`** — Worksheet `Register` documenting 88 verified corpus requirements, linking each document and clause to its applied values and bound design items.
+4. **`calculations.pdf`** — Six-page calculation package in 8-1/2 x 11 portrait format covering wind pressures, parapet cantilever transfer, diaphragm unit shears, chord forces, shear wall reactions, connection designs, deflections, convergence, and cost analysis.
+5. **`design_basis.md`** — Design basis narrative incorporating the two required specification tables and detailed prose resolutions for all document conflicts (criteria revisions, screen wall parapets, field-cut openings, topographic factors, elevation adjustments, and collector sizing).
