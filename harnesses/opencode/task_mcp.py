@@ -80,7 +80,11 @@ REQUIRED_SKILLS = [
     s for s in os.environ.get("REQUIRED_SKILLS", "").split(",") if s.strip()
 ]
 REMIND_EVERY = int(_num("SKILL_REMIND_EVERY") or 20)
-SKILL_RE = re.compile(r"(?:^|[/\s])(orient|signcheck|symcheck|units)\.py\b")
+SKILL_RE = re.compile(
+    r"(?:^|[/\s])(orient|signcheck|symcheck|units)\.py\b([^\n;&|]*)"
+)
+# Calls that only show usage, a template or the unit list are no check.
+NO_CHECK_ARGS = {"", "-h", "--help", "help", "template", "list"}
 SKILL_NOTE = (
     "<checks>Required checks not run yet: {missing}. Before you write the final"
     " deliverables, load each skill and run its script with task_shell on your"
@@ -465,11 +469,15 @@ def log_skill_runs(command: str, exit_code: Any) -> None:
   if not SKILL_LOG:
     return
   found = set()
-  for script in SKILL_RE.findall(command):
-    if script in SKILL_SCRIPTS:
-      found.add(SKILL_SCRIPTS[script])
-      if script == "symcheck" and "--units" in command:
-        found.add("si-units")  # symcheck --units runs the SI unit check
+  for script, rest in SKILL_RE.findall(command):
+    args = rest.split()
+    if script not in SKILL_SCRIPTS or not args or args[0] in NO_CHECK_ARGS:
+      continue
+    if any(a in ("-h", "--help") for a in args):
+      continue
+    found.add(SKILL_SCRIPTS[script])
+    if script == "symcheck" and "--units" in args:
+      found.add("si-units")  # symcheck --units runs the SI unit check
   if not found:
     return
   with open(SKILL_LOG, "a") as f:

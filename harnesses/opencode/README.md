@@ -58,7 +58,8 @@ be loaded. Three layers:
    calculations, directions, signs or units; simple file tasks need none); each skill
    description starts with "Required check (run its script)".
 2. `task_mcp.py` records every `task_shell` command that runs `orient.py`, `signcheck.py`,
-   `symcheck.py` or `units.py` (`symcheck.py --units` counts for `si-units`) in `SKILL_LOG`, with
+   `symcheck.py` or `units.py` (`symcheck.py --units` counts for `si-units`; calls with only `--help`, `template`, `list` or no
+   arguments do not count) in `SKILL_LOG`, with
    the exit code (0 or 1 count as a run; 1 = the check found problems). While a required check has
    no run, from the 20th tool call on (`SKILL_REMIND_EVERY`) results of `task_write_file`/
    `task_edit_file` and every 20th tool call carry a reminder naming the missing checks.
