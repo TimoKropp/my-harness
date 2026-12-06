@@ -117,6 +117,8 @@ Not part of Claude Code; aims at the stretch after the deliverables are final (t
 | Run | Score | Notes |
 |---|---|---|
 | wind-1 (2026-12-05) | 0.159 (graded offline) | Stopped by the $3 watchdog at 50 min, before Harbor graded it. The captured `submission.zip` was graded with `eval/run.py --artifacts` on a scratch entry. Register: precision 0.87, hard recall 0.70, 39 rows, 5 wrong. Design not feasible everywhere (mean h 0.42), so the 0.6·O' term paid 0. 134+ main-agent calls, no subagents; package complete at ~36 min, then kept refining. |
+| wind-2 (2026-12-06) | not graded | Stopped by hand at 36 min (~$1.30): no deliverables. ~50 inline `python3 -c` scripts, compaction at 34 min lost them; model latency 60-110 s per call for the first 15 min. Led to the script auto-save and the tail stop. |
+| wind-3 (2026-12-06) | 0.078 | Ended by itself at ~50 min, $2.40 (time limit raised to 90 min for slow model calls). Scenarios used (12 cases, equilibrium + drift + reference on total reactions, all pass); one compaction survived via saved scripts; ready at $2.35, finish gate passed (21 requirements), ended $0.05 later. Lost points: the same north-wall error as wind-1 (N1 reaction 8.2 vs 17.4 kips; agreement checks compared only totals, so it passed); 2-page PDF (4+ required) not caught by the checklist; register 18 rows (precision 1.0, hard recall 0.36). |
 
 For comparison, the same task: minimal 0.179; autoresearch 0.143 / 0.103 / 0.059 / 0.000 (runs 4–7).
 Open issue: no internal cost or time stop, so the agent never ends once the deliverables exist.
