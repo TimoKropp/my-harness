@@ -1,0 +1,4 @@
+name: budget
+version: 1.0.0
+description: Cost and time stop. Adds up every model call, appends a wrap-up note to tool results at the soft limit, blocks tools at the hard limit.
+kind: standalone

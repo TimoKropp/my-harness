@@ -3,8 +3,25 @@
 Copy of the PLE sample [`hermes-opus`](https://github.com/google-research/ple/tree/main/sample_submissions/hermes-opus)
 (ple commit `5cf736f`, 2026-11-23) as a fresh reference project: an existing agent
 wrapped as a harness, as opposed to our own loops (`basic`, `git-loop`, `claude-code`).
-Changes from the sample (so far: entry `name`, this header, and `model_api` switched to `google-cloud/gemini-3.8-flash` like our other harnesses; Opus hit the Vertex quota, HTTP 429) are in git history; `diff -ru
+Changes from the sample (so far: entry `name`, this header, the `budget/` cost and time stop, and `model_api` switched to `google-cloud/gemini-3.8-flash` like our other harnesses; Opus hit the Vertex quota, HTTP 429) are in git history; `diff -ru
 ~/ple/sample_submissions/hermes-opus harnesses/hermes` shows them.
+
+## Cost and time stop (`budget/`)
+
+Hermes Agent v0.22.2 has no cost limit, and the sample only stops at the task's 6-hour limit. The
+`budget` plugin uses Hermes's plugin hooks to add one:
+
+| Hook | What it does |
+|---|---|
+| `post_api_request`, `post_auxiliary_call` | adds up every model call (agent, subagents, compressor summaries) at list prices (`PRICES` in `serve.py`, or `BUDGET_PRICES`), plus the time since start |
+| `transform_tool_result` | from the soft limit (`BUDGET_SOFT_USD` or `BUDGET_SOFT_SEC`): appends a `<budget>` note to every tool result: finish the deliverables, then answer |
+| `pre_tool_call` | from the hard limit (`BUDGET_HARD_USD` or `BUDGET_HARD_SEC`): blocks every tool call, telling the model to answer now |
+
+`serve.py` also caps Hermes's `--run-budget` at `BUDGET_HARD_SEC + BUDGET_KILL_GRACE_SEC`, and runs a watchdog
+that stops Hermes `BUDGET_KILL_GRACE_SEC` after the hard limit if it is still running. The totals
+(`$HERMES_HOME/budget.json`) are logged at the end as `budget: {...}`, and are used for the usage report
+if Hermes was stopped before it reported tokens. The defaults are the same limits as `claude-code`:
+$2.3/$2.7 and 50/60 min. An unpriced model stops on time only.
 
 ## Run
 
@@ -67,6 +84,7 @@ support it).
 | `submission.yaml` | Clones the pinned `hermes-agent` release (checking its commit), installs it into `/opt/harness/venv` with `uv`, patches it, and runs `serve.py` |
 | `thinking_patch.py` | Install-time patch so Hermes sends Claude's earlier thinking back on the evaluation gateway |
 | `serve.py` | Generates per-task Hermes config, launches `hermes`, and returns its final output |
+| `budget/` | Hermes plugin: cost and time stop (see above) |
 | `task_env/` | Hermes terminal backend plugin that routes shell and file operations to the task container |
 | `taskbridge.py` | Serve protocol and local HTTP relay (shared across Python samples) |
 

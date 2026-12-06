@@ -21,11 +21,14 @@ reached through the local relay.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import os
 import pathlib
 import shutil
 import tempfile
+import time
 from typing import Any
 
 import taskbridge
@@ -98,6 +101,21 @@ DISABLED_TOOLSETS = [
     "connections",
 ]
 
+# Cost and time stop (the `budget` plugin; 0 = off). At SOFT the model is told
+# on every tool result to finish the deliverables and answer; at HARD its tool
+# calls are blocked; KILL_GRACE_SEC after HARD (or after HARD_SEC) hermes is
+# stopped. Cost is at list prices, all calls of the run (subagents and the
+# compressor's summaries included).
+SOFT_USD = float(os.environ.get("BUDGET_SOFT_USD", "2.3"))
+HARD_USD = float(os.environ.get("BUDGET_HARD_USD", "2.7"))
+SOFT_SEC = float(os.environ.get("BUDGET_SOFT_SEC", "3000"))
+HARD_SEC = float(os.environ.get("BUDGET_HARD_SEC", "3600"))
+KILL_GRACE_SEC = float(os.environ.get("BUDGET_KILL_GRACE_SEC", "300"))
+# list prices in USD per token (uncached input, cached input, output) by model
+# id; Vertex AI global endpoint, introductory prices until 2026-12-31. A model
+# not listed (and no BUDGET_PRICES) stops on time only.
+PRICES = {"gemini-3.8-flash": "7.5e-7,7.5e-8,3.75e-6"}
+
 
 def reasoning_effort() -> str:
   """Returns the reasoning level hermes asks the task's model for.
@@ -128,6 +146,62 @@ def run_budget(left: float) -> int:
   """
   wrap_up = taskbridge.time_share(left, BUDGET_MARGIN_SEC, fraction=0.4)
   return max(1, int(wrap_up / 0.8))
+
+
+def budget_env(t0: float) -> dict[str, str]:
+  """Returns the `budget` plugin's settings as environment variables.
+
+  Args:
+    t0: Start of the run (epoch seconds), from which time limits count.
+
+  Returns:
+    The `BUDGET_*` variables for the hermes process.
+  """
+  name = os.environ["MODEL_NAME"].removeprefix("google-cloud/")
+  prices = os.environ.get("BUDGET_PRICES") or PRICES.get(name, "")
+  return {
+      "BUDGET_T0": repr(t0),
+      "BUDGET_SOFT_USD": str(SOFT_USD),
+      "BUDGET_HARD_USD": str(HARD_USD),
+      "BUDGET_SOFT_SEC": str(SOFT_SEC),
+      "BUDGET_HARD_SEC": str(HARD_SEC),
+      "BUDGET_PRICES": prices,
+  }
+
+
+def read_budget(home: pathlib.Path) -> dict[str, Any]:
+  """Returns the `budget` plugin's running totals, or {} before the first call."""
+  try:
+    return json.loads((home / "budget.json").read_text())
+  except (OSError, ValueError):
+    return {}
+
+
+async def watchdog(
+    run: asyncio.Task, home: pathlib.Path, t0: float, session: taskbridge.Session
+) -> None:
+  """Cancels `run` (which stops hermes) KILL_GRACE_SEC after the hard limit.
+
+  The hard limit is HARD_SEC, or the time the plugin recorded the hard cost
+  limit, whichever comes first.
+
+  Args:
+    run: The task running hermes.
+    home: The hermes home directory holding `budget.json`.
+    t0: Start of the run (epoch seconds).
+    session: The active task session, for the log.
+  """
+  while not run.done():
+    await asyncio.sleep(5)
+    hard = read_budget(home).get("hard_at") or {}
+    limits = [s for s in (HARD_SEC, hard.get("sec")) if s]
+    if limits and time.time() - t0 >= min(limits) + KILL_GRACE_SEC:
+      await session.log(
+          f"budget: hermes still running {KILL_GRACE_SEC:.0f} s after the hard"
+          " limit; stopping it"
+      )
+      run.cancel()
+      return
 
 
 def model_provider() -> tuple[str, dict[str, Any], dict[str, str]]:
@@ -223,7 +297,7 @@ def hermes_config(
       "curator": {"enabled": False},
       "security": {"allow_lazy_installs": False},
       "updates": {"check": False},
-      "plugins": {"enabled": ["task_env"]},
+      "plugins": {"enabled": ["task_env", "budget"]},
       "mcp_servers": {
           s["name"]: {"url": relay.mcp_url(s["name"])}
           for s in session.mcp_servers
@@ -284,6 +358,8 @@ async def solve(session: taskbridge.Session) -> str:
   ) as scratch:
     home = pathlib.Path(scratch)
     shutil.copytree(HERE / "task_env", home / "plugins" / "task_env")
+    shutil.copytree(HERE / "budget", home / "plugins" / "budget")
+    t0 = time.time()
     # hermes saves long command output to a local file and points the model at
     # it, but the model's file tools read the task container. A file at that
     # directory's path turns this off.
@@ -307,6 +383,7 @@ async def solve(session: taskbridge.Session) -> str:
       env.update(
           model_env,
           **TIMEOUT_ENV,
+          **budget_env(t0),
           HERMES_HOME=str(home),
           TERMINAL_ENV="task",
           TERMINAL_CWD=session.workdir,
@@ -331,20 +408,45 @@ async def solve(session: taskbridge.Session) -> str:
           "--source",
           "tool",
       ]
+      # hermes's own wrap-up notice and call timeouts follow the shorter of the
+      # task's time and our hard time limit plus grace
       left = session.time_left()
+      if HARD_SEC:
+        left = min(x for x in (left, HARD_SEC + KILL_GRACE_SEC) if x is not None)
       if left is not None:
         argv += ["--run-budget", str(run_budget(left))]
       events = Events(session)
-      done = await taskbridge.run_process(
-          argv,
-          session,
-          env=env,
-          cwd=str(home),
-          on_line=events.on_line,
-          stop_before_sec=STOP_BEFORE_SEC,
-          log_prefix="hermes: ",
+      run = asyncio.create_task(
+          taskbridge.run_process(
+              argv,
+              session,
+              env=env,
+              cwd=str(home),
+              on_line=events.on_line,
+              stop_before_sec=STOP_BEFORE_SEC,
+              log_prefix="hermes: ",
+          )
       )
+      guard = asyncio.create_task(watchdog(run, home, t0, session))
+      try:
+        done = await run
+      except asyncio.CancelledError:
+        if asyncio.current_task().cancelling():  # the task itself was cancelled
+          raise
+        done = taskbridge.Finished(-1, "stopped by the budget watchdog", True)
+      finally:
+        guard.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+          await guard
+      ledger = read_budget(home)
+  summary = {k: ledger.get(k) for k in (
+      "usd", "elapsed_sec", "calls", "aux_calls", "stage", "soft_at", "hard_at",
+      "blocked_tools")}
+  await session.log("budget: " + json.dumps(summary))
   tokens = events.result.get("tokens")
+  if not (isinstance(tokens, dict) and tokens) and ledger:
+    # hermes was stopped before its result event: report the plugin's totals
+    tokens = {k: ledger.get(k, 0) for k in ("input", "cache_read", "cache_write", "output")}
   if isinstance(tokens, dict) and tokens:
     n = {k: v for k, v in tokens.items() if isinstance(v, int)}
     # input_tokens counts cached prompt tokens too

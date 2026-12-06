@@ -24,3 +24,12 @@ install: >-
   && /opt/harness/venv/bin/python {src}/thinking_patch.py /opt/harness/hermes
   && /opt/harness/venv/bin/python -m compileall -q -j 0 /opt/harness/hermes
 serve: /opt/harness/venv/bin/python {src}/serve.py
+env:
+  # cost and time stop (budget/ plugin; list prices, all model calls; 0 = off):
+  # at SOFT every tool result tells the model to finish and answer, at HARD tool calls
+  # are blocked, KILL_GRACE_SEC after HARD hermes is stopped
+  BUDGET_SOFT_USD: "2.3"
+  BUDGET_HARD_USD: "2.7"
+  BUDGET_SOFT_SEC: "3000"
+  BUDGET_HARD_SEC: "3600"
+  BUDGET_KILL_GRACE_SEC: "300"
