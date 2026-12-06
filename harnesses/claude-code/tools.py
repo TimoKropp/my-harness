@@ -13,6 +13,7 @@ The Task tool (subagents) lives in serve.py because it runs the agent loop.
 
 import json
 import os
+import re
 import shlex
 
 import taskbridge
@@ -30,6 +31,10 @@ SCENARIO_DIR = "/tmp/claude-code/scenarios"  # spec.json, cases, results.json, c
 SCRIPT_DIR = "/tmp/claude-code/scripts"  # multi-line Bash commands, saved so they survive compaction
 SCRIPT_MIN_LINES = 5
 SCRIPTS = []  # (path, first line, exit code), all agents; shown again after a compaction
+DOC_EXT = ("pdf", "xlsx", "xlsm", "docx", "csv", "dxf", "ifc", "md", "txt", "json", "xml", "ply")
+DOC_PATH = re.compile(r"[\w./\-]+\.(?:" + "|".join(DOC_EXT) + r")\b")
+HARNESS_TMP = "/tmp/claude-code/"  # harness scratch files are not task documents
+OPENED = {}  # document path -> times opened (Read, or named in a Bash command), all agents
 
 
 def schema(name, description, required, /, **props):
@@ -167,7 +172,14 @@ class Tools:
       return None
     return SCRIPTS[-1]
 
+  def note_documents(self, text):
+    for p in DOC_PATH.findall(text):
+      p = self.abs(p)
+      if not p.startswith(HARNESS_TMP):
+        OPENED[p] = OPENED.get(p, 0) + 1
+
   async def Bash(self, command, timeout=120, description=""):
+    self.note_documents(command)
     saved = await self.save_script(command)
     r = await self.sh(f"cd {shlex.quote(self.cwd)} 2>/dev/null; {command}\n"
                       f"__cc_status=$?; echo; echo {CWD_MARK}$(pwd); exit $__cc_status", timeout)
@@ -208,6 +220,8 @@ class Tools:
       text = data.decode("utf-8", "replace")
     self.read_state[p] = await self.mtime(p)
     self.recent = [x for x in self.recent if x != p][-9:] + [p]
+    if not p.startswith(HARNESS_TMP):
+      OPENED[p] = OPENED.get(p, 0) + 1
     return numbered(text, offset, limit)
 
   async def check_fresh(self, p):
@@ -353,3 +367,10 @@ def parse_args(fn):
 def scripts_text(limit=25):
   """The saved scripts, newest last, for the summary after a compaction."""
   return "\n".join(f"{p} (exit {e}): {t}" for p, t, e in SCRIPTS[-limit:])
+
+
+def documents_text(exclude=(), limit=60):
+  """Documents the agent opened, most used first, without the deliverable folders."""
+  docs = [p for p in sorted(OPENED, key=lambda p: (-OPENED[p], p))
+          if not any(p.startswith(d.rstrip("/") + "/") for d in exclude)]
+  return "\n".join(f"- {p} (opened {OPENED[p]}x)" for p in docs[:limit])

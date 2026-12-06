@@ -183,3 +183,10 @@ minutes. Stop the analysis now and write the complete package in {dirs} with you
 results, before anything else. Unfinished parts go in with your best current values and a note.
 </system-reminder>"""]
 
+GATE_DOCUMENTS = """
+
+Documents you opened during this run (most used first). For a register or traceability table, \
+go through them one by one: every numbered clause, table or note whose value, limit, method or \
+format you applied is one row (document id as the document names itself, clause, the requirement \
+in its words, value, units). Add the ones missing from your ledger.
+{docs}"""

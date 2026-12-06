@@ -253,7 +253,9 @@ class Agent:
 
   # -- finish gate -------------------------------------------------------------------
   def gate_prompt(self):
-    return prompts.FINISH_GATE.format(inspect=INSPECT, req_file=REQ_FILE, ledger=LEDGER_MD)
+    text = prompts.FINISH_GATE.format(inspect=INSPECT, req_file=REQ_FILE, ledger=LEDGER_MD)
+    docs = T.documents_text(exclude=self.deliv)
+    return text + (prompts.GATE_DOCUMENTS.format(docs=docs) if docs else "")
 
   async def checklist(self):
     try:

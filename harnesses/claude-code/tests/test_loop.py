@@ -323,3 +323,18 @@ def test_deliverables_first(tmp_path, monkeypatch):
   agent2.started -= serve.FIRST_SEC + 1  # time alone also triggers it
   assert "No deliverable exists yet" in turns(agent2, 3)[0]
 
+
+def test_gate_lists_opened_documents(tmp_path, monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  monkeypatch.setattr(serve.T, "OPENED", {})
+  agent, out = tail_agent(serve, tmp_path, monkeypatch)
+  (tmp_path / "spec.pdf").write_text("x")
+  asyncio.run(agent.tools.run("Read", {"file_path": str(tmp_path / "specs.md")}))
+  asyncio.run(agent.tools.run("Bash", {"command": f"python3 -c 'open(\"{tmp_path}/spec.pdf\")'; "
+                                                  f"ls {out}/submission.zip"}))
+  asyncio.run(agent.tools.run("Bash", {"command": "cat crit/criteria.pdf /tmp/claude-code/x.md"}))
+  prompt = agent.gate_prompt()
+  assert "Documents you opened during this run" in prompt
+  assert f"- {tmp_path}/spec.pdf (opened 1x)" in prompt
+  assert f"{tmp_path}/crit/criteria.pdf" in prompt  # relative paths resolved
+  assert "submission.zip" not in prompt and "/tmp/claude-code/x.md" not in prompt

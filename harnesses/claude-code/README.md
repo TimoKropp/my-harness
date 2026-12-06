@@ -62,6 +62,10 @@ PDF where the specification asks for 4+, governing-scenario tables the grader co
   for 7: the grader counts a family only when its governing clauses are in the register, and the
   register had 18 credited rows (14 more were genuine but unindexed clauses, 8 named the clause but
   not the requirement it sets).
+- Register coverage: the harness records every document the agent opened (Read, or a path named
+  in a Bash command; not the deliverables or its own scratch files) and the gate lists them, most
+  used first, asking for one register row per applied clause of each. Wind trial 4: 24 credited
+  rows, hard recall 0.48.
 - When it tries to end again, the harness reads the checklist: all `[x]` lets it finish; a
   missing checklist or `[ ]` items send it back with those items, at most `GATE_ROUNDS` (2) times.
 - If the agent has not tried to end `GATE_AT_SEC` (900 s) before the time limit, the
