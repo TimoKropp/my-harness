@@ -122,3 +122,18 @@ Not part of Claude Code; aims at the stretch after the deliverables are final (t
 
 For comparison, the same task: minimal 0.179; autoresearch 0.143 / 0.103 / 0.059 / 0.000 (runs 4–7).
 Open issue: no internal cost or time stop, so the agent never ends once the deliverables exist.
+
+### Root cause of the north-wall reactions (wind-1, wind-3)
+
+Not a solver bug. Both runs apply the wind on the notch face E2 (x = 180, y 140-180) along the
+geometric inward normal (-x): the building lies west of that face (footprint), WT-2026-07 6.1
+says positive Cp acts toward the surface, and criteria 6.5 says the line load acts along the
+wall's inward normal. The grader's truth gives E2 the outward normal (-1, 0), i.e. it loads that
+face in the opposite direction; its Cp data also treats E2 as west-facing (positive pressure and
+a +1.5 "windward" parapet under wind from the west), against the study's own 6.2 ("amplified
+suction on the two notch elevations at every azimuth"). Flipping the E2 load in the grader's
+model reproduces both claude-code runs' reported reactions to 0.8-0.9 kips (3.1-3.2 kips with
+the grader as is). With the geometric normal, the agreement checks pass for cc1 (20/36) and fail
+for minimal (0/36); scores (0.4 * mean_p) become minimal ~0.148, cc1 ~0.197, cc3 ~0.081.
+The harness is not changed for this: matching a sign inconsistency in one task would not carry
+over to other tasks.
