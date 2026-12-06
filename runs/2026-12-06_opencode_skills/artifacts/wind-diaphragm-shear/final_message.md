@@ -1,0 +1,8 @@
+The lateral package for Building A2 has been fully analyzed, designed, and packaged in accordance with all governing criteria, wind studies, survey records, and submittal specifications.
+
+The deliverable is submitted at `/filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip` and contains exactly the five required files:
+1. **`lateral_schedule.xlsx`**: All nine required worksheets (`DeckZones`, `ChordSchedule`, `Piers`, `ShearWalls`, `Diaphragm`, `Chords`, `Drift`, `Convergence`, `Cost`) populated with Allowable Stress Design (ASD 0.6W) quantities recovered from the DIAPH-MT 1.0 semi-rigid finite element model at refinement Level L2 (H = 5.0 ft).
+2. **`diaphragm_plan.dxf`**: Plan view drawings on the building grid in feet showing both the Transverse and Longitudinal directions on the required layers (`S-DIAP-SHEAR`, `S-DIAP-ZONE`, `S-WALL-REAC`, `S-CHRD`, `S-COLL`, `S-ANNO-TEXT`, `S-GRID`), explicitly stating ASD loading.
+3. **`constraint_register.xlsx`**: Sheet `Register` tracking 69 verified requirements from active, non-superseded documents and clauses.
+4. **`calculations.pdf`**: Complete calculation package in portrait 8-1/2 × 11 format covering wind pressures, parapet cantilever transfer, diaphragm reactions, diaphragm shears, chord forces, shear wall loads, and design basis.
+5. **`design_basis.md`**: Design basis narrative containing the mandatory Table 1 parameters, Table 2 governing wind scenarios per wall line, and technical descriptions of all document conflict resolutions.
