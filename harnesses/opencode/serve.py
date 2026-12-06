@@ -61,8 +61,12 @@ PRICES = {"gemini-3.8-flash": "7.5e-7,7.5e-8,3.75e-6"}
 # need the internet. todowrite (a list in OpenCode's own state) stays.
 DENIED_TOOLS = [
     "bash", "edit", "read", "glob", "grep", "list", "task", "webfetch",
-    "websearch", "codesearch", "skill", "lsp", "question", "external_directory",
+    "websearch", "codesearch", "lsp", "question", "external_directory",
 ]
+# Skills shipped with the harness (skills/<name>/SKILL.md + scripts). OpenCode
+# reads them here; serve.py copies the folder to the same absolute path in the
+# task container, so the paths a skill names work with the task_* tools.
+SKILLS_DIR = HERE / "skills"
 # Turns off what would reach the network or the serve container's files.
 OPENCODE_ENV = {
     "OPENCODE_DISABLE_AUTOUPDATE": "1",
@@ -85,7 +89,9 @@ working directory `{workdir}`. Reach it only with the `task_*` tools \
 relative paths there are relative to `{workdir}`, and every deliverable must be \
 written there. Your own working directory is not the task's and holds nothing \
 of it. There is no internet access. Work on your own until the task is done; \
-nobody will answer questions.
+nobody will answer questions. Skills (listed in your instructions) hold checking \
+methods and scripts; their files are in the task container at the paths the \
+skill names, so run their scripts with `task_shell`.
 
 # Task
 
@@ -122,7 +128,10 @@ def opencode_config(
       "name": model,
       "tool_call": True,
       "reasoning": True,
-      "attachment": False,
+      # images from task_read_file reach the model (OpenCode moves them into a
+      # user message for OpenAI-compatible endpoints)
+      "attachment": True,
+      "modalities": {"input": ["text", "image"], "output": ["text"]},
       "limit": {"context": CONTEXT_TOKENS, "output": MAX_OUTPUT_TOKENS},
   }
   if p:  # OpenCode's cost is per million tokens
@@ -158,8 +167,11 @@ def opencode_config(
           }
       },
       "enabled_providers": [PROVIDER],
+      "skills": {"paths": [str(SKILLS_DIR)]},
       "permission": {
           **{tool: "deny" for tool in DENIED_TOOLS},
+          # the built-in skill about configuring OpenCode itself is hidden
+          "skill": {"*": "allow", "customize-opencode": "deny"},
           "todowrite": "allow",
           "doom_loop": "allow",
       },
@@ -189,6 +201,24 @@ def quiet_config_dir(home: pathlib.Path) -> None:
   (cfg / "package-lock.json").write_text(
       json.dumps({"lockfileVersion": 3, "packages": {"": {"dependencies": dep}}})
   )
+
+
+async def upload_skills(session: taskbridge.Session) -> None:
+  """Copies the skills folder to the same absolute path in the task container.
+
+  Runs in the background while OpenCode starts: small files first, the large
+  wheels (sympy, ~7 MB, about a minute through the relay) last.
+  """
+  t = time.time()
+  files = [p for p in SKILLS_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+  files.sort(key=lambda p: (p.stat().st_size, str(p)))
+  try:
+    for path in files:
+      await session.write_file(str(path), path.read_bytes())
+    await session.log(f"skills: {len(files)} files copied to {SKILLS_DIR} in the task container"
+                      f" in {time.time() - t:.0f} s")
+  except Exception as e:  # pylint: disable=broad-exception-caught
+    await session.log(f"skills: copy to the task container failed: {e}")
 
 
 def budget_env(t0: float, state: pathlib.Path) -> dict[str, str]:
@@ -306,6 +336,7 @@ async def solve(session: taskbridge.Session) -> str:
     quiet_config_dir(home)
     state = home / "budget.json"
     t0 = time.time()
+    uploader = asyncio.create_task(upload_skills(session)) if SKILLS_DIR.is_dir() else None
     async with taskbridge.Relay(session) as relay:
       mcp_env = {
           "TASK_RELAY_URL": relay.url,
@@ -356,6 +387,10 @@ async def solve(session: taskbridge.Session) -> str:
         guard.cancel()
         with contextlib.suppress(asyncio.CancelledError):
           await guard
+        if uploader is not None and not uploader.done():
+          uploader.cancel()
+          with contextlib.suppress(asyncio.CancelledError):
+            await uploader
   led = events.ledger
   led["elapsed_sec"] = round(time.time() - t0, 1)
   summary = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in led.items()}

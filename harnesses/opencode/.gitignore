@@ -5,3 +5,5 @@
 __pycache__/
 *.pyc
 runs/
+# sympy/mpmath wheels, downloaded by install.sh
+skills/symbolic-check/vendor/

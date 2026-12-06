@@ -16,7 +16,7 @@ For each task, `serve.py`:
      `@ai-sdk/openai-compatible` on `MODEL_BASE_URL` (list prices as `cost`, 1M context,
      `MAX_OUTPUT_TOKENS` output);
    - OpenCode's built-in tools denied (`bash`, `read`, `edit`/`write`/`apply_patch`, `glob`, `grep`,
-     `list`, `task`, `webfetch`, `websearch`, `codesearch`, `skill`, `lsp`, `question`): they act on
+     `list`, `task`, `webfetch`, `websearch`, `codesearch`, `lsp`, `question`): they act on
      the serve container or need the internet, and a denied tool is hidden from the model.
      `todowrite` stays;
    - MCP: `task` = `task_mcp.py` (stdio) with `shell`, `read_file`, `write_file`, `edit_file` in the
@@ -28,6 +28,30 @@ For each task, `serve.py`:
    preamble says where the task's files are and that only the `task_*` tools reach them.
 3. Reads the JSON events: `step_finish` (tokens per model step) for the cost ledger, `text` for the
    final message (the text after the last tool call).
+
+## Skills
+
+OpenCode's skill system is on, with the harness's own skills in `skills/` (`skills.paths`; external
+`.claude`/`.agents` skill folders and URL skills stay off, the built-in `customize-opencode` skill is
+hidden). The model sees each skill's name and description and loads the full `SKILL.md` with the
+`skill` tool. At start `serve.py` copies `skills/` to the same absolute path in the task container
+(`/opt/harness/src/skills`, in the background, ~3 s), so the scripts a skill names run there with
+`task_shell`. To add a skill: a folder `skills/<name>/` with `SKILL.md` (front matter `name`,
+`description`) and optional `scripts/`; no other change needed.
+
+| Skill | What it does | Script |
+|---|---|---|
+| `orientation-check` | one orientation table from the drawings and documents (north, grid, face names, wind from/to, windward/leeward) before any direction-dependent calculation; pitfalls list | `orient.py`: DXF north/grid/units, DXF and PDF rendering to PNG (texts drawn with matplotlib, since bare containers have no fonts for ezdxf), PDF text positions, image EXIF/crop, compass bearing of a vector, which way a wall faces |
+| `sign-check` | written sign convention; expected signs, force/moment equilibrium with direction words, reactions opposing loads | `signcheck.py check spec.json` |
+| `symbolic-check` | formula equivalence (with missing-factor hint), solve, substitute, residual of an equation, diff/integrate/series | `symcheck.py`; sympy 1.14 and mpmath 1.3 wheels downloaded by `install.sh` (sha256-checked) and imported from the wheel files |
+| `si-units` | values with units (SI and US customary), conversion, dimension of a formula, first inconsistent term | `units.py` (pure Python) |
+
+`symcheck.py --units NAME=UNIT ...` runs the `si-units` check on a symbolic result. Skills must stay
+general methods (the rules forbid task-specific answers or detecting tasks).
+
+The model also receives images: `task_read_file` returns images as MCP image blocks, OpenCode
+moves them into a user message for the OpenAI-compatible endpoint (`attachment` and image input
+declared for the model). Checked against the endpoint with a rotated-arrow image.
 
 ## Cost and time stop
 
@@ -47,6 +71,7 @@ its steps are counted.
 | `submission.yaml` | Model, build and serve commands, budget settings |
 | `install.sh` | Downloads the pinned OpenCode binary (sha512 check), creates the Python venv |
 | `serve.py` | Per-task config, runs `opencode run`, cost ledger, watchdog |
+| `skills/` | The harness's skills (see above) |
 | `task_mcp.py` | Stdio MCP server for the task container (copy of agy-gemini's, plus the budget stop) |
 | `taskbridge.py` | Serve protocol and local HTTP relay (kit copy, do not edit) |
 
