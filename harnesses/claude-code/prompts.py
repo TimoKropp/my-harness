@@ -95,3 +95,28 @@ AFTER_COMPACT_FILES = """Files you read recently (Read them again if you need th
 {files}"""
 
 WRAP_UP = "Time is almost up. Stop and reply with your summary."
+
+FINISH_GATE = """Before you finish, check the deliverables against every literal requirement, the \
+way a strict automated parser would read them.
+1. List the requirements from the task and the documents it points to (specifications, \
+criteria, templates, examples): file names and locations, archive layout, file formats, page \
+size and page count, required sections or headings, sheet names, column headers and their order, \
+table layouts shown in examples (copy the example's exact form), units and number formats, \
+coverage (every case, scenario, item or line the task names), limits the values must meet. \
+Cite the source of each.
+2. Look at the deliverables as they are on disk, not from memory: run \
+`python3 {inspect} <files or zip>`, which shows pages, sheets, headers, row counts, headings \
+and tables, and use code for anything it does not show.
+3. Write the checklist to {req_file}, one line per requirement: \
+`- [x] requirement | source | how it was verified` or `- [ ] requirement | source | what is wrong`.
+4. Fix every open item, rebuild the deliverables, inspect again and update the checklist. When \
+nothing is open, reply with your summary."""
+
+GATE_OPEN = """{req_file} {problem}. Fix these, rebuild the deliverables, run \
+`python3 {inspect}` on them again, update the checklist, then reply with your summary.
+{items}"""
+
+GATE_REMINDER = """<system-reminder>{minutes} minutes left: time for the final requirements \
+check.
+{gate}
+</system-reminder>"""

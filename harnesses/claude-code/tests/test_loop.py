@@ -38,8 +38,10 @@ def reply(content=None, calls=(), prompt_tokens=1000):
 
 
 class Script:
-  def __init__(self, work):
+  def __init__(self, work, req_file=None):
     self.work = work
+    self.req_file = req_file
+    self.gates = 0
     self.calls = []  # (role, tool names offered)
     self.compactions = 0
 
@@ -57,6 +59,10 @@ class Script:
       return reply("1. Primary request: write out/answer.md\n5. Results: Todos have been modified; "
                    "Report: Exposure C; Created out/answer.md (Exposure: B)\n8. Next step: fix "
                    "the exposure to C", prompt_tokens=10)
+    if "Before you finish" in last:  # the finish gate: write the checklist, then finish again
+      self.gates += 1
+      return reply(None, [("Write", {"file_path": self.req_file, "content":
+                                     "- [x] out/answer.md exists | task | Read it\n"})])
     tool_text = "\n".join(m.get("content") or "" for m in msgs if m["role"] in ("tool", "user"))
     if sub:  # explore subagent: one search, then its report
       if "wind.md" not in tool_text:
@@ -90,7 +96,9 @@ def agent_run(tmp_path, monkeypatch):
     sys.modules.pop(m, None)
   monkeypatch.syspath_prepend(str(HERE))
   import serve
-  script = Script(tmp_path)
+  req = tmp_path / "req" / "requirements.md"
+  monkeypatch.setattr(serve, "REQ_FILE", str(req))
+  script = Script(tmp_path, str(req))
   monkeypatch.setattr(serve, "client", types.SimpleNamespace(chat=types.SimpleNamespace(
       completions=types.SimpleNamespace(create=script.create))))
   session = FakeSession(tmp_path, "Find the exposure category; write it to out/answer.md.")
@@ -111,6 +119,7 @@ def test_main_loop_with_subagent_and_compaction(agent_run):
   assert any("COMPACTED" in l for l in session.logs)
   assert any("Task done: find exposure" in l for l in session.logs)
   assert len(session.usages) >= 6
+  assert script.gates == 1 and any("finish gate passed" in l for l in session.logs)
 
 
 def test_parallel_read_only_calls(tmp_path, monkeypatch):
@@ -136,3 +145,29 @@ def test_parallel_read_only_calls(tmp_path, monkeypatch):
   assert out == ["Read", "Grep", "Write", "Read"]  # results in call order
   assert order[:2] == [("start", "Read"), ("start", "Grep")]  # the two read-only ones together
   assert order.index(("start", "Write")) > order.index(("end", "Grep"))  # writes wait
+
+
+def test_finish_gate_rounds(tmp_path, monkeypatch):
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("OPENAI_API_KEY", "test-dummy")
+  for m in ("serve", "tools", "prompts"):
+    sys.modules.pop(m, None)
+  monkeypatch.syspath_prepend(str(HERE))
+  import serve
+  req = tmp_path / "requirements.md"
+  monkeypatch.setattr(serve, "REQ_FILE", str(req))
+  agent = serve.Agent(FakeSession(tmp_path), "sys", "task", serve.MAIN_TOOLS,
+                      __import__("time").monotonic() + 3600)
+  gate = lambda: asyncio.run(agent.gate())  # noqa: E731
+  assert "Before you finish" in gate()  # first attempt: instructions
+  assert "does not exist" in gate()  # no checklist yet
+  req.write_text("- [x] zip exists | task | listed\n- [ ] PDF has 4+ pages | spec 1.6 | has 3\n")
+  back = gate()
+  assert "1 open item" in back and "PDF has 4+ pages" in back
+  assert gate() is None  # GATE_ROUNDS (2) used up: let it finish
+  agent2 = serve.Agent(FakeSession(tmp_path), "sys", "task", serve.MAIN_TOOLS, None)
+  agent2.gated = True
+  req.write_text("- [x] zip exists | task | listed\n- [x] PDF pages | spec | 7\n")
+  assert asyncio.run(agent2.gate()) is None  # all checked: passes
+  sub = serve.Agent(FakeSession(tmp_path), "sys", "task", ["Read"], None, label="main>explore")
+  assert asyncio.run(sub.gate()) is None  # subagents are never gated

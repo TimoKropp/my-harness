@@ -36,6 +36,26 @@ uv run python eval/run.py ../my-harness/harnesses/claude-code --env-file local.e
 uv run --no-project --with-requirements harnesses/claude-code/requirements.txt --with pytest pytest harnesses/claude-code/tests -q
 ```
 
+## Finish gate (requirements check)
+
+Not part of Claude Code; added after wind trial 1 lost points on literal format rules (a 3-page
+PDF where the specification asks for 4+, governing-scenario tables the grader could not parse).
+
+- The first time the main agent tries to end, it is sent back with the checklist instructions
+  (`prompts.FINISH_GATE`): list every literal requirement on the deliverables with its source,
+  inspect the deliverables as they are on disk, write `/tmp/claude-code/requirements.md` as
+  `- [x] requirement | source | how verified` / `- [ ] requirement | source | what is wrong`,
+  fix the open items.
+- `inspect_deliverables.py` (uploaded to `/tmp/claude-code/`) shows deliverables the way a strict
+  parser sees them, zip members included: pdf pages and page size, xlsx sheets, headers and row
+  counts, markdown headings and tables (with or without the separator line), docx headings, dxf
+  layers. Generic, no task knowledge.
+- When it tries to end again, the harness reads the checklist: all `[x]` lets it finish; a
+  missing checklist or `[ ]` items send it back with those items, at most `GATE_ROUNDS` (2) times.
+- If the agent has not tried to end `GATE_AT_SEC` (900 s) before the time limit, the
+  instructions come as a reminder instead. No gate rounds within the last
+  `WRAP_UP_SEC + 180` s; subagents are never gated.
+
 ## Results (wind-diaphragm-shear)
 
 | Run | Score | Notes |

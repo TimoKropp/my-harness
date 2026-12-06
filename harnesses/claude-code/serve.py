@@ -55,6 +55,16 @@ SUBAGENT_TOOLS = {"explore": ["Read", "Glob", "Grep", "Bash"],
                   "general": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite"]}
 MAIN_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite", "Task"]
 
+# finish gate: before the main agent may end, it checks the deliverables against every literal
+# requirement and writes the checklist; open items send it back (at most GATE_ROUNDS times)
+INSPECT = "/tmp/claude-code/inspect_deliverables.py"
+REQ_FILE = "/tmp/claude-code/requirements.md"
+GATE_ROUNDS = int(os.environ.get("GATE_ROUNDS", "2"))
+GATE_AT_SEC = int(os.environ.get("GATE_AT_SEC", "900"))  # reminder this long before the end
+GATE_MIN_SEC = 180  # no gate round when less time than this is left before the wrap-up
+OPEN_ITEM = re.compile(r"^\s*[-*]\s*\[\s\]\s*(.+)$", re.M)
+DONE_ITEM = re.compile(r"^\s*[-*]\s*\[[xX]\]", re.M)
+
 
 def marked(messages):
   """For Claude: a copy with cache_control on the system prompt and the newest message."""
@@ -96,6 +106,9 @@ class Agent:
     self.todo_turn = 0  # turn of the last TodoWrite
     self.todo_nudged = False
     self.final = ""
+    self.gated = False  # the checklist instructions have been given
+    self.gate_rounds = 0  # times sent back for a missing or open checklist
+    self.gate_reminded = False
 
   def left(self):
     return None if self.deadline is None else self.deadline - time.monotonic()
@@ -179,10 +192,58 @@ class Agent:
       out.append(prompts.TODO_EMPTY)
       self.todo_nudged = True
     left = self.left()
-    if left is not None:
+    if (self.label == "main" and not self.gate_reminded and not self.gated and left is not None
+        and left < GATE_AT_SEC):
+      self.gate_reminded = True
+      out.append(prompts.GATE_REMINDER.format(minutes=int(left // 60), gate=self.gate_prompt()))
+    elif left is not None:
       out.append(prompts.TIME_REMINDER.format(minutes=int(left // 60)))
     return "\n".join(out)
 
+  # -- finish gate -------------------------------------------------------------------
+  def gate_prompt(self):
+    return prompts.FINISH_GATE.format(inspect=INSPECT, req_file=REQ_FILE)
+
+  async def checklist(self):
+    try:
+      return (await self.s.read_file(REQ_FILE)).decode("utf-8", "replace")
+    except (taskbridge.TaskError, OSError):
+      return None
+
+  async def gate(self):
+    """None lets the main agent finish; otherwise the message that sends it back to work.
+
+    The first attempt to finish gets the checklist instructions (unless the time reminder
+    already gave them); after that, up to GATE_ROUNDS rounds for a missing or open checklist."""
+    left = self.left()
+    if self.label != "main" or (left is not None and left < self.wrap_sec + GATE_MIN_SEC):
+      return None
+    if not self.gated and not self.gate_reminded:
+      self.gated = True
+      await self.log("finish gate: requirements check asked for")
+      return self.gate_prompt()
+    self.gated = True
+    text = await self.checklist()
+    open_items = OPEN_ITEM.findall(text or "")
+    done = len(DONE_ITEM.findall(text or ""))
+    if done and not open_items:
+      await self.log(f"finish gate passed ({done} requirements checked)")
+      return None
+    if self.gate_rounds >= GATE_ROUNDS:
+      await self.log(f"finish gate: giving up after {self.gate_rounds} rounds "
+                     f"({len(open_items)} open)")
+      return None
+    self.gate_rounds += 1
+    if not done and not open_items:
+      problem, items = "does not exist or has no checklist items", self.gate_prompt()
+    else:
+      problem = f"still has {len(open_items)} open item(s)"
+      items = "\n".join(f"- [ ] {i.strip()[:300]}" for i in open_items[:30])
+    await self.log(f"finish gate: {problem}")
+    return prompts.GATE_OPEN.format(req_file=REQ_FILE, problem=problem, inspect=INSPECT,
+                                    items=items)
+
+  # -- compaction -------------------------------------------------------------------
   async def compact(self):
     """Replaces the conversation with a structured summary (Claude Code's auto-compact)."""
     try:
@@ -252,6 +313,12 @@ class Agent:
       turn = msg.model_dump(exclude_none=True)  # keeps Gemini's thought signatures
       if wrap or not msg.tool_calls:
         turn.pop("tool_calls", None)
+        if not wrap and msg.content and not cut:
+          back = await self.gate()
+          if back:
+            self.messages.append(turn)
+            self.messages.append({"role": "user", "content": back})
+            continue
         if wrap or (msg.content and not cut) or nudges == MAX_NUDGES:
           return self.final
         nudges, head = nudges + 1, text
@@ -282,6 +349,7 @@ async def solve(session):
                                  date=datetime.date.today().isoformat(), time_note=note)
   agent = Agent(session, system, session.instruction, MAIN_TOOLS, deadline)
   await agent.tools.setup((HERE / "extract.py").read_bytes())
+  await session.write_file(INSPECT, (HERE / "inspect_deliverables.py").read_bytes())
   final = await agent.run()
   session.final_message = final or session.final_message
   return session.final_message
