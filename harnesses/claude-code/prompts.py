@@ -72,7 +72,10 @@ COMPACT = """Your context is nearly full. Write a summary of the conversation so
 you continue the work without it. Be specific: paths, values with units, decisions. Sections:
 1. Primary request: the task and every requirement on the deliverables (paths, formats, limits).
 2. Key facts: inputs found and their sources (file, location), parameters, rules, conflicts.
-3. Files: every file read or written that still matters, with what it contains or why.
+3. Files: every file read or written that still matters, with what it contains or why. Code \
+that exists only in this conversation is lost after the summary: name the saved script or file \
+that holds each piece of working code (multi-line Bash commands are saved under \
+/tmp/claude-code/scripts/).
 4. Errors and fixes: what went wrong and how it was fixed.
 5. Results so far: computed values, deliverables written and their state.
 6. Pending tasks.
@@ -98,6 +101,10 @@ unless the task is trivial.
 
 TIME_REMINDER = """<system-reminder>{minutes} minutes left. Make sure every deliverable exists \
 and is verified before the time runs out.</system-reminder>"""
+
+AFTER_COMPACT_SCRIPTS = """Your multi-line commands were saved as scripts (rerun with bash, or \
+Read them to reuse the code; move code you keep into a proper .py file):
+{scripts}"""
 
 AFTER_COMPACT_FILES = """Files you read recently (Read them again if you need their content): \
 {files}"""
@@ -134,3 +141,4 @@ no new analysis or refinements. Make sure every deliverable exists and is consis
 reply with your summary.
 {gate}
 </system-reminder>"""
+

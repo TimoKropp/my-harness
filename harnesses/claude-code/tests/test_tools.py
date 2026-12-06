@@ -123,3 +123,19 @@ def test_unknown_tool_and_bad_args(tmp_path):
   assert "Invalid arguments" in run(t.run("Read", {"path": "x"}))
   args, err = T.parse_args({"arguments": "[1, 2]"})
   assert args is None and "not a JSON object" in err
+
+
+def test_multiline_bash_is_saved_as_a_script(tmp_path, monkeypatch):
+  monkeypatch.setattr(T, "SCRIPT_DIR", str(tmp_path / "scripts"))
+  monkeypatch.setattr(T, "SCRIPTS", [])
+  t = make(tmp_path)
+  out = run(t.Bash("echo one"))
+  assert "saved as" not in out and not T.SCRIPTS
+  cmd = "python3 - <<'EOF'\n# wall reactions per scenario\nx = 2\ny = 3\nprint(x * y)\nEOF"
+  out = run(t.Bash(cmd))
+  path = str(tmp_path / "scripts" / "001.sh")
+  assert "6" in out and f"[command saved as {path}; rerun it with: bash {path}]" in out
+  assert T.SCRIPTS == [[path, "wall reactions per scenario", 0]]
+  assert run(t.Bash(f"bash {path}")).startswith("exit code 0\n6")  # reruns as saved
+  assert T.scripts_text() == f"{path} (exit 0): wall reactions per scenario"
+  assert T.script_title('python3 -c "\nimport json\nrows = load()\n"') == "rows = load()"

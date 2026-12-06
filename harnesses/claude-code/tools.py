@@ -27,6 +27,9 @@ EXTRACT = "/tmp/claude-code/extract.py"  # uploaded by Tools.setup()
 CWD_MARK = "__CC_CWD__"
 SCENARIOS = "/tmp/claude-code/scenarios.py"  # uploaded by serve.solve()
 SCENARIO_DIR = "/tmp/claude-code/scenarios"  # spec.json, cases, results.json, checks.json
+SCRIPT_DIR = "/tmp/claude-code/scripts"  # multi-line Bash commands, saved so they survive compaction
+SCRIPT_MIN_LINES = 5
+SCRIPTS = []  # (path, first line, exit code), all agents; shown again after a compaction
 
 
 def schema(name, description, required, /, **props):
@@ -99,6 +102,18 @@ def clip(text, n=BASH_CHARS):
   return f"{text[:half]}\n[... {len(text) - n} characters truncated ...]\n{text[-half:]}"
 
 
+def script_title(command):
+  """A short label: the first comment, else the first line that does something."""
+  lines = [l.strip() for l in command.splitlines() if l.strip()]
+  for l in lines:
+    if l.startswith("#") and len(l) > 3 and not l.startswith("#!"):
+      return l.lstrip("# ")[:80]
+  for l in lines:
+    if not l.startswith(("cd ", "import ", "from ")) and l not in ('python3 -c "', "python3 -c '"):
+      return l[:80]
+  return lines[0][:80] if lines else ""
+
+
 def numbered(text, offset=1, limit=READ_LINES):
   lines = text.splitlines()
   start = max(1, int(offset or 1))
@@ -137,7 +152,23 @@ class Tools:
     return out if r.get("exit_code") == 0 and out.isdigit() else None
 
   # -- tools ------------------------------------------------------------------
+  async def save_script(self, command):
+    """Multi-line commands (inline Python, heredocs) go to SCRIPT_DIR as rerunnable files."""
+    if command.count("\n") + 1 < SCRIPT_MIN_LINES:
+      return None
+    path = f"{SCRIPT_DIR}/{len(SCRIPTS) + 1:03d}.sh"
+    SCRIPTS.append([path, script_title(command), None])
+    body = f"#!/bin/bash\n# saved by the harness; working directory at the time: {self.cwd}\n" \
+           f"cd {shlex.quote(self.cwd)}\n{command}\n"
+    try:
+      await self.s.write_file(path, body)
+    except taskbridge.TaskError:
+      SCRIPTS.pop()
+      return None
+    return SCRIPTS[-1]
+
   async def Bash(self, command, timeout=120, description=""):
+    saved = await self.save_script(command)
     r = await self.sh(f"cd {shlex.quote(self.cwd)} 2>/dev/null; {command}\n"
                       f"__cc_status=$?; echo; echo {CWD_MARK}$(pwd); exit $__cc_status", timeout)
     out = r.get("output", "")
@@ -145,7 +176,11 @@ class Tools:
     if sep:
       self.cwd = tail.strip().splitlines()[0] if tail.strip() else self.cwd
       out = head.rstrip("\n")
-    return clip(f"exit code {r.get('exit_code')}\n{out}")
+    note = ""
+    if saved:
+      saved[2] = r.get("exit_code")
+      note = f"\n[command saved as {saved[0]}; rerun it with: bash {saved[0]}]"
+    return clip(f"exit code {r.get('exit_code')}\n{out}") + note
 
   async def Scenarios(self, action, id="", only=""):
     if action not in ("run", "status", "case"):
@@ -313,3 +348,8 @@ def parse_args(fn):
   except (TypeError, ValueError) as exc:
     fn["arguments"] = "{}"
     return None, f"<tool_use_error>The arguments are not a JSON object ({exc}); send the call again.</tool_use_error>"
+
+
+def scripts_text(limit=25):
+  """The saved scripts, newest last, for the summary after a compaction."""
+  return "\n".join(f"{p} (exit {e}): {t}" for p, t, e in SCRIPTS[-limit:])

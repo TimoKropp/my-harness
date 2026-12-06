@@ -285,6 +285,8 @@ class Agent:
     extra = [f"Todo list:\n{self.tools.todo_text()}"]
     if self.tools.recent:
       extra.append(prompts.AFTER_COMPACT_FILES.format(files=", ".join(self.tools.recent)))
+    if T.SCRIPTS:
+      extra.append(prompts.AFTER_COMPACT_SCRIPTS.format(scripts=T.scripts_text()))
     before = len(self.messages)
     self.messages = [self.messages[0], {"role": "user", "content": (
         self.instruction + "\n\n" + prompts.CONTINUED.format(summary=summary) + "\n\n"
