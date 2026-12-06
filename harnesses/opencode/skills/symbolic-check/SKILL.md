@@ -1,6 +1,6 @@
 ---
 name: symbolic-check
-description: Use to verify equations and formulas symbolically - check a hand-derived or code formula against the reference form, solve an equation for a variable, plug numbers into an equation to check a calculated value, differentiate/integrate (beam shear, moment, deflection), or find a missing factor. Runs sympy (bundled) via a script; combine with --units for the SI dimension check.
+description: Required check (run its script) - use to verify equations and formulas symbolically - check a hand-derived or code formula against the reference form, solve an equation for a variable, plug numbers into an equation to check a calculated value, differentiate/integrate (beam shear, moment, deflection), or find a missing factor. Runs sympy (bundled) via a script; combine with --units for the SI dimension check.
 ---
 
 # Symbolic check

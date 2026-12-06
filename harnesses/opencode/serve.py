@@ -52,6 +52,19 @@ HARD_USD = float(os.environ.get("BUDGET_HARD_USD", "2.7"))
 SOFT_SEC = float(os.environ.get("BUDGET_SOFT_SEC", "3000"))
 HARD_SEC = float(os.environ.get("BUDGET_HARD_SEC", "3600"))
 KILL_GRACE_SEC = float(os.environ.get("BUDGET_KILL_GRACE_SEC", "300"))
+# Checking skills whose scripts must have run before OpenCode may finish. If
+# one is missing when OpenCode ends, the same session is continued with an
+# instruction to run it (up to GATE_ROUNDS times, not past the soft limits).
+REQUIRED_SKILLS = [
+    s.strip()
+    for s in os.environ.get(
+        "REQUIRED_SKILLS", "orientation-check,sign-check,symbolic-check,si-units"
+    ).split(",")
+    if s.strip()
+]
+GATE_ROUNDS = int(os.environ.get("GATE_ROUNDS", "2"))
+# The gate applies only after substantial work (simple tasks need no checks).
+GATE_MIN_TOOL_CALLS = int(os.environ.get("GATE_MIN_TOOL_CALLS", "15"))
 # list prices in USD per token (uncached input, cached input, output) by model
 # id; Vertex AI global endpoint, introductory prices until 2026-12-31. A model
 # not listed (and no BUDGET_PRICES) stops on time only.
@@ -92,6 +105,14 @@ of it. There is no internet access. Work on your own until the task is done; \
 nobody will answer questions. Skills (listed in your instructions) hold checking \
 methods and scripts; their files are in the task container at the paths the \
 skill names, so run their scripts with `task_shell`.
+
+Required checks for tasks with calculations, directions, signs or units: \
+before you write the final deliverables, load and RUN the script of each of \
+these skills on your actual results: {required}. Reading a skill is not \
+enough; the harness records script runs and will send you back if one is \
+missing. Fix whatever a check finds, then write the deliverables. Simple tasks \
+without such results (e.g. creating or editing a file as instructed) need no \
+checks: just do them.
 
 # Task
 
@@ -240,6 +261,7 @@ class Events:
     self.session, self.state, self.t0 = session, state, t0
     self.prices = prices()
     self.tail: list[str] = []
+    self.session_id: str | None = None
     self.ledger: dict[str, Any] = {
         "steps": 0, "input": 0, "cache_read": 0, "cache_write": 0, "output": 0,
         "reasoning": 0, "usd": 0.0, "opencode_usd": 0.0, "tool_calls": 0,
@@ -287,6 +309,8 @@ class Events:
     if not isinstance(event, dict):
       return
     kind, part = event.get("type"), event.get("part") or {}
+    if isinstance(event.get("sessionID"), str):
+      self.session_id = event["sessionID"]
     if kind == "step_finish":
       self._step(part)
     elif kind == "tool_use":
@@ -327,6 +351,66 @@ async def watchdog(
       return
 
 
+GATE_MESSAGE = """\
+The harness found no script run for these required checks: {missing}. \
+Do them now: load each skill, run its script with `task_shell` on the values \
+in your deliverables (orientation table and direction-dependent values, signs \
+and equilibrium, the key formulas, units). Fix the deliverables where a check \
+finds a problem, then give your final answer again. Do not start over."""
+
+
+def skill_runs(log: pathlib.Path) -> dict[str, list[Any]]:
+  """Skill -> exit codes of its script runs, from task_mcp.py's SKILL_LOG."""
+  runs: dict[str, list[Any]] = {}
+  if log.exists():
+    for line in log.read_text().splitlines():
+      with contextlib.suppress(ValueError):
+        rec = json.loads(line)
+        runs.setdefault(rec.get("skill"), []).append(rec.get("exit_code"))
+  return runs
+
+
+def missing_checks(log: pathlib.Path) -> list[str]:
+  ok = {
+      s for s, codes in skill_runs(log).items() if any(c in (0, 1) for c in codes)
+  }
+  return [s for s in REQUIRED_SKILLS if s not in ok]
+
+
+async def run_opencode(
+    argv: list[str], session: taskbridge.Session, env: dict[str, str],
+    work: pathlib.Path, events: "Events", t0: float,
+) -> taskbridge.Finished:
+  """Runs one `opencode run` under the budget watchdog."""
+  run = asyncio.create_task(
+      taskbridge.run_process(
+          argv, session, env=env, cwd=str(work), on_line=events.on_line,
+          stop_before_sec=STOP_BEFORE_SEC, log_prefix="opencode: ",
+      )
+  )
+  guard = asyncio.create_task(watchdog(run, events, t0, session))
+  try:
+    return await run
+  except asyncio.CancelledError:
+    if asyncio.current_task().cancelling():  # the task itself was cancelled
+      raise
+    return taskbridge.Finished(-1, "stopped by the budget watchdog", True)
+  finally:
+    guard.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+      await guard
+
+
+def gate_allowed(events: "Events", t0: float) -> bool:
+  """Whether there is budget left for another round (below the soft limits)."""
+  led = events.ledger
+  if led["soft_at"] or led["hard_at"]:
+    return False
+  if SOFT_SEC and time.time() - t0 >= SOFT_SEC:
+    return False
+  return not (SOFT_USD and events.prices and led["usd"] >= SOFT_USD)
+
+
 async def solve(session: taskbridge.Session) -> str:
   """Runs OpenCode on the task session and returns its final answer."""
   with tempfile.TemporaryDirectory(prefix="opencode-", ignore_cleanup_errors=True) as scratch:
@@ -335,6 +419,7 @@ async def solve(session: taskbridge.Session) -> str:
     work.mkdir()
     quiet_config_dir(home)
     state = home / "budget.json"
+    skill_log = home / "skills.jsonl"
     t0 = time.time()
     uploader = asyncio.create_task(upload_skills(session)) if SKILLS_DIR.is_dir() else None
     async with taskbridge.Relay(session) as relay:
@@ -342,6 +427,8 @@ async def solve(session: taskbridge.Session) -> str:
           "TASK_RELAY_URL": relay.url,
           "TASK_WORKDIR": session.workdir,
           "PYTHONPATH": str(HERE),
+          "SKILL_LOG": str(skill_log),
+          "REQUIRED_SKILLS": ",".join(REQUIRED_SKILLS),
           **budget_env(t0, state),
       }
       config = home / "opencode.json"
@@ -363,30 +450,38 @@ async def solve(session: taskbridge.Session) -> str:
           TERM="dumb",
           **{KEY_ENV: os.environ.get("MODEL_API_KEY", "")},
       )
-      message = PREAMBLE.format(workdir=session.workdir) + session.instruction
-      argv = [
+      message = (
+          PREAMBLE.format(
+              workdir=session.workdir,
+              required=", ".join(REQUIRED_SKILLS) or "none",
+          )
+          + session.instruction
+      )
+      base = [
           OPENCODE, "run", "--format", "json", "--auto",
-          "--model", f"{PROVIDER}/{os.environ['MODEL_NAME']}",
-          "--dir", str(work), message,
+          "--model", f"{PROVIDER}/{os.environ['MODEL_NAME']}", "--dir", str(work),
       ]
       events = Events(session, state, t0)
-      run = asyncio.create_task(
-          taskbridge.run_process(
-              argv, session, env=env, cwd=str(work), on_line=events.on_line,
-              stop_before_sec=STOP_BEFORE_SEC, log_prefix="opencode: ",
-          )
-      )
-      guard = asyncio.create_task(watchdog(run, events, t0, session))
+      gates = 0
       try:
-        done = await run
-      except asyncio.CancelledError:
-        if asyncio.current_task().cancelling():  # the task itself was cancelled
-          raise
-        done = taskbridge.Finished(-1, "stopped by the budget watchdog", True)
+        done = await run_opencode(base + [message], session, env, work, events, t0)
+        while REQUIRED_SKILLS and gates < GATE_ROUNDS:
+          missing = missing_checks(skill_log)
+          if (not missing or events.session_id is None or done.stopped
+              or events.ledger["tool_calls"] < GATE_MIN_TOOL_CALLS):
+            break
+          if not gate_allowed(events, t0):
+            await session.log(f"gate: checks missing ({', '.join(missing)}), no budget left")
+            break
+          gates += 1
+          await session.log(f"gate {gates}: checks missing: {', '.join(missing)}; continuing")
+          events.tail = []
+          done = await run_opencode(
+              base + ["--session", events.session_id,
+                      GATE_MESSAGE.format(missing=", ".join(missing))],
+              session, env, work, events, t0,
+          )
       finally:
-        guard.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-          await guard
         if uploader is not None and not uploader.done():
           uploader.cancel()
           with contextlib.suppress(asyncio.CancelledError):
@@ -394,6 +489,9 @@ async def solve(session: taskbridge.Session) -> str:
   led = events.ledger
   led["elapsed_sec"] = round(time.time() - t0, 1)
   summary = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in led.items()}
+  summary["gate_rounds"] = gates
+  summary["skill_runs"] = skill_runs(skill_log)
+  summary["checks_missing"] = missing_checks(skill_log)
   await session.log("budget: " + json.dumps(summary))
   if led["steps"]:
     await session.usage(

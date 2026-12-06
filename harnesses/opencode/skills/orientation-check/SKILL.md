@@ -1,6 +1,6 @@
 ---
 name: orientation-check
-description: Use before any calculation that depends on direction - wind or seismic load direction, windward/leeward/side walls, which face or wall is which (e.g. "Elevation 2", "north wall", "grid line A"), plan north vs drawing axes, elevation views, or reading arrows on plans, PDFs and images. Establishes one orientation table from the drawings and documents and checks every direction-dependent value against it.
+description: Required check (run its script) - use before any calculation that depends on direction - wind or seismic load direction, windward/leeward/side walls, which face or wall is which (e.g. "Elevation 2", "north wall", "grid line A"), plan north vs drawing axes, elevation views, or reading arrows on plans, PDFs and images. Establishes one orientation table from the drawings and documents and checks every direction-dependent value against it.
 ---
 
 # Orientation check

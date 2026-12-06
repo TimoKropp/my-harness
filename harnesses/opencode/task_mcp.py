@@ -28,10 +28,12 @@ refused with a message to answer now.
 from __future__ import annotations
 
 import base64
+import contextlib
 from concurrent import futures
 import json
 import os
 import posixpath
+import re
 import sys
 import threading
 import time
@@ -67,6 +69,24 @@ HARD_NOTE = (
     " what is unfinished."
 )
 WORKDIR = os.environ.get("TASK_WORKDIR", "/")
+# Skill-script runs are appended to SKILL_LOG (one JSON line each); while a
+# skill in REQUIRED_SKILLS has no run yet, tool results carry a reminder.
+SKILL_LOG = os.environ.get("SKILL_LOG", "")
+SKILL_SCRIPTS = {
+    "orient": "orientation-check", "signcheck": "sign-check",
+    "symcheck": "symbolic-check", "units": "si-units",
+}
+REQUIRED_SKILLS = [
+    s for s in os.environ.get("REQUIRED_SKILLS", "").split(",") if s.strip()
+]
+REMIND_EVERY = int(_num("SKILL_REMIND_EVERY") or 20)
+SKILL_RE = re.compile(r"(?:^|[/\s])(orient|signcheck|symcheck|units)\.py\b")
+SKILL_NOTE = (
+    "<checks>Required checks not run yet: {missing}. Before you write the final"
+    " deliverables, load each skill and run its script with task_shell on your"
+    " actual numbers; fix what it finds.</checks>"
+)
+_calls = 0
 MAX_TEXT = 40_000
 MAX_IMAGE = 5 << 20
 IMAGE_MAGIC = {
@@ -303,6 +323,7 @@ def shell(command: str, timeout_sec: int = 600) -> list[dict[str, Any]]:
     raise ValueError(r.get("error"))
   notes = " (timed out)" if r.get("timed_out") else ""
   notes += " (output cut)" if r.get("truncated") else ""
+  log_skill_runs(command, r.get("exit_code"))
   return text(
       f"exit_code={r.get('exit_code')}{notes}\n{clip(r.get('output') or '')}"
   )
@@ -435,6 +456,45 @@ def send(message: dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
+def log_skill_runs(command: str, exit_code: Any) -> None:
+  """Appends the skill scripts `command` ran to SKILL_LOG.
+
+  Exit codes 0 and 1 count as a run (1 = the check found problems); anything
+  else (usage error, missing file) is logged with ok false.
+  """
+  if not SKILL_LOG:
+    return
+  found = set()
+  for script in SKILL_RE.findall(command):
+    if script in SKILL_SCRIPTS:
+      found.add(SKILL_SCRIPTS[script])
+      if script == "symcheck" and "--units" in command:
+        found.add("si-units")  # symcheck --units runs the SI unit check
+  if not found:
+    return
+  with open(SKILL_LOG, "a") as f:
+    for skill in sorted(found):
+      f.write(json.dumps({
+          "skill": skill, "exit_code": exit_code, "ok": exit_code in (0, 1),
+          "sec": round(time.time() - T0, 1), "command": command[:300],
+      }) + "\n")
+
+
+def missing_skills() -> list[str]:
+  """Required skills without a successful script run so far."""
+  ran = set()
+  try:
+    with open(SKILL_LOG) as f:
+      for line in f:
+        with contextlib.suppress(ValueError):
+          rec = json.loads(line)
+          if rec.get("ok"):
+            ran.add(rec.get("skill"))
+  except OSError:
+    pass
+  return [s for s in REQUIRED_SKILLS if s not in ran]
+
+
 def budget_stage() -> tuple[str, str]:
   """Returns ("ok" | "soft" | "hard", the reason) from the cost and time used."""
   usd = 0.0
@@ -486,6 +546,14 @@ def call(rid: Any, params: dict[str, Any]) -> None:
     stage, why = budget_stage()
     if stage == "soft":
       content = content + text(SOFT_NOTE.format(why=why, hard=hard_text()))
+    global _calls
+    _calls += 1
+    writes = name in ("write_file", "edit_file")
+    if REQUIRED_SKILLS and _calls >= REMIND_EVERY and (
+        writes or _calls % REMIND_EVERY == 0):
+      missing = missing_skills()
+      if missing:
+        content = content + text(SKILL_NOTE.format(missing=", ".join(missing)))
     send({
         "jsonrpc": "2.0",
         "id": rid,

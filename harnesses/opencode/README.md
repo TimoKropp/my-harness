@@ -49,6 +49,25 @@ hidden). The model sees each skill's name and description and loads the full `SK
 `symcheck.py --units NAME=UNIT ...` runs the `si-units` check on a symbolic result. Skills must stay
 general methods (the rules forbid task-specific answers or detecting tasks).
 
+### Enforced checks
+
+The skills listed in `REQUIRED_SKILLS` (default: all four) must have their script *run*, not only
+be loaded. Three layers:
+
+1. The preamble lists them as a required step before the deliverables are written (for tasks with
+   calculations, directions, signs or units; simple file tasks need none); each skill
+   description starts with "Required check (run its script)".
+2. `task_mcp.py` records every `task_shell` command that runs `orient.py`, `signcheck.py`,
+   `symcheck.py` or `units.py` (`symcheck.py --units` counts for `si-units`) in `SKILL_LOG`, with
+   the exit code (0 or 1 count as a run; 1 = the check found problems). While a required check has
+   no run, from the 20th tool call on (`SKILL_REMIND_EVERY`) results of `task_write_file`/
+   `task_edit_file` and every 20th tool call carry a reminder naming the missing checks.
+3. Finish gate in `serve.py`: if OpenCode ends with a required check missing, the same session
+   continues (`opencode run --session <id>`) with an instruction to run the missing checks and fix
+   what they find, at most `GATE_ROUNDS` (2) times, only after at least `GATE_MIN_TOOL_CALLS` (15) tool calls and only while below the soft cost and time
+   limits. The `budget:` log line shows `gate_rounds`, `skill_runs` (exit codes per skill) and
+   `checks_missing`.
+
 The model also receives images: `task_read_file` returns images as MCP image blocks, OpenCode
 moves them into a user message for the OpenAI-compatible endpoint (`attachment` and image input
 declared for the model). Checked against the endpoint with a rotated-arrow image.

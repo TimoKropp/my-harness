@@ -1,6 +1,6 @@
 ---
 name: si-units
-description: Use to check units and dimensions - after a symbolic calculation, when converting between SI and US customary units (psf, ksf, psi, ksi, kip, plf, klf, ft, in, mph), when mixing kN/m vs kN/m2, or when a result's magnitude looks off by a factor of 12, 144, 1000 or 4.45. Script evaluates expressions with units, converts, checks that both sides of an equation have the same dimension, and finds dimensionally inconsistent terms.
+description: Required check (run its script) - use to check units and dimensions - after a symbolic calculation, when converting between SI and US customary units (psf, ksf, psi, ksi, kip, plf, klf, ft, in, mph), when mixing kN/m vs kN/m2, or when a result's magnitude looks off by a factor of 12, 144, 1000 or 4.45. Script evaluates expressions with units, converts, checks that both sides of an equation have the same dimension, and finds dimensionally inconsistent terms.
 ---
 
 # SI unit check

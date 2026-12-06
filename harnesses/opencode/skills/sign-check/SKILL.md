@@ -1,6 +1,6 @@
 ---
 name: sign-check
-description: Use whenever results carry a sign or direction - pressures and suction, tension/compression, shear and moment signs, reactions, uplift, eccentricity, drift, load combinations with negative factors, or any force balance. Writes the sign convention down once and checks expected signs, force/moment equilibrium and that reactions oppose loads with a script.
+description: Required check (run its script) - use whenever results carry a sign or direction - pressures and suction, tension/compression, shear and moment signs, reactions, uplift, eccentricity, drift, load combinations with negative factors, or any force balance. Writes the sign convention down once and checks expected signs, force/moment equilibrium and that reactions oppose loads with a script.
 ---
 
 # Sign check
