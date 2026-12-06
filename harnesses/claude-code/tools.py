@@ -25,6 +25,8 @@ GREP_LIMIT = 250
 EXTRACT_EXT = (".pdf", ".xlsx", ".xlsm", ".docx", ".dxf", ".ifc", ".ply")
 EXTRACT = "/tmp/claude-code/extract.py"  # uploaded by Tools.setup()
 CWD_MARK = "__CC_CWD__"
+SCENARIOS = "/tmp/claude-code/scenarios.py"  # uploaded by serve.solve()
+SCENARIO_DIR = "/tmp/claude-code/scenarios"  # spec.json, cases, results.json, checks.json
 
 
 def schema(name, description, required, /, **props):
@@ -70,6 +72,22 @@ SCHEMAS = {
         "status: pending | in_progress | completed.",
         ["todos"], todos={"type": "array", "items": {"type": "object", "properties": {
             "content": S, "status": S, "activeForm": S}, "required": ["content", "status"]}}),
+    "Scenarios": schema(
+        "Scenarios", "Run an analysis model over every case the task names, check it, and keep "
+        "one results file the deliverables are built from. Set it up in " + SCENARIO_DIR + ": "
+        "spec.json {\"model\": \"python3 model.py\" (reads one case as JSON on stdin, prints "
+        "a JSON object of outputs: numbers, lists or dicts of numbers), \"reference\": \"python3 "
+        "simple.py\" (a deliberately simpler independent method giving the same output names), "
+        "\"cases\": \"cases.json\" (a list of {\"id\": ..., inputs}), \"depends\": [other "
+        "files the model uses], \"invariants\": [{\"name\", \"kind\": conservation | limit | "
+        "monotonic | convergence | other, \"expr\": a Python expression over inp, out, ref}], "
+        "\"agree\": [{\"output\", \"rel_tol\", \"abs_tol\"}]}. Commands run in that folder. "
+        "action run: runs the cases in parallel (cached: only cases whose model or inputs "
+        "changed rerun; `only` limits to comma-separated ids), evaluates every invariant and "
+        "agreement, writes results.json, results.csv, governing.json (largest magnitude per "
+        "output and key, with its case) and checks.json, and reports the failures. action "
+        "status: what is stale or failing. action case: one case in full (`id`).",
+        ["action"], action=S, id=S, only=S),
 }
 READ_ONLY = {"Read", "Glob", "Grep"}  # safe to run concurrently
 
@@ -128,6 +146,17 @@ class Tools:
       self.cwd = tail.strip().splitlines()[0] if tail.strip() else self.cwd
       out = head.rstrip("\n")
     return clip(f"exit code {r.get('exit_code')}\n{out}")
+
+  async def Scenarios(self, action, id="", only=""):
+    if action not in ("run", "status", "case"):
+      return "<tool_use_error>action must be run, status or case</tool_use_error>"
+    cmd = f"python3 {SCENARIOS} {action} {SCENARIO_DIR}"
+    if action == "case":
+      cmd += f" {shlex.quote(str(id))}"
+    if action == "run" and only:
+      cmd += f" --only {shlex.quote(str(only))}"
+    r = await self.sh(f"mkdir -p {SCENARIO_DIR}; {cmd}", 600)
+    return clip(r.get("output", "") or f"exit code {r.get('exit_code')}")
 
   async def Read(self, file_path, offset=1, limit=READ_LINES):
     p = self.abs(file_path)
