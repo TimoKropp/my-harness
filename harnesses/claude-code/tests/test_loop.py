@@ -171,3 +171,60 @@ def test_finish_gate_rounds(tmp_path, monkeypatch):
   assert asyncio.run(agent2.gate()) is None  # all checked: passes
   sub = serve.Agent(FakeSession(tmp_path), "sys", "task", ["Read"], None, label="main>explore")
   assert asyncio.run(sub.gate()) is None  # subagents are never gated
+
+
+def fresh_serve(monkeypatch):
+  monkeypatch.setenv("MODEL_NAME", "gemini-3.8-flash")
+  monkeypatch.setenv("OPENAI_API_KEY", "test-dummy")
+  for m in ("serve", "tools", "prompts"):
+    sys.modules.pop(m, None)
+  monkeypatch.syspath_prepend(str(HERE))
+  import serve
+  return serve
+
+
+def test_gate_sends_back_failing_scenarios(tmp_path, monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  from test_scenarios import setup
+  d = tmp_path / "scen"
+  setup(d)
+  monkeypatch.setattr(serve.T, "SCENARIOS", str(HERE / "scenarios.py"))
+  monkeypatch.setattr(serve.T, "SCENARIO_DIR", str(d))
+  req = tmp_path / "requirements.md"
+  monkeypatch.setattr(serve, "REQ_FILE", str(req))
+  req.write_text("- [x] everything | task | checked\n")
+  agent = serve.Agent(FakeSession(tmp_path), "sys", "task", serve.MAIN_TOOLS, None)
+  agent.gated = True
+  back = asyncio.run(agent.gate())
+  assert "Scenarios: the cases have not been run" in back
+  asyncio.run(agent.tools.run("Scenarios", {"action": "run"}))
+  back = asyncio.run(agent.gate())
+  assert "Scenarios: check equilibrium (conservation) fails in 1 case(s), e.g. c3" in back
+  (d / "model.py").write_text((d / "model.py").read_text().replace("/ 2   #", "/ 1   #"))
+  (d / "spec.json").write_text((d / "spec.json").read_text().replace("<= 12", "<= 20"))
+  asyncio.run(agent.tools.run("Scenarios", {"action": "run"}))
+  assert asyncio.run(agent.gate()) is None  # checklist done, scenarios clean: may finish
+
+
+def test_cost_stop(tmp_path, monkeypatch):
+  serve = fresh_serve(monkeypatch)
+  monkeypatch.setattr(serve, "SOFT_USD", 2.3)
+  monkeypatch.setattr(serve, "HARD_USD", 2.7)
+  agent = serve.Agent(FakeSession(tmp_path), "sys", "task", serve.MAIN_TOOLS, None)
+  serve.LEDGER["usd"] = 2.0
+  assert "cost budget" not in agent.reminders()
+  serve.LEDGER["usd"] = 2.4
+  note = agent.reminders()
+  assert "cost budget is nearly used ($2.40)" in note and "Before you finish" in note
+  assert "cost budget" not in agent.reminders()  # once
+  serve.LEDGER["usd"] = 2.8
+  seen = []
+
+  async def create(**kw):
+    seen.append(kw["tool_choice"])
+    return reply("Summary: stopped at the cost limit.")
+  monkeypatch.setattr(serve, "client", types.SimpleNamespace(chat=types.SimpleNamespace(
+      completions=types.SimpleNamespace(create=create))))
+  assert asyncio.run(agent.run()).startswith("Summary")
+  assert seen == ["none"]  # one call, no tools: the wrap-up
+  serve.LEDGER["usd"] = 0.0

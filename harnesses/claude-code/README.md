@@ -56,6 +56,35 @@ PDF where the specification asks for 4+, governing-scenario tables the grader co
   instructions come as a reminder instead. No gate rounds within the last
   `WRAP_UP_SEC + 180` s; subagents are never gated.
 
+## Scenarios tool
+
+Not part of Claude Code; added after wind trial 1, whose own finite-element solver lost about
+half of the north-wall reactions while its benchmark (VE-1) and mesh-convergence checks passed.
+Generic: no task knowledge, the agent declares everything in `/tmp/claude-code/scenarios/spec.json`.
+
+- `model`: a script that reads one case as JSON on stdin and prints its outputs as JSON;
+  `cases`: every case the task names; `depends`: other files the model uses.
+- `invariants`: Python expressions over `inp`, `out`, `ref` per case, with a kind
+  (conservation, limit, monotonic, convergence, other).
+- `reference` + `agree`: a deliberately simpler independent method and the tolerance within
+  which the model must agree with it (catches errors by a factor, not small differences).
+- `Scenarios(action="run")` runs the cases in parallel processes in the container
+  (`scenarios.py`, standard library only), cached by a hash of the model files and the case, and
+  writes `results.json`, `results.csv`, `governing.json` (largest magnitude per output and key,
+  with its case) and `checks.json`; the report lists failures with the worst cases.
+  `status` lists what is stale or failing; `case` shows one case in full.
+- The finish gate adds every open Scenarios problem (not run, stale results, failing checks, no
+  conservation invariant, no reference method) to the checklist's open items.
+- The system prompt asks for the setup before deliverables are written, and for deliverables
+  built by one script from `results.json` / `governing.json`.
+
+## Cost stop
+
+`CC_SOFT_USD` (2.3): once the run's list-price cost (all agents) reaches it, the main agent gets
+a finish-now reminder, with the requirements check if it has not had it. `CC_HARD_USD` (2.7):
+every agent wraps up at once (one call without tools for the summary). 0 turns either off.
+Chosen below the $3 trial watchdog so a run ends graded.
+
 ## Results (wind-diaphragm-shear)
 
 | Run | Score | Notes |

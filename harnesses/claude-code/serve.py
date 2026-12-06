@@ -52,8 +52,9 @@ LEDGER = {"usd": 0.0, "calls": 0}
 TASK_SCHEMA = T.schema("Task", prompts.TASK_SCHEMA_DESC, ["description", "prompt", "subagent_type"],
                        description=T.S, prompt=T.S, subagent_type=T.S)
 SUBAGENT_TOOLS = {"explore": ["Read", "Glob", "Grep", "Bash"],
-                  "general": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite"]}
-MAIN_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite", "Task"]
+                  "general": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite",
+                              "Scenarios"]}
+MAIN_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "TodoWrite", "Task", "Scenarios"]
 
 # finish gate: before the main agent may end, it checks the deliverables against every literal
 # requirement and writes the checklist; open items send it back (at most GATE_ROUNDS times)
@@ -62,6 +63,10 @@ REQ_FILE = "/tmp/claude-code/requirements.md"
 GATE_ROUNDS = int(os.environ.get("GATE_ROUNDS", "2"))
 GATE_AT_SEC = int(os.environ.get("GATE_AT_SEC", "900"))  # reminder this long before the end
 GATE_MIN_SEC = 180  # no gate round when less time than this is left before the wrap-up
+# cost stop rule (list prices, all agents together; 0 = off): at SOFT the main agent is told to
+# finish (with the requirements check if not done yet); at HARD every agent wraps up at once
+SOFT_USD = float(os.environ.get("CC_SOFT_USD") or 0)
+HARD_USD = float(os.environ.get("CC_HARD_USD") or 0)
 OPEN_ITEM = re.compile(r"^\s*[-*]\s*\[\s\]\s*(.+)$", re.M)
 DONE_ITEM = re.compile(r"^\s*[-*]\s*\[[xX]\]", re.M)
 
@@ -109,6 +114,7 @@ class Agent:
     self.gated = False  # the checklist instructions have been given
     self.gate_rounds = 0  # times sent back for a missing or open checklist
     self.gate_reminded = False
+    self.budget_warned = False
 
   def left(self):
     return None if self.deadline is None else self.deadline - time.monotonic()
@@ -192,6 +198,12 @@ class Agent:
       out.append(prompts.TODO_EMPTY)
       self.todo_nudged = True
     left = self.left()
+    if self.label == "main" and SOFT_USD and LEDGER["usd"] >= SOFT_USD and not self.budget_warned:
+      self.budget_warned = True
+      gate = "" if (self.gated or self.gate_reminded) else self.gate_prompt()
+      self.gate_reminded = True
+      out.append(prompts.BUDGET_REMINDER.format(usd=LEDGER["usd"], gate=gate))
+      return "\n".join(out)
     if (self.label == "main" and not self.gate_reminded and not self.gated and left is not None
         and left < GATE_AT_SEC):
       self.gate_reminded = True
@@ -226,6 +238,7 @@ class Agent:
     text = await self.checklist()
     open_items = OPEN_ITEM.findall(text or "")
     done = len(DONE_ITEM.findall(text or ""))
+    open_items += await self.scenario_problems()
     if done and not open_items:
       await self.log(f"finish gate passed ({done} requirements checked)")
       return None
@@ -234,14 +247,25 @@ class Agent:
                      f"({len(open_items)} open)")
       return None
     self.gate_rounds += 1
-    if not done and not open_items:
-      problem, items = "does not exist or has no checklist items", self.gate_prompt()
+    items = "\n".join(f"- [ ] {i.strip()[:300]}" for i in open_items[:30])
+    if not done and not OPEN_ITEM.findall(text or ""):
+      problem = "does not exist or has no checklist items"
+      items = self.gate_prompt() + ("\n" + items if items else "")
     else:
-      problem = f"still has {len(open_items)} open item(s)"
-      items = "\n".join(f"- [ ] {i.strip()[:300]}" for i in open_items[:30])
+      problem = f"and the scenario checks leave {len(open_items)} open item(s)"
     await self.log(f"finish gate: {problem}")
     return prompts.GATE_OPEN.format(req_file=REQ_FILE, problem=problem, inspect=INSPECT,
                                     items=items)
+
+  async def scenario_problems(self):
+    """Open items from the Scenarios folder, if the agent set one up."""
+    r = await self.tools.sh(f"test -f {T.SCENARIO_DIR}/spec.json && python3 {T.SCENARIOS} status "
+                            f"{T.SCENARIO_DIR} --json", 120)
+    try:
+      st = json.loads((r.get("output") or "").strip().splitlines()[-1])
+    except (ValueError, IndexError):
+      return []
+    return [f"Scenarios: {p}" for p in st.get("problems", [])]
 
   # -- compaction -------------------------------------------------------------------
   async def compact(self):
@@ -273,7 +297,11 @@ class Agent:
     wrap_msg = {"role": "user", "content": prompts.WRAP_UP}
     while True:
       left = self.left()
-      wrap = left is not None and left < self.wrap_sec
+      broke = bool(HARD_USD) and LEDGER["usd"] >= HARD_USD
+      wrap = broke or (left is not None and left < self.wrap_sec)
+      if broke and not getattr(self, "broke_logged", False):
+        self.broke_logged = True
+        await self.log(f"cost stop: ${LEDGER['usd']:.2f} >= ${HARD_USD:.2f}; wrapping up")
       if wrap and self.messages[-1:] != [wrap_msg]:
         self.messages.append(dict(wrap_msg))
       if left is not None and left < 5:
@@ -350,6 +378,7 @@ async def solve(session):
   agent = Agent(session, system, session.instruction, MAIN_TOOLS, deadline)
   await agent.tools.setup((HERE / "extract.py").read_bytes())
   await session.write_file(INSPECT, (HERE / "inspect_deliverables.py").read_bytes())
+  await session.write_file(T.SCENARIOS, (HERE / "scenarios.py").read_bytes())
   final = await agent.run()
   session.final_message = final or session.final_message
   return session.final_message

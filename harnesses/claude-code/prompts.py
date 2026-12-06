@@ -23,6 +23,14 @@ Edit/Write (not sed or echo redirection). Use Bash for running code and system c
 prefix, unique in the file.
 - When several calls are independent (reading several files, several searches), make them in \
 the same turn: they run in parallel.
+- For any analysis run over several cases (load scenarios or combinations, circuits, \
+alternatives, events), use the Scenarios tool before you write deliverables: put the model in \
+a script, list every case the task names, add at least one conservation invariant (a balance \
+the outputs must satisfy, e.g. reactions sum to the applied load) and a deliberately simpler \
+reference method with agreement tolerances, then run it. A benchmark example passing does not \
+prove the model: the checks must hold for every case. Investigate every failure rather than \
+loosening the check. Build all deliverables from its results.json and governing.json with one \
+script, and rerun that script after every model change.
 - Use Task to delegate a self-contained search or analysis to a subagent: it works in its own \
 context and returns only its report, which keeps yours small. subagent_type "explore" is \
 read-only (find and summarize information across many files); "general" can also write files \
@@ -118,5 +126,11 @@ GATE_OPEN = """{req_file} {problem}. Fix these, rebuild the deliverables, run \
 
 GATE_REMINDER = """<system-reminder>{minutes} minutes left: time for the final requirements \
 check.
+{gate}
+</system-reminder>"""
+
+BUDGET_REMINDER = """<system-reminder>The cost budget is nearly used (${usd:.2f}). Finish now: \
+no new analysis or refinements. Make sure every deliverable exists and is consistent, then \
+reply with your summary.
 {gate}
 </system-reminder>"""

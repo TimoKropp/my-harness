@@ -10,3 +10,9 @@ env:
   COMPACT_AT_TOKENS: "160000"
   # longest a subagent (Task tool) may run, in seconds
   SUBAGENT_SEC: "900"
+  # cost stop (list prices, all agents): finish-now reminder at SOFT, forced wrap-up at HARD
+  CC_SOFT_USD: "2.3"
+  CC_HARD_USD: "2.7"
+  # finish gate: rounds sent back for open checklist items; reminder this long before the end
+  GATE_ROUNDS: "2"
+  GATE_AT_SEC: "900"
