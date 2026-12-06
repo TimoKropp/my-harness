@@ -1,0 +1,15 @@
+# opencode: OpenCode CLI (1.19.6) wrapped as a harness; its tools run in the task container
+# through task_mcp.py (see README.md).
+name: opencode
+model_api: google-cloud/gemini-3.8-flash
+install: bash {src}/install.sh
+serve: /opt/harness/venv/bin/python {src}/serve.py
+env:
+  # cost and time stop (list prices, all model calls of the session; 0 = off): from SOFT every
+  # task tool result tells the model to finish and answer, from HARD the task tools refuse,
+  # KILL_GRACE_SEC after HARD opencode is stopped
+  BUDGET_SOFT_USD: "2.3"
+  BUDGET_HARD_USD: "2.7"
+  BUDGET_SOFT_SEC: "3000"
+  BUDGET_HARD_SEC: "3600"
+  BUDGET_KILL_GRACE_SEC: "300"
