@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-07T08:12:57Z",
+  "harness": {
+    "name": "opencode",
+    "model_api": "google-cloud/gemini-3.8-flash",
+    "tree": null,
+    "files": null,
+    "commit": null,
+    "dirty": false
+  },
+  "tasks": {
+    "wind-diaphragm-shear": {
+      "run": "opencode-20261207-074642",
+      "trial": "wind-diaphragm-shear__DtXEaMS",
+      "ended": "ok",
+      "reward": 0.196825,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "03e22e7a3e3263ed2e340612b468d64c5e597730"
+      },
+      "final_message": "d9087a9fdc5fc3432fb2a0385cd71508d2eb66fc",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}

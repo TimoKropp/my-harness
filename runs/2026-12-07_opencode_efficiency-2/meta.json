@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-07_opencode_efficiency-2",
+  "date": "2026-12-07T08:12:56Z",
+  "source_run": "opencode-20261207-074642",
+  "harness_base": "opencode",
+  "harness_commit": "e1db5fa",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-3.8-flash",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.196825
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.196825,
+      "reward": 0.196825,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1520,
+      "tokens": {
+        "input": 18497338,
+        "cache": 18090404,
+        "output": 162866
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__DtXEaMS"
+    }
+  },
+  "mean_score": 0.196825,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 1520,
+  "tokens": {
+    "input": 18497338,
+    "cache": 18090404,
+    "output": 162866
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Wie efficiency-continue + vereinfachter Rewrite-Guard (nicht ausgeloest: Wiederholungs-Writes waren task_edit_file). 156 Schritte, 82 Shell, 56 python -c, 6 Fehler; Extrakte 8x, Originale 23x geparst. Bester Wind-Score bisher."
+}
