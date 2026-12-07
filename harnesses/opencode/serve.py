@@ -79,7 +79,12 @@ GATE_MIN_TOOL_CALLS = int(os.environ.get("GATE_MIN_TOOL_CALLS", "15"))
 # list prices in USD per token (uncached input, cached input, output) by model
 # id; Vertex AI global endpoint, introductory prices until 2026-12-31. A model
 # not listed (and no BUDGET_PRICES) stops on time only.
-PRICES = {"gemini-3.8-flash": "7.5e-7,7.5e-8,3.75e-6"}
+# list prices (Gemini API pricing page, Standard tier, 2026-12-07): uncached input,
+# cached input, output (incl. thinking) per token
+PRICES = {
+    "gemini-3.8-flash": "7.5e-7,7.5e-8,3.75e-6",
+    "gemini-4-hydrogen": "1.5e-6,7.5e-8,7.5e-6",
+}
 
 # OpenCode's built-in tools, switched off: they act on the serve container or
 # need the internet. todowrite (a list in OpenCode's own state) stays.

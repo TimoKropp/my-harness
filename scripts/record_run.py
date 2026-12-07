@@ -69,6 +69,7 @@ SCORE_PREFIX = "score:"
 # lab-v1 config/prices.json). tokens_input includes the cached tokens.
 LIST_PRICES = {
     "google-cloud/gemini-3.8-flash": (7.5e-7, 7.5e-8, 3.75e-6),
+    "google-cloud/gemini-4-hydrogen": (1.5e-6, 7.5e-8, 7.5e-6),
 }
 
 
