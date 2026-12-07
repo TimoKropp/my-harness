@@ -28,6 +28,7 @@ refused with a message to answer now.
 from __future__ import annotations
 
 import base64
+import collections
 import contextlib
 from concurrent import futures
 import json
@@ -166,7 +167,9 @@ TOOLS = [
         "name": "write_file",
         "description": (
             "Write a text file in the task container, replacing it if it exists"
-            " and creating its parent directories."
+            " and creating its parent directories. To change an existing file,"
+            " use edit_file: rewriting a large file that mostly stays the same"
+            " is refused once."
         ),
         "inputSchema": _schema(
             {"path": {"type": "string"}, "content": {"type": "string"}},
@@ -401,7 +404,44 @@ def write_file(path: str, content: str) -> list[dict[str, Any]]:
   """
   path = resolve(path)
   with _files:
+    check_rewrite(path, content)
     return text(f"wrote {write_bytes(path, content.encode())} bytes to {path}")
+
+
+REWRITE_MIN_BYTES = 8000  # smaller files may be rewritten freely
+REWRITE_SAME_SHARE = 0.7  # share of unchanged lines that counts as a rewrite
+_rewrite_warned: set[str] = set()
+
+
+def check_rewrite(path: str, content: str) -> None:
+  """Refuses, once per file, to rewrite a large file that barely changes.
+
+  Rewriting a whole file to change a few lines costs output tokens and time,
+  and the copy stays in the conversation; task_edit_file changes only the
+  lines that differ. A second write_file to the same path goes through.
+  """
+  if path in _rewrite_warned or len(content) < REWRITE_MIN_BYTES:
+    return
+  try:
+    old = read_bytes(path).decode("utf-8", "replace")
+  except Exception:  # pylint: disable=broad-exception-caught
+    return  # new file
+  if len(old) < REWRITE_MIN_BYTES:
+    return
+  old_lines = collections.Counter(old.splitlines())
+  new_lines = content.splitlines()
+  same = sum((old_lines & collections.Counter(new_lines)).values())
+  share = same / max(len(new_lines), sum(old_lines.values()), 1)
+  if share < REWRITE_SAME_SHARE:
+    return
+  _rewrite_warned.add(path)
+  raise ValueError(
+      f"not written: this would rewrite {path} ({len(old) // 1000} kB) with"
+      f" {int(share * 100)}% of its lines unchanged. Change only the lines that differ"
+      " with task_edit_file (one call per change; much cheaper and faster)."
+      " If you really need to replace the whole file, call task_write_file"
+      " again for this path."
+  )
 
 
 def edit_file(

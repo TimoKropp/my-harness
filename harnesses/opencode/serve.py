@@ -25,6 +25,7 @@ import contextlib
 import json
 import os
 import pathlib
+import shlex
 import sys
 import tempfile
 import time
@@ -52,6 +53,8 @@ HARD_USD = float(os.environ.get("BUDGET_HARD_USD", "2.7"))
 SOFT_SEC = float(os.environ.get("BUDGET_SOFT_SEC", "3000"))
 HARD_SEC = float(os.environ.get("BUDGET_HARD_SEC", "3600"))
 KILL_GRACE_SEC = float(os.environ.get("BUDGET_KILL_GRACE_SEC", "300"))
+# Skills are off unless HARNESS_SKILLS=1 (then also the required-check gate).
+SKILLS_ON = os.environ.get("HARNESS_SKILLS", "0") == "1"
 # Checking skills whose scripts must have run before OpenCode may finish. If
 # one is missing when OpenCode ends, the same session is continued with an
 # instruction to run it (up to GATE_ROUNDS times, not past the soft limits).
@@ -60,7 +63,7 @@ REQUIRED_SKILLS = [
     for s in os.environ.get(
         "REQUIRED_SKILLS", "orientation-check,sign-check,symbolic-check,si-units"
     ).split(",")
-    if s.strip()
+    if s.strip() and SKILLS_ON
 ]
 GATE_ROUNDS = int(os.environ.get("GATE_ROUNDS", "2"))
 # The gate applies only after substantial work (simple tasks need no checks).
@@ -80,6 +83,19 @@ DENIED_TOOLS = [
 # reads them here; serve.py copies the folder to the same absolute path in the
 # task container, so the paths a skill names work with the task_* tools.
 SKILLS_DIR = HERE / "skills"
+# Prepared in the task container before OpenCode starts: the wheels listed in
+# task_requirements.txt (downloaded by install.sh) are installed offline, the
+# Python packages are probed, and every document is extracted to text once.
+TASK_TOOLS = HERE / "task_tools"
+TASK_WHEELS = HERE / "task_wheels"
+TASK_DIR = "/opt/harness/task"
+EXTRACT_DIR = "/tmp/doc_extract"
+PROBE_PACKAGES = [
+    "numpy", "scipy", "pandas", "sympy", "matplotlib", "openpyxl", "xlrd",
+    "docx", "pymupdf", "pdfplumber", "ezdxf", "ifcopenshell", "shapely",
+    "reportlab", "networkx", "PIL",
+]
+MAX_INDEX_CHARS = 8000
 # Turns off what would reach the network or the serve container's files.
 OPENCODE_ENV = {
     "OPENCODE_DISABLE_AUTOUPDATE": "1",
@@ -101,10 +117,28 @@ working directory `{workdir}`. Reach it only with the `task_*` tools \
 (`task_shell`, `task_read_file`, `task_write_file`, `task_edit_file`); \
 relative paths there are relative to `{workdir}`, and every deliverable must be \
 written there. Your own working directory is not the task's and holds nothing \
-of it. There is no internet access. Work on your own until the task is done; \
-nobody will answer questions. Skills (listed in your instructions) hold checking \
-methods and scripts; their files are in the task container at the paths the \
-skill names, so run their scripts with `task_shell`.
+of it. There is no internet access and no pip install. Work on your own until \
+the task is done; nobody will answer questions.
+
+Working efficiently (every tool call re-sends the whole conversation, so fewer \
+and smaller calls are faster and cheaper):
+- Put code longer than about 20 lines in a .py file (`task_write_file`) and run \
+it with `task_shell` (`cd <dir> && python3 file.py`); do not paste long \
+programs into `python3 -c`. Import everything you use. Run helper modules from \
+the directory that holds them, so imports between your own files work.
+- To change an existing file, use `task_edit_file` for the lines that differ; \
+do not rewrite whole files.
+- Batch independent reads into one `task_shell` command; print only what you \
+need (grep, head, specific columns), not whole documents.
+{prepared}{skills}
+# Task
+
+"""
+
+SKILLS_TEXT = """
+Skills (listed in your instructions) hold checking methods and scripts; their \
+files are in the task container at the paths the skill names, so run their \
+scripts with `task_shell`.
 
 Required checks for tasks with calculations, directions, signs or units: \
 before you write the final deliverables, load and RUN the script of each of \
@@ -113,9 +147,6 @@ enough; the harness records script runs and will send you back if one is \
 missing. Fix whatever a check finds, then write the deliverables. Simple tasks \
 without such results (e.g. creating or editing a file as instructed) need no \
 checks: just do them.
-
-# Task
-
 """
 
 
@@ -188,11 +219,13 @@ def opencode_config(
           }
       },
       "enabled_providers": [PROVIDER],
-      "skills": {"paths": [str(SKILLS_DIR)]},
+      "skills": {"paths": [str(SKILLS_DIR)] if SKILLS_ON else []},
       "permission": {
           **{tool: "deny" for tool in DENIED_TOOLS},
           # the built-in skill about configuring OpenCode itself is hidden
-          "skill": {"*": "allow", "customize-opencode": "deny"},
+          "skill": (
+              {"*": "allow", "customize-opencode": "deny"} if SKILLS_ON else "deny"
+          ),
           "todowrite": "allow",
           "doom_loop": "allow",
       },
@@ -240,6 +273,75 @@ async def upload_skills(session: taskbridge.Session) -> None:
                       f" in {time.time() - t:.0f} s")
   except Exception as e:  # pylint: disable=broad-exception-caught
     await session.log(f"skills: copy to the task container failed: {e}")
+
+
+async def prepare_task(session: taskbridge.Session) -> str:
+  """Prepares the task container and returns the preamble section about it.
+
+  Installs the wheels from task_wheels/ offline (no dependencies are pulled;
+  task_requirements.txt lists only what the container lacks), probes which
+  Python packages import, and extracts every document under the workdir to
+  text in EXTRACT_DIR. Each step that fails is logged and left out.
+  """
+  t = time.time()
+  parts = []
+  try:
+    files = [p for p in TASK_TOOLS.glob("*.py")] + sorted(TASK_WHEELS.glob("*.whl"))
+    for p in files:
+      sub = "wheels" if p.suffix == ".whl" else "tools"
+      await session.write_file(f"{TASK_DIR}/{sub}/{p.name}", p.read_bytes())
+    wheels = [f"{TASK_DIR}/wheels/{p.name}" for p in files if p.suffix == ".whl"]
+    if wheels:
+      r = await session.exec(
+          "python3 -m pip install --no-index --no-deps --quiet --root-user-action=ignore "
+          + " ".join(wheels) + " 2>&1 | tail -3", timeout_sec=300)
+      await session.log(f"prepare: installed {len(wheels)} wheel(s): {r.get('output', '').strip()[:300]}")
+  except Exception as e:  # pylint: disable=broad-exception-caught
+    await session.log(f"prepare: wheel install failed: {e}")
+  probe = (
+      "import importlib, json\nout = {}\n"
+      f"for m in {PROBE_PACKAGES!r}:\n"
+      "  try:\n    mod = importlib.import_module(m)\n"
+      "    out[m] = getattr(mod, '__version__', None) or getattr(mod, 'VersionBundle', 'yes')\n"
+      "  except Exception:\n    out[m] = None\n"
+      "print(json.dumps(out))\n"
+  )
+  try:
+    r = await session.exec(f"python3 - <<'EOF'\n{probe}EOF", timeout_sec=120)
+    found = json.loads((r.get("output") or "").strip().splitlines()[-1])
+    have = ", ".join(f"{k} {v}" if isinstance(v, str) else k for k, v in found.items() if v)
+    missing = ", ".join(k for k, v in found.items() if not v)
+    parts.append(
+        f"\nPython packages in the task container: {have}."
+        + (f" Not available: {missing}." if missing else "") + "\n"
+    )
+  except Exception as e:  # pylint: disable=broad-exception-caught
+    await session.log(f"prepare: package probe failed: {e}")
+  try:
+    r = await session.exec(
+        f"python3 {TASK_DIR}/tools/extract_docs.py {shlex.quote(session.workdir)} {EXTRACT_DIR}",
+        timeout_sec=300,
+    )
+    index = (r.get("output") or "").strip()
+    if r.get("exit_code") == 0 and index.startswith("# 0 documents"):
+      pass  # nothing to extract
+    elif r.get("exit_code") == 0 and index:
+      if len(index) > MAX_INDEX_CHARS:
+        index = index[:MAX_INDEX_CHARS] + f"\n... (cut; full list in {EXTRACT_DIR}/INDEX.md)"
+      parts.append(
+          f"\nThe documents under the working directory were extracted to text once, "
+          f"in `{EXTRACT_DIR}` (PDF pages, spreadsheet rows with row numbers, DXF "
+          "layers/texts/blocks with coordinates, IFC elements with property sets). "
+          "Search and read these extracts (`grep -n`, `sed -n`) instead of parsing "
+          "the originals again; open an original only for what the extract lacks "
+          "(drawing geometry, images, scanned pages). Index:\n\n" + index + "\n"
+      )
+    else:
+      await session.log(f"prepare: extraction failed: {(r.get('output') or '')[-500:]}")
+  except Exception as e:  # pylint: disable=broad-exception-caught
+    await session.log(f"prepare: extraction failed: {e}")
+  await session.log(f"prepare: done in {time.time() - t:.0f} s")
+  return "".join(parts)
 
 
 def budget_env(t0: float, state: pathlib.Path) -> dict[str, str]:
@@ -421,7 +523,11 @@ async def solve(session: taskbridge.Session) -> str:
     state = home / "budget.json"
     skill_log = home / "skills.jsonl"
     t0 = time.time()
-    uploader = asyncio.create_task(upload_skills(session)) if SKILLS_DIR.is_dir() else None
+    uploader = (
+        asyncio.create_task(upload_skills(session))
+        if SKILLS_ON and SKILLS_DIR.is_dir() else None
+    )
+    prepared = await prepare_task(session)
     async with taskbridge.Relay(session) as relay:
       mcp_env = {
           "TASK_RELAY_URL": relay.url,
@@ -453,7 +559,9 @@ async def solve(session: taskbridge.Session) -> str:
       message = (
           PREAMBLE.format(
               workdir=session.workdir,
-              required=", ".join(REQUIRED_SKILLS) or "none",
+              prepared=prepared,
+              skills=SKILLS_TEXT.format(required=", ".join(REQUIRED_SKILLS) or "none")
+              if SKILLS_ON else "",
           )
           + session.instruction
       )

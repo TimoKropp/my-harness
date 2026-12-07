@@ -24,12 +24,28 @@ For each task, `serve.py`:
      server as a remote server on the relay. Request timeout 900 s (OpenCode's default is 5 s);
    - no autoupdate, sharing, snapshots, formatters, LSP; `OPENCODE_DISABLE_*` for models.dev
      fetch, default plugins, Claude Code compatibility, external skills, project config.
-2. Runs `opencode run --format json --auto --model task/<model> "<preamble + instruction>"`. The
-   preamble says where the task's files are and that only the `task_*` tools reach them.
-3. Reads the JSON events: `step_finish` (tokens per model step) for the cost ledger, `text` for the
+2. Prepares the task container (`prepare_task`, ~20-40 s, before OpenCode starts):
+   - installs the wheels from `task_requirements.txt` offline with `pip --no-index --no-deps`
+     (`install.sh` downloads and sha256-checks them into `task_wheels/`; now: pandas 3.1.2, whose
+     dependencies numpy and python-dateutil the container already has);
+   - probes which Python packages import, and lists them (and the missing ones) in the preamble;
+   - runs `task_tools/extract_docs.py`: every PDF, xlsx/xls, docx, DXF and IFC under the workdir
+     is extracted once to text in `/tmp/doc_extract/<source>.txt` (PDF pages, spreadsheet rows
+     with row numbers and a formula count, DXF units/layers/extents/texts/blocks/dimensions with
+     coordinates, IFC product counts and one JSON line per element with property sets and
+     opening hosts); the index goes into the preamble. Generic, nothing task-specific.
+3. Runs `opencode run --format json --auto --model task/<model> "<preamble + instruction>"`. The
+   preamble says where the task's files are, that only the `task_*` tools reach them, and how to
+   work efficiently: longer code in `.py` files instead of `python3 -c`, `task_edit_file` instead of
+   rewriting files, batched reads, the extracts instead of parsing originals again.
+4. Reads the JSON events: `step_finish` (tokens per model step) for the cost ledger, `text` for the
    final message (the text after the last tool call).
 
 ## Skills
+
+**Off by default** (`HARNESS_SKILLS: "0"` in `submission.yaml`; `1` turns skills, their upload and
+the required-check gate back on). With skills off OpenCode gets no skill paths and the `skill` tool
+is denied.
 
 OpenCode's skill system is on, with the harness's own skills in `skills/` (`skills.paths`; external
 `.claude`/`.agents` skill folders and URL skills stay off, the built-in `customize-opencode` skill is
@@ -72,6 +88,13 @@ be loaded. Three layers:
 The model also receives images: `task_read_file` returns images as MCP image blocks, OpenCode
 moves them into a user message for the OpenAI-compatible endpoint (`attachment` and image input
 declared for the model). Checked against the endpoint with a rotated-arrow image.
+
+## Rewrite guard
+
+`task_write_file` refuses, once per file, to overwrite an existing file of 8 kB or more when at least
+70% of its lines stay the same, and points to `task_edit_file`; a second write to the same path goes
+through. Earlier runs rewrote 36-65 kB scripts 3-6 times to change a few lines (40-70k output tokens
+per run, which then stayed in the context).
 
 ## Cost and time stop
 

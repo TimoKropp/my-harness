@@ -7,3 +7,4 @@ __pycache__/
 runs/
 # sympy/mpmath wheels, downloaded by install.sh
 skills/symbolic-check/vendor/
+task_wheels/
