@@ -1,0 +1,375 @@
+{
+ "summary": {
+  "files": 17,
+  "versions": 35,
+  "chars": 135919,
+  "lines": 2774
+ },
+ "files": {
+  "/tmp/project/audit_all.py": {
+   "history": [
+    [
+     1475.3,
+     "write_file",
+     4416,
+     97,
+     97,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/check_subtleties.py": {
+   "history": [
+    [
+     703.3,
+     "write_file",
+     1996,
+     46,
+     46,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore_design.py": {
+   "history": [
+    [
+     663.1,
+     "write_file",
+     3494,
+     79,
+     79,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/inspect_geom.py": {
+   "history": [
+    [
+     277.4,
+     "write_file",
+     5060,
+     112,
+     112,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_calculations.py": {
+   "history": [
+    [
+     1389.3,
+     "write_file",
+     14499,
+     263,
+     263,
+     0
+    ],
+    [
+     1673.3,
+     "edit_file",
+     14536,
+     263,
+     1,
+     1
+    ],
+    [
+     1674.3,
+     "edit_file",
+     14592,
+     263,
+     1,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_constraint_register.py": {
+   "history": [
+    [
+     1204.8,
+     "write_file",
+     15296,
+     158,
+     158,
+     0
+    ],
+    [
+     1214.5,
+     "edit_file",
+     15279,
+     158,
+     2,
+     2
+    ],
+    [
+     1224.7,
+     "edit_file",
+     15237,
+     158,
+     3,
+     3
+    ],
+    [
+     1264.4,
+     "edit_file",
+     15233,
+     158,
+     1,
+     1
+    ],
+    [
+     1284.9,
+     "edit_file",
+     15162,
+     158,
+     8,
+     8
+    ],
+    [
+     1290.8,
+     "edit_file",
+     15268,
+     159,
+     2,
+     1
+    ],
+    [
+     1293.6,
+     "edit_file",
+     15247,
+     159,
+     1,
+     1
+    ],
+    [
+     1617.9,
+     "edit_file",
+     15515,
+     161,
+     2,
+     0
+    ],
+    [
+     1622.3,
+     "edit_file",
+     15816,
+     163,
+     2,
+     0
+    ],
+    [
+     1623.5,
+     "edit_file",
+     15972,
+     164,
+     1,
+     0
+    ],
+    [
+     1625.2,
+     "edit_file",
+     16366,
+     167,
+     3,
+     0
+    ],
+    [
+     1653.1,
+     "edit_file",
+     17565,
+     176,
+     9,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_design_basis.py": {
+   "history": [
+    [
+     1331.5,
+     "write_file",
+     8805,
+     94,
+     94,
+     0
+    ],
+    [
+     1573.9,
+     "edit_file",
+     9463,
+     104,
+     10,
+     0
+    ],
+    [
+     1580.3,
+     "edit_file",
+     9462,
+     104,
+     3,
+     3
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_diaphragm_plan.py": {
+   "history": [
+    [
+     1091.5,
+     "write_file",
+     9567,
+     193,
+     193,
+     0
+    ],
+    [
+     1120.9,
+     "edit_file",
+     9984,
+     202,
+     11,
+     2
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_lateral_schedule.py": {
+   "history": [
+    [
+     1020.9,
+     "write_file",
+     6676,
+     199,
+     199,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/model.py": {
+   "history": [
+    [
+     633.9,
+     "write_file",
+     24160,
+     550,
+     550,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/optimize_design.py": {
+   "history": [
+    [
+     739.7,
+     "write_file",
+     5575,
+     144,
+     144,
+     0
+    ],
+    [
+     888.1,
+     "write_file",
+     10298,
+     269,
+     194,
+     69
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/package_zip.py": {
+   "history": [
+    [
+     1422.7,
+     "write_file",
+     3694,
+     80,
+     80,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/params.py": {
+   "history": [
+    [
+     574.6,
+     "write_file",
+     6769,
+     137,
+     137,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/results/design.json": {
+   "history": [
+    [
+     1552.1,
+     "edit_file",
+     606,
+     30,
+     30,
+     0
+    ],
+    [
+     1552.5,
+     "edit_file",
+     607,
+     30,
+     1,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/run_analysis.py": {
+   "history": [
+    [
+     953.4,
+     "write_file",
+     5321,
+     142,
+     142,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/run_opt.py": {
+   "history": [
+    [
+     773.6,
+     "write_file",
+     6603,
+     140,
+     140,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/ve1_test.py": {
+   "history": [
+    [
+     353.1,
+     "write_file",
+     5236,
+     148,
+     148,
+     0
+    ]
+   ],
+   "complete": true
+  }
+ }
+}

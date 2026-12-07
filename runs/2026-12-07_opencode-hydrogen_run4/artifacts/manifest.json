@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-07T17:32:07Z",
+  "harness": {
+    "name": "opencode",
+    "model_api": "google-cloud/gemini-4-hydrogen",
+    "tree": null,
+    "files": null,
+    "commit": null,
+    "dirty": false
+  },
+  "tasks": {
+    "wind-diaphragm-shear": {
+      "run": "opencode-20261207-170251",
+      "trial": "wind-diaphragm-shear__2KNBkjr",
+      "ended": "ok",
+      "reward": 0.277778,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task5_wind_diaphragm_shear__blind/output/submission.zip": "dd4d1c54b0102a9a674ebe8fed576ec53405fbb5"
+      },
+      "final_message": "e4223e25bb68f2002b32377826a71391fddac6d5",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}

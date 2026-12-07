@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-07_opencode-hydrogen_run4",
+  "date": "2026-12-07T17:32:07Z",
+  "source_run": "opencode-20261207-170251",
+  "harness_base": "opencode",
+  "harness_commit": "9d0759a986c2919a6e7b942bcf248c91d8e933dc",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.277778
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.277778,
+      "reward": 0.277778,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1704,
+      "tokens": {
+        "input": 7853755,
+        "cache": 7471887,
+        "output": 106843
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__2KNBkjr"
+    }
+  },
+  "mean_score": 0.277778,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 1704,
+  "tokens": {
+    "input": 7853755,
+    "cache": 7471887,
+    "output": 106843
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). Gemini 4 Hydrogen; Projektordner /tmp/project mit params.py (Werte einmal, mit Quellen), deliver.py-Helfer, Code-Archiv an (17 Dateien, 2774 Zeilen). Kein Limit erreicht (1699 s, 67 Tool-Aufrufe, 3 Fehlschläge). Listenpreis-Kosten $1.93 aus dem Ledger."
+}
