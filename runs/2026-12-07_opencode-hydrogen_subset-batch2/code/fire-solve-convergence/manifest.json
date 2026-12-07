@@ -1,0 +1,186 @@
+{
+ "summary": {
+  "files": 8,
+  "versions": 17,
+  "chars": 63676,
+  "lines": 1077
+ },
+ "files": {
+  "/tmp/build_disposition_docx.py": {
+   "history": [
+    [
+     472.8,
+     "write_file",
+     49699,
+     777,
+     777,
+     0
+    ],
+    [
+     572.1,
+     "edit_file",
+     50039,
+     781,
+     4,
+     0
+    ],
+    [
+     581.8,
+     "edit_file",
+     50269,
+     787,
+     7,
+     1
+    ],
+    [
+     588.2,
+     "edit_file",
+     50215,
+     786,
+     3,
+     4
+    ],
+    [
+     593.6,
+     "edit_file",
+     50228,
+     787,
+     4,
+     3
+    ],
+    [
+     597.4,
+     "edit_file",
+     50264,
+     788,
+     1,
+     0
+    ],
+    [
+     605.2,
+     "edit_file",
+     50261,
+     788,
+     2,
+     2
+    ],
+    [
+     610.1,
+     "edit_file",
+     50263,
+     788,
+     1,
+     1
+    ],
+    [
+     655.5,
+     "edit_file",
+     50263,
+     788,
+     2,
+     2
+    ],
+    [
+     660.1,
+     "edit_file",
+     50458,
+     794,
+     9,
+     3
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/calc_all.py": {
+   "history": [
+    [
+     245.8,
+     "write_file",
+     4003,
+     72,
+     72,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/inspect_docx_styles.py": {
+   "history": [
+    [
+     75.8,
+     "write_file",
+     969,
+     15,
+     15,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/inspect_letterhead.py": {
+   "history": [
+    [
+     322.6,
+     "write_file",
+     504,
+     13,
+     13,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/inspect_more.py": {
+   "history": [
+    [
+     54.1,
+     "write_file",
+     2626,
+     55,
+     55,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/inspect_rest.py": {
+   "history": [
+    [
+     67.8,
+     "write_file",
+     1450,
+     38,
+     38,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/parse_solve_log.py": {
+   "history": [
+    [
+     120.9,
+     "write_file",
+     2129,
+     45,
+     45,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/read_all_docs.py": {
+   "history": [
+    [
+     34.0,
+     "write_file",
+     1678,
+     45,
+     45,
+     0
+    ]
+   ],
+   "complete": true
+  }
+ }
+}

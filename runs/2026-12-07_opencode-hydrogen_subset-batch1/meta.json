@@ -1,0 +1,112 @@
+{
+  "run_id": "2026-12-07_opencode-hydrogen_subset-batch1",
+  "date": "2026-12-07T22:36:23Z",
+  "source_run": "opencode-20261207-200858",
+  "harness_base": "opencode",
+  "harness_commit": "9d0759a986c2919a6e7b942bcf248c91d8e933dc",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "seismic-diaphragm-shear",
+    "foundation-strategy",
+    "heat-rejection-life-cycle-cost",
+    "data-hall-mep-routing",
+    "mv-conveyance-study"
+  ],
+  "scores": {
+    "seismic-diaphragm-shear": 0.305882,
+    "foundation-strategy": 0.340625,
+    "heat-rejection-life-cycle-cost": 0.385714,
+    "data-hall-mep-routing": 0.0,
+    "mv-conveyance-study": 0.343183
+  },
+  "per_task": {
+    "seismic-diaphragm-shear": {
+      "score": 0.305882,
+      "reward": 0.305882,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1441,
+      "tokens": {
+        "input": 8842232,
+        "cache": 7799036,
+        "output": 150614
+      },
+      "trial": "attempt1/jobs/dev/seismic-diaphragm-shear__9RPcApH"
+    },
+    "foundation-strategy": {
+      "score": 0.340625,
+      "reward": 0.340625,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1997,
+      "tokens": {
+        "input": 16364478,
+        "cache": 15939384,
+        "output": 146916
+      },
+      "trial": "attempt1/jobs/dev/foundation-strategy__fuz8pFJ"
+    },
+    "heat-rejection-life-cycle-cost": {
+      "score": 0.385714,
+      "reward": 0.385714,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1754,
+      "tokens": {
+        "input": 16026236,
+        "cache": 15409305,
+        "output": 122269
+      },
+      "trial": "attempt1/jobs/dev/heat-rejection-life-cycle-cost__TTy2KKN"
+    },
+    "data-hall-mep-routing": {
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1746,
+      "tokens": {
+        "input": 3257235,
+        "cache": 2796589,
+        "output": 125354
+      },
+      "trial": "attempt1/jobs/dev/data-hall-mep-routing__UPpDn4Y"
+    },
+    "mv-conveyance-study": {
+      "score": 0.343183,
+      "reward": 0.343183,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1448,
+      "tokens": {
+        "input": 17226183,
+        "cache": 16786487,
+        "output": 184656
+      },
+      "trial": "attempt1/jobs/dev/mv-conveyance-study__j7RYanz"
+    }
+  },
+  "mean_score": 0.275081,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 8386,
+  "tokens": {
+    "input": 61716364,
+    "cache": 58730801,
+    "output": 729809
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 5/29 Dev-Tasks (seismic-diaphragm-shear, foundation-strategy, heat-rejection-life-cycle-cost, data-hall-mep-routing, mv-conveyance-study). Teilmenge des Dev-Sets (9-Task-Subset über alle Domänen, Batch 2). Gemini 4 Hydrogen, Harness 9d0759a, lokaler Judge Gemini 3.8 Flash. Listenpreis-Kosten aus den Ledgern der Tasks."
+}

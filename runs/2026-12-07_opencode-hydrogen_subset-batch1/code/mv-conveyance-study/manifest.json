@@ -1,0 +1,202 @@
+{
+ "summary": {
+  "files": 8,
+  "versions": 19,
+  "chars": 119982,
+  "lines": 2180
+ },
+ "files": {
+  "/tmp/project/design.py": {
+   "history": [
+    [
+     716.7,
+     "write_file",
+     47081,
+     720,
+     720,
+     0
+    ],
+    [
+     1148.4,
+     "write_file",
+     42824,
+     681,
+     187,
+     226
+    ],
+    [
+     1246.4,
+     "edit_file",
+     42814,
+     681,
+     7,
+     7
+    ],
+    [
+     1250.2,
+     "edit_file",
+     42825,
+     681,
+     1,
+     1
+    ],
+    [
+     1271.6,
+     "edit_file",
+     42836,
+     681,
+     2,
+     2
+    ],
+    [
+     1275.1,
+     "edit_file",
+     42836,
+     681,
+     2,
+     2
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/electrical.py": {
+   "history": [
+    [
+     409.5,
+     "write_file",
+     8297,
+     196,
+     196,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/estimating.py": {
+   "history": [
+    [
+     568.0,
+     "write_file",
+     6308,
+     163,
+     163,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_submission.py": {
+   "history": [
+    [
+     765.7,
+     "write_file",
+     17637,
+     210,
+     210,
+     0
+    ],
+    [
+     1321.4,
+     "edit_file",
+     17650,
+     211,
+     1,
+     0
+    ],
+    [
+     1350.2,
+     "edit_file",
+     20079,
+     245,
+     63,
+     29
+    ],
+    [
+     1386.4,
+     "edit_file",
+     20383,
+     245,
+     7,
+     7
+    ],
+    [
+     1404.1,
+     "edit_file",
+     20492,
+     248,
+     3,
+     0
+    ],
+    [
+     1410.4,
+     "edit_file",
+     20766,
+     251,
+     3,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/params.py": {
+   "history": [
+    [
+     377.5,
+     "write_file",
+     19802,
+     422,
+     422,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/plots.py": {
+   "history": [
+    [
+     1317.4,
+     "write_file",
+     7279,
+     146,
+     146,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/site_geo.py": {
+   "history": [
+    [
+     431.4,
+     "write_file",
+     4832,
+     141,
+     141,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/validate_all.py": {
+   "history": [
+    [
+     1174.0,
+     "write_file",
+     9482,
+     174,
+     174,
+     0
+    ],
+    [
+     1256.1,
+     "edit_file",
+     9862,
+     180,
+     14,
+     8
+    ]
+   ],
+   "complete": true
+  }
+ }
+}

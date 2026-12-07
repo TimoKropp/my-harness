@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-07T23:29:24Z",
+  "harness": {
+    "name": "opencode",
+    "model_api": "google-cloud/gemini-4-hydrogen",
+    "tree": null,
+    "files": null,
+    "commit": null,
+    "dirty": false
+  },
+  "tasks": {
+    "eor-review-corrections": {
+      "run": "opencode-20261207-202459",
+      "trial": "eor-review-corrections__Mz2jGuR",
+      "ended": "ok",
+      "reward": 0.334902,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/dc_structural__eor_revision__blind/output/submission.zip": "4061e38abf1e91235312089fbbc1de0cdb976769"
+      },
+      "final_message": "eab0737dcf740e29c782d2eb3b5c410adfc6dd75",
+      "deleted": [],
+      "skipped": []
+    },
+    "engineers-estimate-check": {
+      "run": "opencode-20261207-202459",
+      "trial": "engineers-estimate-check__G2QWSiN",
+      "ended": "ok",
+      "reward": 1.0,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/Correspondence/Client/Memo_to_Callaway_2026-10-31.docx": "37ad4591d9c93900245cf980d60f25d78910df77"
+      },
+      "final_message": "74833b7a260713e5ef4ed873f891d3f51eb6077b",
+      "deleted": [],
+      "skipped": []
+    },
+    "fire-solve-convergence": {
+      "run": "opencode-20261207-202459",
+      "trial": "fire-solve-convergence__UKE2mrP",
+      "ended": "ok",
+      "reward": 0.426357,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/CFDME-2025-041_transient_solve_disposition_revA.docx": "28af0e7521cbeb27433bfa6ef8ec398f85f6d321"
+      },
+      "final_message": "c461d58d008616cbf53ddba8131f2b03a0bc2e5a",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}

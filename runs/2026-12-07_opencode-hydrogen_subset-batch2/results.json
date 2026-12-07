@@ -1,0 +1,86 @@
+{
+  "submission": "opencode",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "score": 0.440315,
+  "complete": false,
+  "unmeasured": [
+    "pre-application-capacity-response"
+  ],
+  "judge_model": "gemini-3.8-flash",
+  "date": "2026-12-07T23:29:24Z",
+  "submission_dir": "/home/kropp_timo/my-harness/harnesses/opencode",
+  "model_base_url": null,
+  "no_export": true,
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "tasks": [
+    {
+      "id": "eor-review-corrections",
+      "score": 0.334902,
+      "reward": 0.334902,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1066,
+      "trial": "attempt1/jobs/dev/eor-review-corrections__Mz2jGuR",
+      "tokens": {
+        "input": 16808253,
+        "cache": 16400841,
+        "output": 128936
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "engineers-estimate-check",
+      "score": 1.0,
+      "reward": 1.0,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1400,
+      "trial": "attempt1/jobs/dev/engineers-estimate-check__G2QWSiN",
+      "tokens": {
+        "input": 5551989,
+        "cache": 4533737,
+        "output": 104187
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "fire-solve-convergence",
+      "score": 0.426357,
+      "reward": 0.426357,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 709,
+      "trial": "attempt1/jobs/dev/fire-solve-convergence__UKE2mrP",
+      "tokens": {
+        "input": 5348948,
+        "cache": 5095414,
+        "output": 73550
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "pre-application-capacity-response",
+      "score": 0.0,
+      "reward": null,
+      "measured": false,
+      "status": "its image did not build within 3600 s; rerun to build it again",
+      "kind": "image",
+      "seconds": null,
+      "trial": "",
+      "tokens": null,
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    }
+  ]
+}

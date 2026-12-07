@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuilds the code files a run archived (HARNESS_CODE_ARCHIVE=1) from its agent log.
 
-Usage: extract_code.py RUN_DIR_OR_AGENT_LOG [OUT_DIR]
+Usage: extract_code.py RUN_DIR_OR_AGENT_LOG [OUT_DIR]   (a run with several tasks: one OUT_DIR/<task>/ each)
 
 Reads the `harness: code: {...}` lines of the agent log (<run>/attempt*/jobs/dev/
 <task>__*/agent/<name>.txt), writes every file's final text under OUT_DIR
@@ -28,8 +28,18 @@ def main() -> None:
   src = sys.argv[1]
   out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
       src if os.path.isdir(src) else os.path.dirname(src), "code")
+  found = logs(src)
+  if len(found) == 1:
+    extract(found[0], out)
+    return
+  for log in found:  # one folder per task: <out>/<task>/
+    task = os.path.basename(os.path.dirname(os.path.dirname(log))).split("__")[0]
+    extract(log, os.path.join(out, task))
+
+
+def extract(log: str, out: str) -> None:
   files, summary = {}, None
-  for log in logs(src):
+  if True:
     with open(log, encoding="utf-8") as f:
       for line in f:
         if not line.startswith(PREFIX):

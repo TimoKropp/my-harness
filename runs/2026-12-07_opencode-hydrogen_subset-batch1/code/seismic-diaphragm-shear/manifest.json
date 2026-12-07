@@ -1,0 +1,224 @@
+{
+ "summary": {
+  "files": 14,
+  "versions": 18,
+  "chars": 136676,
+  "lines": 3022
+ },
+ "files": {
+  "/tmp/project/build_solution.py": {
+   "history": [
+    [
+     1074.8,
+     "write_file",
+     2347,
+     69,
+     69,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/check_details.py": {
+   "history": [
+    [
+     883.5,
+     "write_file",
+     5209,
+     124,
+     124,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore.py": {
+   "history": [
+    [
+     822.3,
+     "write_file",
+     3055,
+     70,
+     70,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/inspect_scan.py": {
+   "history": [
+    [
+     240.9,
+     "write_file",
+     5342,
+     128,
+     128,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/inspect_scan2.py": {
+   "history": [
+    [
+     270.4,
+     "write_file",
+     2750,
+     64,
+     64,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_constraint_register.py": {
+   "history": [
+    [
+     1145.9,
+     "write_file",
+     15424,
+     386,
+     386,
+     0
+    ],
+    [
+     1308.6,
+     "edit_file",
+     16138,
+     402,
+     22,
+     6
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_design_basis.py": {
+   "history": [
+    [
+     1272.6,
+     "write_file",
+     16466,
+     151,
+     151,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_design_record.py": {
+   "history": [
+    [
+     1109.0,
+     "write_file",
+     7177,
+     159,
+     159,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_diaphragm_plan.py": {
+   "history": [
+    [
+     1224.8,
+     "write_file",
+     10535,
+     280,
+     280,
+     0
+    ],
+    [
+     1350.6,
+     "edit_file",
+     10528,
+     280,
+     12,
+     12
+    ],
+    [
+     1413.7,
+     "edit_file",
+     10528,
+     280,
+     1,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_seismic_calculations.py": {
+   "history": [
+    [
+     1187.4,
+     "write_file",
+     10585,
+     238,
+     238,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/model.py": {
+   "history": [
+    [
+     747.5,
+     "write_file",
+     37694,
+     911,
+     911,
+     0
+    ],
+    [
+     769.1,
+     "edit_file",
+     37680,
+     911,
+     1,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/params.py": {
+   "history": [
+    [
+     596.4,
+     "write_file",
+     12889,
+     251,
+     251,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/render_dxf.py": {
+   "history": [
+    [
+     1319.4,
+     "write_file",
+     1728,
+     56,
+     56,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/test_vp1.py": {
+   "history": [
+    [
+     343.3,
+     "write_file",
+     4810,
+     119,
+     119,
+     0
+    ]
+   ],
+   "complete": true
+  }
+ }
+}

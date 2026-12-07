@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-07T22:36:23Z",
+  "harness": {
+    "name": "opencode",
+    "model_api": "google-cloud/gemini-4-hydrogen",
+    "tree": null,
+    "files": null,
+    "commit": null,
+    "dirty": false
+  },
+  "tasks": {
+    "seismic-diaphragm-shear": {
+      "run": "opencode-20261207-200858",
+      "trial": "seismic-diaphragm-shear__9RPcApH",
+      "ended": "ok",
+      "reward": 0.305882,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__structural_task6_seismic_diaphragm_shear__blind/output/submission.zip": "52e3c66711345452464f33be3977bb4bc1d97c49"
+      },
+      "final_message": "e6e6080bf3bf1ba7c9cab3b49c3595d7fa17c5e0",
+      "deleted": [],
+      "skipped": []
+    },
+    "foundation-strategy": {
+      "run": "opencode-20261207-200858",
+      "trial": "foundation-strategy__fuz8pFJ",
+      "ended": "ok",
+      "reward": 0.340625,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/dc_structural__foundation_strategy__blind/output/submission.zip": "5a0c11fb60e462339aa69676fca56d1e6295a9b7"
+      },
+      "final_message": "6584d1c1f6b85d998d768ad3c93ee2b76405e1ab",
+      "deleted": [],
+      "skipped": []
+    },
+    "heat-rejection-life-cycle-cost": {
+      "run": "opencode-20261207-200858",
+      "trial": "heat-rejection-life-cycle-cost__TTy2KKN",
+      "ended": "ok",
+      "reward": 0.385714,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__mechanical_task3_ct_heat_lcc__blind/output/submission.zip": "b105d60d39fa1ddc38941356dfab6708c7f327e6"
+      },
+      "final_message": "d7b66fdefd36e61aa6659008a99fcf044bf4f2e9",
+      "deleted": [],
+      "skipped": []
+    },
+    "data-hall-mep-routing": {
+      "run": "opencode-20261207-200858",
+      "trial": "data-hall-mep-routing__UPpDn4Y",
+      "ended": "ok",
+      "reward": 0.0,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "app/files/dc_model__hall_seed000_d000__mep_routing/output/solution.py": "7c19bff844ec0ec5d2b3ef03bab6007f5191ec5a"
+      },
+      "final_message": "30675428f7ef2b8874e634644873f013270401f5",
+      "deleted": [],
+      "skipped": []
+    },
+    "mv-conveyance-study": {
+      "run": "opencode-20261207-200858",
+      "trial": "mv-conveyance-study__j7RYanz",
+      "ended": "ok",
+      "reward": 0.343183,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip": "94be64b5cd59a19c26453cb26dface3312e7171a"
+      },
+      "final_message": "73f2dc67f3da09719c7fbc0ca0e570c42bc32400",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "submission": "opencode",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "score": 0.275081,
+  "complete": true,
+  "unmeasured": [],
+  "judge_model": "gemini-3.8-flash",
+  "date": "2026-12-07T22:36:23Z",
+  "submission_dir": "/home/kropp_timo/my-harness/harnesses/opencode",
+  "model_base_url": null,
+  "no_export": true,
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "tasks": [
+    {
+      "id": "seismic-diaphragm-shear",
+      "score": 0.305882,
+      "reward": 0.305882,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1441,
+      "trial": "attempt1/jobs/dev/seismic-diaphragm-shear__9RPcApH",
+      "tokens": {
+        "input": 8842232,
+        "cache": 7799036,
+        "output": 150614
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "foundation-strategy",
+      "score": 0.340625,
+      "reward": 0.340625,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1997,
+      "trial": "attempt1/jobs/dev/foundation-strategy__fuz8pFJ",
+      "tokens": {
+        "input": 16364478,
+        "cache": 15939384,
+        "output": 146916
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "heat-rejection-life-cycle-cost",
+      "score": 0.385714,
+      "reward": 0.385714,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1754,
+      "trial": "attempt1/jobs/dev/heat-rejection-life-cycle-cost__TTy2KKN",
+      "tokens": {
+        "input": 16026236,
+        "cache": 15409305,
+        "output": 122269
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "data-hall-mep-routing",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1746,
+      "trial": "attempt1/jobs/dev/data-hall-mep-routing__UPpDn4Y",
+      "tokens": {
+        "input": 3257235,
+        "cache": 2796589,
+        "output": 125354
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    },
+    {
+      "id": "mv-conveyance-study",
+      "score": 0.343183,
+      "reward": 0.343183,
+      "measured": true,
+      "status": "ok",
+      "kind": "ok",
+      "seconds": 1448,
+      "trial": "attempt1/jobs/dev/mv-conveyance-study__j7RYanz",
+      "tokens": {
+        "input": 17226183,
+        "cache": 16786487,
+        "output": 184656
+      },
+      "graded_by": "",
+      "artifact": "",
+      "claimed": null
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "run_id": "2026-12-07_opencode-hydrogen_subset-batch2",
+  "date": "2026-12-07T23:29:24Z",
+  "source_run": "opencode-20261207-202459",
+  "harness_base": "opencode",
+  "harness_commit": "9d0759a986c2919a6e7b942bcf248c91d8e933dc",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "eor-review-corrections",
+    "engineers-estimate-check",
+    "fire-solve-convergence",
+    "pre-application-capacity-response"
+  ],
+  "scores": {
+    "eor-review-corrections": 0.334902,
+    "engineers-estimate-check": 1.0,
+    "fire-solve-convergence": 0.426357,
+    "pre-application-capacity-response": 0.0
+  },
+  "per_task": {
+    "eor-review-corrections": {
+      "score": 0.334902,
+      "reward": 0.334902,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1066,
+      "tokens": {
+        "input": 16808253,
+        "cache": 16400841,
+        "output": 128936
+      },
+      "trial": "attempt1/jobs/dev/eor-review-corrections__Mz2jGuR"
+    },
+    "engineers-estimate-check": {
+      "score": 1.0,
+      "reward": 1.0,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1400,
+      "tokens": {
+        "input": 5551989,
+        "cache": 4533737,
+        "output": 104187
+      },
+      "trial": "attempt1/jobs/dev/engineers-estimate-check__G2QWSiN"
+    },
+    "fire-solve-convergence": {
+      "score": 0.426357,
+      "reward": 0.426357,
+      "measured": true,
+      "status": "ok",
+      "seconds": 709,
+      "tokens": {
+        "input": 5348948,
+        "cache": 5095414,
+        "output": 73550
+      },
+      "trial": "attempt1/jobs/dev/fire-solve-convergence__UKE2mrP"
+    },
+    "pre-application-capacity-response": {
+      "score": 0.0,
+      "reward": null,
+      "measured": false,
+      "status": "its image did not build within 3600 s; rerun to build it again",
+      "seconds": null,
+      "tokens": null,
+      "trial": ""
+    }
+  },
+  "mean_score": 0.440315,
+  "complete": false,
+  "unmeasured": [
+    "pre-application-capacity-response"
+  ],
+  "runtime_sec": "n/a",
+  "tokens": {
+    "input": 27709190,
+    "cache": 26029992,
+    "output": 306673
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 4/29 Dev-Tasks (eor-review-corrections, engineers-estimate-check, fire-solve-convergence, pre-application-capacity-response). Teilmenge des Dev-Sets (9-Task-Subset über alle Domänen, Batch 2). Gemini 4 Hydrogen, Harness 9d0759a, lokaler Judge Gemini 3.8 Flash. Listenpreis-Kosten aus den Ledgern der Tasks."
+}

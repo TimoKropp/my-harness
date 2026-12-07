@@ -1,0 +1,206 @@
+{
+ "summary": {
+  "files": 12,
+  "versions": 17,
+  "chars": 149326,
+  "lines": 2859
+ },
+ "files": {
+  "/tmp/project/build_zip.py": {
+   "history": [
+    [
+     1782.9,
+     "write_file",
+     7566,
+     167,
+     167,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore.py": {
+   "history": [
+    [
+     1194.6,
+     "write_file",
+     10165,
+     209,
+     209,
+     0
+    ],
+    [
+     1199.6,
+     "edit_file",
+     10161,
+     208,
+     0,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore2.py": {
+   "history": [
+    [
+     1274.5,
+     "write_file",
+     10625,
+     207,
+     207,
+     0
+    ],
+    [
+     1279.8,
+     "edit_file",
+     10621,
+     206,
+     0,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore3.py": {
+   "history": [
+    [
+     1392.1,
+     "write_file",
+     5788,
+     93,
+     93,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_design_basis.py": {
+   "history": [
+    [
+     1761.1,
+     "write_file",
+     17429,
+     149,
+     149,
+     0
+    ],
+    [
+     1905.0,
+     "edit_file",
+     18321,
+     149,
+     4,
+     4
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_feasibility.py": {
+   "history": [
+    [
+     1620.8,
+     "write_file",
+     5167,
+     96,
+     96,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_jsons.py": {
+   "history": [
+    [
+     1595.4,
+     "write_file",
+     4741,
+     117,
+     117,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_register.py": {
+   "history": [
+    [
+     1704.1,
+     "write_file",
+     21280,
+     261,
+     261,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_schedule.py": {
+   "history": [
+    [
+     1604.8,
+     "write_file",
+     2391,
+     70,
+     70,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/model.py": {
+   "history": [
+    [
+     1165.4,
+     "write_file",
+     27593,
+     652,
+     652,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/optimize.py": {
+   "history": [
+    [
+     1471.2,
+     "write_file",
+     22681,
+     476,
+     476,
+     0
+    ],
+    [
+     1882.9,
+     "edit_file",
+     22689,
+     476,
+     1,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/params.py": {
+   "history": [
+    [
+     1045.1,
+     "write_file",
+     13026,
+     364,
+     364,
+     0
+    ],
+    [
+     1072.6,
+     "edit_file",
+     13038,
+     364,
+     1,
+     1
+    ]
+   ],
+   "complete": true
+  }
+ }
+}
