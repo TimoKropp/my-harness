@@ -1,7 +1,8 @@
 # opencode: OpenCode CLI wrapper
 
 Wraps [OpenCode](https://github.com/anomalyco/opencode) `1.19.6` (the `opencode-linux-x64`
-npm package, sha512-checked) as a harness on `google-cloud/gemini-3.8-flash`, next to
+npm package, sha512-checked) as a harness on `google-cloud/gemini-4-hydrogen` (since 2026-12-07; `variants/flash.yaml` runs it on
+`gemini-3.8-flash` with `scripts/run_variant.sh flash`), next to
 [`hermes`](../hermes/) (Hermes Agent wrapper) and our own loops. Structure after the PLE sample
 `agy-gemini` (a CLI agent whose tools reach the task container through MCP); cost and time stop as
 in `hermes`.

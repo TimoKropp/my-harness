@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs harnesses/opencode with variants/<name>.yaml as submission.yaml (e.g. another model):
-#   scripts/run_variant.sh hydrogen [eval/run.py options, default --tasks wind-diaphragm-shear]
+#   scripts/run_variant.sh flash [eval/run.py options, default --tasks wind-diaphragm-shear]
 # Builds a copy in /tmp/opencode-<name> (the kit needs submission.yaml at the folder's root).
 set -euo pipefail
 name=$1; shift
