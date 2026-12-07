@@ -143,6 +143,14 @@ the directory that holds them, so imports between your own files work.
 do not rewrite whole files.
 - Batch independent reads into one `task_shell` command; print only what you \
 need (grep, head, specific columns), not whole documents.
+- Compute is limited (see the CPU count below) and every minute a script runs \
+is lost for the task: vectorize with numpy/scipy instead of Python loops over \
+elements or `DataFrame.iterrows`, build matrices once and reuse them (change \
+only what differs between cases), time one case before looping over many, and \
+prefer a short targeted search over brute force. Each `task_shell` result \
+shows how long the command took.
+- Write a complete first version of every deliverable early, then refine it; \
+a time or cost limit must never leave you with nothing written.
 {prepared}{skills}
 # Task
 
@@ -288,7 +296,7 @@ async def upload_skills(session: taskbridge.Session) -> None:
     await session.log(f"skills: copy to the task container failed: {e}")
 
 
-async def prepare_task(session: taskbridge.Session) -> str:
+async def prepare_task(session: taskbridge.Session) -> tuple[str, int | None]:
   """Prepares the task container and returns the preamble section about it.
 
   Installs the wheels from task_wheels/ offline (no dependencies are pulled;
@@ -298,6 +306,7 @@ async def prepare_task(session: taskbridge.Session) -> str:
   """
   t = time.time()
   parts = []
+  cpus = None
   try:
     files = [p for p in TASK_TOOLS.glob("*.py")] + sorted(TASK_WHEELS.glob("*.whl"))
     for p in files:
@@ -317,16 +326,20 @@ async def prepare_task(session: taskbridge.Session) -> str:
       "  try:\n    mod = importlib.import_module(m)\n"
       "    out[m] = getattr(mod, '__version__', None) or getattr(mod, 'VersionBundle', 'yes')\n"
       "  except Exception:\n    out[m] = None\n"
+      "import os\nout['_cpus'] = len(os.sched_getaffinity(0))\n"
       "print(json.dumps(out))\n"
   )
   try:
     r = await session.exec(f"python3 - <<'EOF'\n{probe}EOF", timeout_sec=120)
     found = json.loads((r.get("output") or "").strip().splitlines()[-1])
+    cpus = found.pop("_cpus", None)
     have = ", ".join(f"{k} {v}" if isinstance(v, str) else k for k, v in found.items() if v)
     missing = ", ".join(k for k, v in found.items() if not v)
     parts.append(
         f"\nPython packages in the task container: {have}."
-        + (f" Not available: {missing}." if missing else "") + "\n"
+        + (f" Not available: {missing}." if missing else "")
+        + (f" CPUs: {cpus} (heavy pure-Python loops are slow here)." if cpus else "")
+        + "\n"
     )
   except Exception as e:  # pylint: disable=broad-exception-caught
     await session.log(f"prepare: package probe failed: {e}")
@@ -353,8 +366,8 @@ async def prepare_task(session: taskbridge.Session) -> str:
       await session.log(f"prepare: extraction failed: {(r.get('output') or '')[-500:]}")
   except Exception as e:  # pylint: disable=broad-exception-caught
     await session.log(f"prepare: extraction failed: {e}")
-  await session.log(f"prepare: done in {time.time() - t:.0f} s")
-  return "".join(parts)
+  await session.log(f"prepare: done in {time.time() - t:.0f} s, cpus={cpus}")
+  return "".join(parts), cpus
 
 
 def budget_env(t0: float, state: pathlib.Path) -> dict[str, str]:
@@ -540,12 +553,13 @@ async def solve(session: taskbridge.Session) -> str:
         asyncio.create_task(upload_skills(session))
         if SKILLS_ON and SKILLS_DIR.is_dir() else None
     )
-    prepared = await prepare_task(session)
+    prepared, cpus = await prepare_task(session)
     async with taskbridge.Relay(session) as relay:
       mcp_env = {
           "TASK_RELAY_URL": relay.url,
           "TASK_WORKDIR": session.workdir,
           "PYTHONPATH": str(HERE),
+          "TASK_CPU_NOTE": f"{cpus} CPU" + ("s" if cpus != 1 else "") if cpus else "",
           "SKILL_LOG": str(skill_log),
           "REQUIRED_SKILLS": ",".join(REQUIRED_SKILLS),
           **budget_env(t0, state),

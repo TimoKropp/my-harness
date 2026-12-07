@@ -90,6 +90,17 @@ The model also receives images: `task_read_file` returns images as MCP image blo
 moves them into a user message for the OpenAI-compatible endpoint (`attachment` and image input
 declared for the model). Checked against the endpoint with a rotated-arrow image.
 
+## Runtime feedback
+
+Every `task_shell` result ends its status line with `took N s`; from `SHELL_SLOW_SEC` (120 s) on it
+adds a hint (the container's CPU count from the probe, vectorize with numpy, build matrices once,
+time one case before looping). Once each at 50% and 75% of the soft time limit a `<time>` note says
+how much time is used and to write a first version of every deliverable now. The preamble says the
+same up front. Reason: in the second Hydrogen run (2026-12-07) the model's pure-Python finite-element
+optimization scripts ran ~8 min each on the task container's single CPU (4 of 45 steps took ~33 min),
+the deliverables were only written after 55 min, and the run reached the hard time limit (still
+0.213).
+
 ## Continue gate
 
 If OpenCode ends without a final answer (no text after the last tool call: Gemini sometimes returns

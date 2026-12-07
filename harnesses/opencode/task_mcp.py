@@ -319,6 +319,7 @@ def shell(command: str, timeout_sec: int = 600) -> list[dict[str, Any]]:
   Raises:
     ValueError: If the relay rejects the `exec` request.
   """
+  started = time.time()
   r = relay(
       "exec",
       command=command,
@@ -331,9 +332,39 @@ def shell(command: str, timeout_sec: int = 600) -> list[dict[str, Any]]:
   notes = " (timed out)" if r.get("timed_out") else ""
   notes += " (output cut)" if r.get("truncated") else ""
   log_skill_runs(command, r.get("exit_code"))
+  took = time.time() - started
+  notes += f" took {took:.0f} s"
+  if took >= SLOW_SEC:
+    notes += (
+        f" (slow: the container has {CPU_NOTE}; vectorize with numpy instead of"
+        " Python loops, build matrices once and reuse them, time one case before"
+        " looping over many, keep commands under about 2 min)"
+    )
+  notes += time_left_note()
   return text(
       f"exit_code={r.get('exit_code')}{notes}\n{clip(r.get('output') or '')}"
   )
+
+
+SLOW_SEC = _num("SHELL_SLOW_SEC") or 120
+CPU_NOTE = os.environ.get("TASK_CPU_NOTE") or "few CPUs"
+_time_marks_done: set[float] = set()
+
+
+def time_left_note() -> str:
+  """Once each at 50% and 75% of the soft time limit: how much time is left."""
+  if not SOFT_SEC:
+    return ""
+  used = time.time() - T0
+  for mark in (0.75, 0.5):
+    if used >= mark * SOFT_SEC and mark not in _time_marks_done:
+      _time_marks_done.update(m for m in (0.5, 0.75) if m <= mark)
+      return (
+          f"\n<time>{used / 60:.0f} of {SOFT_SEC / 60:.0f} min used. If a"
+          " deliverable is not written yet, write a complete first version of"
+          " every deliverable now and refine afterwards.</time>"
+      )
+  return ""
 
 
 def read_file(
