@@ -89,6 +89,15 @@ The model also receives images: `task_read_file` returns images as MCP image blo
 moves them into a user message for the OpenAI-compatible endpoint (`attachment` and image input
 declared for the model). Checked against the endpoint with a rotated-arrow image.
 
+## Continue gate
+
+If OpenCode ends without a final answer (no text after the last tool call: Gemini sometimes returns
+an empty reply after a tool result, and OpenCode takes that as the end of the turn), `serve.py`
+continues the same session (`opencode run --session <id>`) with "you stopped without a final
+answer, continue and write every deliverable", up to `CONTINUE_ROUNDS` (3) times, not after the
+hard limit. Seen on 2026-12-07: a run stopped this way at 1367 s / $1.10 with no deliverable
+written (score 0). The `budget:` log line shows `continue_rounds`.
+
 ## Rewrite guard
 
 `task_write_file` refuses, once per file, to overwrite an existing file of 8 kB or more when at least

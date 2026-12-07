@@ -66,6 +66,14 @@ REQUIRED_SKILLS = [
     if s.strip() and SKILLS_ON
 ]
 GATE_ROUNDS = int(os.environ.get("GATE_ROUNDS", "2"))
+# If OpenCode ends without a final answer (the model's last reply after a tool
+# result was empty), the same session is continued up to CONTINUE_ROUNDS times.
+CONTINUE_ROUNDS = int(os.environ.get("CONTINUE_ROUNDS", "3"))
+CONTINUE_MESSAGE = (
+    "You stopped without a final answer and the task is not finished. Continue"
+    " where you left off: complete the work and write every deliverable the"
+    " task asks for, then give your final answer. Do not start over."
+)
 # The gate applies only after substantial work (simple tasks need no checks).
 GATE_MIN_TOOL_CALLS = int(os.environ.get("GATE_MIN_TOOL_CALLS", "15"))
 # list prices in USD per token (uncached input, cached input, output) by model
@@ -570,23 +578,33 @@ async def solve(session: taskbridge.Session) -> str:
           "--model", f"{PROVIDER}/{os.environ['MODEL_NAME']}", "--dir", str(work),
       ]
       events = Events(session, state, t0)
-      gates = 0
+      gates = continues = 0
       try:
         done = await run_opencode(base + [message], session, env, work, events, t0)
-        while REQUIRED_SKILLS and gates < GATE_ROUNDS:
-          missing = missing_checks(skill_log)
-          if (not missing or events.session_id is None or done.stopped
-              or events.ledger["tool_calls"] < GATE_MIN_TOOL_CALLS):
+        while events.session_id is not None and not done.stopped:
+          if not events.tail and continues < CONTINUE_ROUNDS:
+            # the model ended its turn without a final answer (e.g. an empty
+            # reply after a tool result): continue the same session
+            if events.ledger["hard_at"]:
+              break
+            continues += 1
+            await session.log(f"continue {continues}: opencode ended without a final answer")
+            next_message = CONTINUE_MESSAGE
+          elif REQUIRED_SKILLS and gates < GATE_ROUNDS:
+            missing = missing_checks(skill_log)
+            if not missing or events.ledger["tool_calls"] < GATE_MIN_TOOL_CALLS:
+              break
+            if not gate_allowed(events, t0):
+              await session.log(f"gate: checks missing ({', '.join(missing)}), no budget left")
+              break
+            gates += 1
+            await session.log(f"gate {gates}: checks missing: {', '.join(missing)}; continuing")
+            next_message = GATE_MESSAGE.format(missing=", ".join(missing))
+          else:
             break
-          if not gate_allowed(events, t0):
-            await session.log(f"gate: checks missing ({', '.join(missing)}), no budget left")
-            break
-          gates += 1
-          await session.log(f"gate {gates}: checks missing: {', '.join(missing)}; continuing")
           events.tail = []
           done = await run_opencode(
-              base + ["--session", events.session_id,
-                      GATE_MESSAGE.format(missing=", ".join(missing))],
+              base + ["--session", events.session_id, next_message],
               session, env, work, events, t0,
           )
       finally:
@@ -599,6 +617,7 @@ async def solve(session: taskbridge.Session) -> str:
   led["elapsed_sec"] = round(time.time() - t0, 1)
   summary = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in led.items()}
   summary["gate_rounds"] = gates
+  summary["continue_rounds"] = continues
   summary["skill_runs"] = runs  # read before the scratch directory is removed
   summary["checks_missing"] = missing_end
   await session.log("budget: " + json.dumps(summary))
