@@ -44,6 +44,7 @@ import urllib.request
 # taskbridge.py sits beside this file, a folder python -I leaves off sys.path.
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import taskbridge  # pylint: disable=g-import-not-at-top,g-bad-import-order
+import code_archive  # pylint: disable=g-import-not-at-top  # code_archive
 
 RELAY = os.environ["TASK_RELAY_URL"]
 
@@ -617,6 +618,19 @@ def budget_stage() -> tuple[str, str]:
   return "ok", ""
 
 
+def archive_code(name: str, args: dict[str, Any]) -> None:  # code_archive
+  """Passes written code files to code_archive (off unless CODE_ARCHIVE is set)."""
+  if not code_archive.enabled():
+    return
+  try:
+    if name in ("write_file", "edit_file"):
+      code_archive.record(resolve(args.get("path", "")), name, read_bytes)
+    elif name == "shell":
+      code_archive.record_shell(args.get("command", ""), WORKDIR, read_bytes)
+  except Exception as e:  # pylint: disable=broad-exception-caught
+    print(f"code_archive: {e}", file=sys.stderr, flush=True)
+
+
 def hard_text() -> str:
   parts = [f"${HARD_USD:.2f}"] if HARD_USD else []
   if HARD_SEC:
@@ -645,6 +659,7 @@ def call(rid: Any, params: dict[str, Any]) -> None:
       })
       return
     content = HANDLERS[name](**args)
+    archive_code(name, args)  # code_archive
     stage, why = budget_stage()
     if stage == "soft":
       content = content + text(SOFT_NOTE.format(why=why, hard=hard_text()))

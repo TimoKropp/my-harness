@@ -31,6 +31,7 @@ import tempfile
 import time
 from typing import Any
 
+import code_archive  # code_archive
 import taskbridge
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -149,11 +150,7 @@ elements or `DataFrame.iterrows`, build matrices once and reuse them (change \
 only what differs between cases), time one case before looping over many, and \
 prefer a short targeted search over brute force. Each `task_shell` result \
 shows how long the command took.
-- Make your scripts reusable: a module you import must not compute anything \
-at import time (put work under `if __name__ == "__main__":`), and expensive \
-results (solved models, optimization results) go to a file (json/npz/pickle) \
-that later scripts load instead of recomputing.
-- In parameter studies, build everything that does not change between cases \
+{project}- In parameter studies, build everything that does not change between cases \
 once. If the model is linear in the varied parameters (e.g. a stiffness per \
 zone or member), precompute one sparse matrix per parameter and combine them \
 per case: K = K0 + sum(p_i * K_i); factorize once per case (scipy splu) and \
@@ -164,6 +161,41 @@ a time or cost limit must never leave you with nothing written.
 # Task
 
 """
+
+# The project folder and the deliverable helpers (task_tools/deliver.py) are
+# set up by prepare_task; REUSE_TEXT stands in if that fails.
+PROJECT_DIR = "/tmp/project"
+PROJECT_TEXT = """\
+- Keep all your code in the project folder `{project_dir}` (created for you; \
+Python finds modules there from any directory, so `import params` works \
+everywhere):
+  - `params.py`: every input value (from the documents, codes and standards, or \
+your own assumptions) defined once, each with a comment giving its source \
+(document and page/sheet/cell, clause, or "assumption: why"). Every script \
+imports its values from there and never retypes them; a value that changes is \
+changed there only.
+  - modules with functions only (e.g. `model.py`); nothing runs at import time \
+(put work under `if __name__ == "__main__":`).
+  - `results/`: expensive results (solved models, optimization results) as \
+json/npz/pickle that later scripts load instead of recomputing.
+  - one `make_<deliverable>.py` per deliverable, writing into the working directory.
+- For tables and reports use the harness module `deliver` (importable \
+everywhere; `python3 -m deliver` prints its short API): \
+`deliver.xlsx(path, {{sheet: rows or DataFrame}})`, `deliver.pdf(path, title, \
+blocks)` and `deliver.docx(...)` with headings, text, tables and images, and \
+`print(deliver.summary(path))` to check what a written file holds. Use \
+openpyxl/reportlab directly only for what the helpers lack.
+"""
+REUSE_TEXT = """\
+- Make your scripts reusable: a module you import must not compute anything \
+at import time (put work under `if __name__ == "__main__":`), and expensive \
+results (solved models, optimization results) go to a file (json/npz/pickle) \
+that later scripts load instead of recomputing.
+"""
+# Code archive (code_archive.py): 1 = the code files the model writes go to the
+# run log at the end (scripts/extract_code.py rebuilds them). Remove with
+# code_archive.py and the lines marked `code_archive`.
+CODE_ARCHIVE_ON = os.environ.get("HARNESS_CODE_ARCHIVE") == "1"  # code_archive
 
 SKILLS_TEXT = """
 Skills (listed in your instructions) hold checking methods and scripts; their \
@@ -305,13 +337,16 @@ async def upload_skills(session: taskbridge.Session) -> None:
     await session.log(f"skills: copy to the task container failed: {e}")
 
 
-async def prepare_task(session: taskbridge.Session) -> tuple[str, int | None]:
+async def prepare_task(session: taskbridge.Session) -> tuple[str, str, int | None]:
   """Prepares the task container and returns the preamble section about it.
 
   Installs the wheels from task_wheels/ offline (no dependencies are pulled;
   task_requirements.txt lists only what the container lacks), probes which
   Python packages import, and extracts every document under the workdir to
-  text in EXTRACT_DIR. Each step that fails is logged and left out.
+  text in EXTRACT_DIR. Creates the project folder PROJECT_DIR and puts it and
+  the task tools (deliver.py) on Python's path with a .pth file. Returns the
+  preamble section about the container, the project section, and the CPU count.
+  Each step that fails is logged and left out.
   """
   t = time.time()
   parts = []
@@ -329,6 +364,21 @@ async def prepare_task(session: taskbridge.Session) -> tuple[str, int | None]:
       await session.log(f"prepare: installed {len(wheels)} wheel(s): {r.get('output', '').strip()[:300]}")
   except Exception as e:  # pylint: disable=broad-exception-caught
     await session.log(f"prepare: wheel install failed: {e}")
+  project = REUSE_TEXT
+  try:
+    r = await session.exec(
+        f"mkdir -p {PROJECT_DIR}/results && python3 -c 'import site; print(site.getsitepackages()[0])'",
+        timeout_sec=60)
+    site_dir = (r.get("output") or "").strip().splitlines()[-1]
+    await session.write_file(f"{site_dir}/harness_paths.pth",
+                             f"{TASK_DIR}/tools\n{PROJECT_DIR}\n".encode())
+    r = await session.exec("cd / && python3 -c 'import deliver'", timeout_sec=60)
+    if r.get("exit_code") == 0:
+      project = PROJECT_TEXT.format(project_dir=PROJECT_DIR)
+    else:
+      await session.log(f"prepare: deliver import failed: {(r.get('output') or '')[-300:]}")
+  except Exception as e:  # pylint: disable=broad-exception-caught
+    await session.log(f"prepare: project folder failed: {e}")
   probe = (
       "import importlib, json\nout = {}\n"
       f"for m in {PROBE_PACKAGES!r}:\n"
@@ -382,7 +432,7 @@ async def prepare_task(session: taskbridge.Session) -> tuple[str, int | None]:
   except Exception as e:  # pylint: disable=broad-exception-caught
     await session.log(f"prepare: extraction failed: {e}")
   await session.log(f"prepare: done in {time.time() - t:.0f} s, cpus={cpus}")
-  return "".join(parts), cpus
+  return "".join(parts), project, cpus
 
 
 def budget_env(t0: float, state: pathlib.Path) -> dict[str, str]:
@@ -568,7 +618,7 @@ async def solve(session: taskbridge.Session) -> str:
         asyncio.create_task(upload_skills(session))
         if SKILLS_ON and SKILLS_DIR.is_dir() else None
     )
-    prepared, cpus = await prepare_task(session)
+    prepared, project, cpus = await prepare_task(session)
     async with taskbridge.Relay(session) as relay:
       mcp_env = {
           "TASK_RELAY_URL": relay.url,
@@ -579,6 +629,8 @@ async def solve(session: taskbridge.Session) -> str:
           "REQUIRED_SKILLS": ",".join(REQUIRED_SKILLS),
           **budget_env(t0, state),
       }
+      if CODE_ARCHIVE_ON:  # code_archive
+        mcp_env[code_archive.ENV] = str(home / "code.jsonl")
       config = home / "opencode.json"
       config.write_text(json.dumps(opencode_config(session, relay, mcp_env), indent=2))
       env = {
@@ -602,6 +654,7 @@ async def solve(session: taskbridge.Session) -> str:
           PREAMBLE.format(
               workdir=session.workdir,
               prepared=prepared,
+              project=project,
               skills=SKILLS_TEXT.format(required=", ".join(REQUIRED_SKILLS) or "none")
               if SKILLS_ON else "",
           )
@@ -643,6 +696,11 @@ async def solve(session: taskbridge.Session) -> str:
           )
       finally:
         runs, missing_end = skill_runs(skill_log), missing_checks(skill_log)
+        if CODE_ARCHIVE_ON:  # code_archive
+          try:
+            await code_archive.dump(session, str(home / "code.jsonl"))
+          except Exception as e:  # pylint: disable=broad-exception-caught
+            await session.log(f"code archive: dump failed: {e}")
         if uploader is not None and not uploader.done():
           uploader.cancel()
           with contextlib.suppress(asyncio.CancelledError):

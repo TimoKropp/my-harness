@@ -35,6 +35,9 @@ For each task, `serve.py`:
      with row numbers and a formula count, DXF units/layers/extents/texts/blocks/dimensions with
      coordinates, IFC product counts and one JSON line per element with property sets and
      opening hosts); the index goes into the preamble. Generic, nothing task-specific.
+   - creates the project folder `/tmp/project` (with `results/`) and a `harness_paths.pth` in
+     site-packages that puts `/tmp/project` and `/opt/harness/task/tools` on Python's path, so the
+     model's own modules and `deliver` import from any directory (see "Project folder" below).
 3. Runs `opencode run --format json --auto --model task/<model> "<preamble + instruction>"`. The
    preamble says where the task's files are, that only the `task_*` tools reach them, and how to
    work efficiently: longer code in `.py` files instead of `python3 -c`, `task_edit_file` instead of
@@ -111,6 +114,42 @@ per run) when a command's output starts with the same 5 lines as the output of a
 different command. Reason: in the second Hydrogen run every new script imported earlier scripts
 that ran their full analysis at import (prototype model with a mesh study, then the whole
 optimization), so even a 3-candidate check or a pure inspection took ~8 min.
+
+## Project folder, parameters and deliverable helpers
+
+From the analysis of the archived tool calls of 10 wind runs (2026-12-07): every run wrote about
+2,300-3,600 lines of Python; about half of it formatted deliverables (Excel schedules, PDF
+calculation); input values were retyped in many scripts (the mesh size 40+ times, the wind
+factors 9 times each, one elevation with two different values); no script took arguments; 9 of
+47 failed Python calls were `ModuleNotFoundError` for the model's own modules (wrong directory),
+and 60 `sys.path` workarounds. So the preamble (when `prepare_task` set the folder up; otherwise
+the older "reusable scripts" rule) asks for:
+
+- all code in `/tmp/project`, importable from any directory (`.pth` file above);
+- `params.py`: every input value once, with its source (document and page/sheet/cell, clause, or
+  "assumption: why"); scripts import values from there instead of retyping them;
+- modules with functions only, expensive results in `results/` (json/npz/pickle), one
+  `make_<deliverable>.py` per deliverable;
+- the helper module `task_tools/deliver.py` for tables and reports: `deliver.xlsx(path, {sheet:
+  rows})` (DataFrame, list of dicts or list of lists; bold frozen header, column widths, number
+  format, notes), `deliver.pdf(path, title, blocks)` / `deliver.docx(...)` (headings, text, tables
+  with repeated header, images, monospaced text, page breaks, page numbers) and
+  `deliver.summary(path)` (what an xlsx/pdf/docx/csv/dxf/json holds, to check a deliverable).
+  Generic, nothing task-specific; `python3 -m deliver` prints the API.
+
+## Code archive (switchable)
+
+`HARNESS_CODE_ARCHIVE: "1"` in `submission.yaml` (default on; `"0"` = off) keeps the code the model
+writes, for analysis: after every `task_write_file`/`task_edit_file`, and after a `task_shell` that
+writes a code file with `>`/`tee` (e.g. `cat > x.py <<EOF`), `task_mcp.py` reads the file back and
+`code_archive.py` appends each changed version of a `.py/.sh/.yaml/.toml` file (and `.json` up to
+64 kB) to a JSONL file in the serve container, with time, tool, size, lines and lines
+added/removed. At the end `serve.py` logs the final text of every file and its version history as
+`harness: code: {...}` lines in the agent log (chunked below the 20,000-character log message
+limit, at most 3 MB per run). `scripts/extract_code.py <run dir>` rebuilds the files under
+`<run>/code/` at their task-container paths, plus `manifest.json` with the histories. To remove the
+feature: delete `code_archive.py` and the lines marked `# code_archive` in `serve.py` and
+`task_mcp.py`.
 
 ## Continue gate
 
