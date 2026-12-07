@@ -19,9 +19,9 @@ for ax, key, xl, title in ((axes[0], "cost", "Kosten (Listenpreis, USD)", "Score
                   textcoords="offset points", xytext=OFFSET.get((key, p["name"]), (5, 4)),
                   ha="right" if (key, p["name"]) in OFFSET else "left", fontsize=7, color="#333333")
   ax.set_title(title, color="#333333"); ax.set_xlabel(xl, color="#333333"); ax.set_ylabel("Score", color="#333333")
-  ax.set_xlim(0, 100 if key == "min" else None); ax.set_ylim(-0.005, 0.22); ax.grid(color="#e0e0e0", zorder=0)
+  ax.set_xlim(0, 100 if key == "min" else None); ax.set_ylim(-0.005, 0.28); ax.grid(color="#e0e0e0", zorder=0)
   for s in ax.spines.values(): s.set_color("#cccccc")
 h, l = axes[0].get_legend_handles_labels()
 fig.legend(h, l, loc="lower center", ncol=len(l), fontsize=9, frameon=False)
-fig.suptitle("wind-diaphragm-shear, alle Läufe (Gemini 3.8 Flash, Einzelläufe)", color="#333333")
+fig.suptitle("wind-diaphragm-shear, alle Läufe (Gemini 3.8 Flash; opencode-hydrogen: Gemini 4 Hydrogen; Einzelläufe)", color="#333333")
 fig.tight_layout(rect=(0, 0.06, 1, 1)); fig.savefig(sys.argv[2], facecolor="white")

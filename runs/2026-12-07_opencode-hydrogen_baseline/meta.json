@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-07_opencode-hydrogen_baseline",
+  "date": "2026-12-07T10:19:02Z",
+  "source_run": "opencode-hydrogen-20261207-095131",
+  "harness_base": "opencode-hydrogen",
+  "harness_commit": "d02d528",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "wind-diaphragm-shear"
+  ],
+  "scores": {
+    "wind-diaphragm-shear": 0.260317
+  },
+  "per_task": {
+    "wind-diaphragm-shear": {
+      "score": 0.260317,
+      "reward": 0.260317,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1596,
+      "tokens": {
+        "input": 9294651,
+        "cache": 8993039,
+        "output": 122180
+      },
+      "trial": "attempt1/jobs/dev/wind-diaphragm-shear__bH7fUQu"
+    }
+  },
+  "mean_score": 0.260317,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 1596,
+  "tokens": {
+    "input": 9294651,
+    "cache": 8993039,
+    "output": 122180
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (wind-diaphragm-shear). OpenCode-Harness (Stand Effizienz-Fixes + Continue-Gate, Skills aus) auf Gemini 4 Hydrogen; Kostenlimits 3.5/4.0. Nur 66 Modellschritte, 37 Shell, 5 Fehler; Limits nicht erreicht."
+}
