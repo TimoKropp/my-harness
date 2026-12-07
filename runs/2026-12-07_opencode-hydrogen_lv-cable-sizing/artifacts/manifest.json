@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+  "created": "2026-12-07T19:52:36Z",
+  "harness": {
+    "name": "opencode",
+    "model_api": "google-cloud/gemini-4-hydrogen",
+    "tree": null,
+    "files": null,
+    "commit": null,
+    "dirty": false
+  },
+  "tasks": {
+    "lv-cable-sizing": {
+      "run": "opencode-20261207-192158",
+      "trial": "lv-cable-sizing__WSfupE4",
+      "ended": "ok",
+      "reward": 0.891188,
+      "tree": null,
+      "dev_set": "85ad6d96fbf76ee64d9fb6339b3bf342b07128a2ebadc0a10f008c95dac01a48",
+      "files": {
+        "filesystem/electrical__lv_cable_sizing__blind/output/submission.zip": "0022bf54c0325a19e9ba33b80d08935a750d51f2"
+      },
+      "final_message": "e9453cebf39ad0c31eebaa2f051373fcffb65759",
+      "deleted": [],
+      "skipped": []
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+ "summary": {
+  "files": 12,
+  "versions": 18,
+  "chars": 144993,
+  "lines": 2539
+ },
+ "files": {
+  "/tmp/project/audit_submission.py": {
+   "history": [
+    [
+     1442.5,
+     "write_file",
+     9794,
+     192,
+     192,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore.py": {
+   "history": [
+    [
+     470.0,
+     "write_file",
+     1734,
+     35,
+     35,
+     0
+    ],
+    [
+     483.6,
+     "edit_file",
+     1730,
+     34,
+     0,
+     1
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/explore_subsystems.py": {
+   "history": [
+    [
+     521.8,
+     "write_file",
+     6142,
+     120,
+     120,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_calc_book.py": {
+   "history": [
+    [
+     1230.0,
+     "write_file",
+     10299,
+     196,
+     196,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_constraint_register.py": {
+   "history": [
+    [
+     1363.9,
+     "write_file",
+     21832,
+     259,
+     259,
+     0
+    ],
+    [
+     1468.0,
+     "edit_file",
+     22106,
+     262,
+     6,
+     3
+    ],
+    [
+     1603.0,
+     "edit_file",
+     24315,
+     286,
+     32,
+     8
+    ],
+    [
+     1607.5,
+     "edit_file",
+     24660,
+     289,
+     6,
+     3
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_design_basis.py": {
+   "history": [
+    [
+     1291.6,
+     "write_file",
+     14466,
+     145,
+     145,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/make_wire_schedule.py": {
+   "history": [
+    [
+     1190.1,
+     "write_file",
+     6205,
+     162,
+     162,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/model.py": {
+   "history": [
+    [
+     462.3,
+     "write_file",
+     11966,
+     290,
+     290,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/optimize.py": {
+   "history": [
+    [
+     672.6,
+     "write_file",
+     8748,
+     164,
+     164,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/params.py": {
+   "history": [
+    [
+     416.3,
+     "write_file",
+     20363,
+     311,
+     311,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/prepare_solution.py": {
+   "history": [
+    [
+     1166.1,
+     "write_file",
+     12960,
+     299,
+     299,
+     0
+    ]
+   ],
+   "complete": true
+  },
+  "/tmp/project/solve_global.py": {
+   "history": [
+    [
+     770.3,
+     "write_file",
+     16693,
+     313,
+     313,
+     0
+    ],
+    [
+     911.7,
+     "edit_file",
+     18040,
+     339,
+     125,
+     99
+    ],
+    [
+     960.0,
+     "edit_file",
+     17900,
+     337,
+     0,
+     2
+    ]
+   ],
+   "complete": true
+  }
+ }
+}

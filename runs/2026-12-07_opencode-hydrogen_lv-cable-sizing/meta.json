@@ -1,0 +1,52 @@
+{
+  "run_id": "2026-12-07_opencode-hydrogen_lv-cable-sizing",
+  "date": "2026-12-07T19:52:36Z",
+  "source_run": "opencode-20261207-192158",
+  "harness_base": "opencode",
+  "harness_commit": "9d0759a986c2919a6e7b942bcf248c91d8e933dc",
+  "harness_dirty": false,
+  "harness_tree": "n/a",
+  "model": "google-cloud/gemini-4-hydrogen",
+  "params": {
+    "reasoning_effort": "n/a",
+    "max_output_tokens": "n/a",
+    "max_turns": "n/a",
+    "time_budget_sec": "21600",
+    "attempts": "1"
+  },
+  "tasks_repo": "google/physical-engineerings-last-exam",
+  "tasks_revision": "9ca4de831267dd81750f958c6c6c58df6407104b",
+  "dev_set_size": 29,
+  "tasks": [
+    "lv-cable-sizing"
+  ],
+  "scores": {
+    "lv-cable-sizing": 0.891188
+  },
+  "per_task": {
+    "lv-cable-sizing": {
+      "score": 0.891188,
+      "reward": 0.891188,
+      "measured": true,
+      "status": "ok",
+      "seconds": 1640,
+      "tokens": {
+        "input": 8247346,
+        "cache": 7956024,
+        "output": 145326
+      },
+      "trial": "attempt1/jobs/dev/lv-cable-sizing__WSfupE4"
+    }
+  },
+  "mean_score": 0.891188,
+  "complete": true,
+  "unmeasured": [],
+  "runtime_sec": 1640,
+  "tokens": {
+    "input": 8247346,
+    "cache": 7956024,
+    "output": 145326
+  },
+  "cost_usd": "n/a",
+  "note": "Teilmenge: 1/29 Dev-Tasks (lv-cable-sizing). Teilmenge: 1/29 Dev-Tasks (lv-cable-sizing). Gemini 4 Hydrogen, gleicher Harness wie run4 (9d0759a). 1635 s, 52 Tool-Aufrufe, 1 Fehlschlag; alle 25 Hard-Familien erfüllt, Paketkosten $150,568 (Referenz $150,679); J3 (Service-Entrance-Begründung) vom Judge nicht anerkannt. Listenpreis-Kosten $2.12 aus dem Ledger."
+}
