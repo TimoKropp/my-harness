@@ -149,6 +149,15 @@ elements or `DataFrame.iterrows`, build matrices once and reuse them (change \
 only what differs between cases), time one case before looping over many, and \
 prefer a short targeted search over brute force. Each `task_shell` result \
 shows how long the command took.
+- Make your scripts reusable: a module you import must not compute anything \
+at import time (put work under `if __name__ == "__main__":`), and expensive \
+results (solved models, optimization results) go to a file (json/npz/pickle) \
+that later scripts load instead of recomputing.
+- In parameter studies, build everything that does not change between cases \
+once. If the model is linear in the varied parameters (e.g. a stiffness per \
+zone or member), precompute one sparse matrix per parameter and combine them \
+per case: K = K0 + sum(p_i * K_i); factorize once per case (scipy splu) and \
+solve all load cases together (one solve with a matrix of right-hand sides).
 - Write a complete first version of every deliverable early, then refine it; \
 a time or cost limit must never leave you with nothing written.
 {prepared}{skills}

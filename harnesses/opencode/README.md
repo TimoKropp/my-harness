@@ -101,6 +101,17 @@ optimization scripts ran ~8 min each on the task container's single CPU (4 of 45
 the deliverables were only written after 55 min, and the run reached the hard time limit (still
 0.213).
 
+### Reusable scripts
+
+The preamble asks for importable modules without work at import time (`if __name__ ==
+"__main__":`), saved results instead of recomputation, and, for parameter studies, building the
+unchanged parts once (linear models: one sparse matrix per varied parameter, combined per case,
+one factorization, all load cases in one solve). `task_mcp.py` adds a `<repeat>` note (at most 5
+per run) when a command's output starts with the same 5 lines as the output of an earlier,
+different command. Reason: in the second Hydrogen run every new script imported earlier scripts
+that ran their full analysis at import (prototype model with a mesh study, then the whole
+optimization), so even a 3-candidate check or a pure inspection took ~8 min.
+
 ## Continue gate
 
 If OpenCode ends without a final answer (no text after the last tool call: Gemini sometimes returns

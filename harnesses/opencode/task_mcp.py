@@ -341,8 +341,38 @@ def shell(command: str, timeout_sec: int = 600) -> list[dict[str, Any]]:
         " looping over many, keep commands under about 2 min)"
     )
   notes += time_left_note()
+  notes += repeated_output_note(command, r.get("output") or "")
   return text(
       f"exit_code={r.get('exit_code')}{notes}\n{clip(r.get('output') or '')}"
+  )
+
+
+REPEAT_LINES = 5  # identical leading output lines that count as a repeat
+_outputs: list[tuple[str, tuple[str, ...]]] = []  # (command, leading lines)
+_repeat_notes = 0
+
+
+def repeated_output_note(command: str, output: str) -> str:
+  """Notes when an output starts like the output of an earlier, different command.
+
+  The usual cause: a script imports a module that runs its whole computation
+  at import time, so every new script silently recomputes earlier results.
+  """
+  global _repeat_notes
+  lines = tuple(l.strip() for l in output.splitlines() if l.strip())[:REPEAT_LINES]
+  if len(lines) < REPEAT_LINES or sum(map(len, lines)) < 120:
+    return ""
+  earlier = next((c for c, h in _outputs if h == lines and c != command), None)
+  _outputs.append((command, lines))
+  if earlier is None or _repeat_notes >= 5:
+    return ""
+  _repeat_notes += 1
+  return (
+      f"\n<repeat>This output starts with the same {REPEAT_LINES} lines as the"
+      f" output of an earlier command ({earlier[:80]!r}): an imported module"
+      " probably runs its computation at import time, so it is recomputed on"
+      " every run. Put module work under `if __name__ == \"__main__\":`, save"
+      " expensive results to a file (json/npz/pickle) and load them.</repeat>"
   )
 
 
