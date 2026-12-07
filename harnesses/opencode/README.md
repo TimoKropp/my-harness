@@ -100,10 +100,12 @@ written (score 0). The `budget:` log line shows `continue_rounds`.
 
 ## Rewrite guard
 
-`task_write_file` refuses, once per file, to overwrite an existing file of 8 kB or more when at least
-70% of its lines stay the same, and points to `task_edit_file`; a second write to the same path goes
-through. Earlier runs rewrote 36-65 kB scripts 3-6 times to change a few lines (40-70k output tokens
-per run, which then stayed in the context).
+`task_write_file` refuses, once per file, to overwrite an existing file of 8 kB or more and points to
+`task_edit_file`; a second write to the same path goes through. Earlier runs rewrote 16-65 kB scripts
+2-6 times to change a few lines (40-70k output tokens per run, which then stayed in the context). A
+first version refused only when at least 70% of the lines stayed the same; it never fired in the
+2026-12-07 run although `solver_core.py` (16 kB) was rewritten 4 times, so the check is now simply
+"exists and is large".
 
 ## Cost and time stop
 

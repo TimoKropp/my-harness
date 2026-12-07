@@ -100,7 +100,7 @@ TASK_DIR = "/opt/harness/task"
 EXTRACT_DIR = "/tmp/doc_extract"
 PROBE_PACKAGES = [
     "numpy", "scipy", "pandas", "sympy", "matplotlib", "openpyxl", "xlrd",
-    "docx", "pymupdf", "pdfplumber", "ezdxf", "ifcopenshell", "shapely",
+    "docx", "pymupdf", "pdfplumber", "pypdf", "ezdxf", "ifcopenshell", "shapely",
     "reportlab", "networkx", "PIL",
 ]
 MAX_INDEX_CHARS = 8000
