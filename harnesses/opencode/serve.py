@@ -335,19 +335,25 @@ async def prepare_task(session: taskbridge.Session) -> tuple[str, int | None]:
       "  try:\n    mod = importlib.import_module(m)\n"
       "    out[m] = getattr(mod, '__version__', None) or getattr(mod, 'VersionBundle', 'yes')\n"
       "  except Exception:\n    out[m] = None\n"
-      "import os\nout['_cpus'] = len(os.sched_getaffinity(0))\n"
+      "import os\ncpus = len(os.sched_getaffinity(0))\n"
+      "try:\n  q, per = open('/sys/fs/cgroup/cpu.max').read().split()[:2]\n"
+      "  cpus = min(cpus, max(1, round(int(q) / int(per)))) if q != 'max' else cpus\n"
+      "except Exception:\n  pass\nout['_cpus'] = cpus\n"
+      "out['_threads'] = os.environ.get('OPENBLAS_NUM_THREADS') or os.environ.get('OMP_NUM_THREADS')\n"
       "print(json.dumps(out))\n"
   )
   try:
     r = await session.exec(f"python3 - <<'EOF'\n{probe}EOF", timeout_sec=120)
     found = json.loads((r.get("output") or "").strip().splitlines()[-1])
     cpus = found.pop("_cpus", None)
+    threads = found.pop("_threads", None)
     have = ", ".join(f"{k} {v}" if isinstance(v, str) else k for k, v in found.items() if v)
     missing = ", ".join(k for k, v in found.items() if not v)
     parts.append(
         f"\nPython packages in the task container: {have}."
         + (f" Not available: {missing}." if missing else "")
-        + (f" CPUs: {cpus} (heavy pure-Python loops are slow here)." if cpus else "")
+        + (f" CPUs: {cpus}" + (f", numpy/BLAS limited to {threads} thread(s)" if threads else "")
+           + " (one Python process uses one core; heavy pure-Python loops are slow)." if cpus else "")
         + "\n"
     )
   except Exception as e:  # pylint: disable=broad-exception-caught

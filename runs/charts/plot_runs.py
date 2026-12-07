@@ -7,7 +7,7 @@ html = open(sys.argv[1]).read()
 fams = json.loads(re.search(r"const FAMS=(\[.*?\])", html).group(1))
 colors = json.loads(re.search(r"COLORS=(\[.*?\])", html).group(1))
 data = json.loads(re.search(r"DATA=(\{.*?\});\n", html).group(1))
-OFFSET = {("cost", "plan-verify"): (-6, 5), ("cost", "opencode efficiency"): (-6, 6)}
+OFFSET = {("cost", "plan-verify"): (-6, 5), ("cost", "opencode efficiency"): (-6, 6), ("cost", "opencode-hydrogen run 2"): (-6, 5)}
 fig, axes = plt.subplots(1, 2, figsize=(13, 5.2), dpi=150)
 for ax, key, xl, title in ((axes[0], "cost", "Kosten (Listenpreis, USD)", "Score vs. Kosten"),
                            (axes[1], "min", "Laufzeit (min)", "Score vs. Laufzeit")):

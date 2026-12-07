@@ -97,7 +97,7 @@ adds a hint (the container's CPU count from the probe, vectorize with numpy, bui
 time one case before looping). Once each at 50% and 75% of the soft time limit a `<time>` note says
 how much time is used and to write a first version of every deliverable now. The preamble says the
 same up front. Reason: in the second Hydrogen run (2026-12-07) the model's pure-Python finite-element
-optimization scripts ran ~8 min each on the task container's single CPU (4 of 45 steps took ~33 min),
+optimization scripts ran ~8 min each in the task container (4-CPU quota, numpy/BLAS pinned to 1 thread, so one process uses one core) (4 of 45 steps took ~33 min),
 the deliverables were only written after 55 min, and the run reached the hard time limit (still
 0.213).
 
