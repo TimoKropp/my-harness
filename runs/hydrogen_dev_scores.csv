@@ -1,0 +1,11 @@
+task,domain,grading,score_judge_flash,score_judge_carbon,cost_usd,minutes,score_per_usd_carbon,run_id
+lv-cable-sizing,Electrical,checks + judge,0.891,0.891,2.12,27,0.42,2026-12-07_opencode-hydrogen_lv-cable-sizing
+wind-diaphragm-shear,Structural,checks,0.278,0.278,1.93,28,0.144,2026-12-07_opencode-hydrogen_run4
+seismic-diaphragm-shear,Structural,checks,0.306,0.306,3.28,24,0.093,2026-12-07_opencode-hydrogen_subset-batch1
+eor-review-corrections,Structural,checks + judge,0.335,0.335,2.81,18,0.119,2026-12-07_opencode-hydrogen_subset-batch2
+foundation-strategy,Civil,checks + judge,0.341,0.341,2.94,33,0.116,2026-12-07_opencode-hydrogen_subset-batch1
+engineers-estimate-check,Civil,rubric,1.0,1.0,2.65,23,0.377,2026-12-07_opencode-hydrogen_subset-batch2
+heat-rejection-life-cycle-cost,Mechanical,checks,0.386,0.386,3.0,29,0.129,2026-12-07_opencode-hydrogen_subset-batch1
+data-hall-mep-routing,Mechanical,checks,0.0,0.0,1.84,29,0.0,2026-12-07_opencode-hydrogen_subset-batch1
+fire-solve-convergence,Mechanical,rubric,0.426,0.419,1.31,12,0.32,2026-12-07_opencode-hydrogen_subset-batch2
+mv-conveyance-study,Electrical,checks,0.343,0.343,3.3,24,0.104,2026-12-07_opencode-hydrogen_subset-batch1
