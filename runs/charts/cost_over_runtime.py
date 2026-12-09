@@ -208,6 +208,9 @@ def main() -> None:
   fig, (ax, ax2) = plt.subplots(2, 1, figsize=(14, 9.5), sharex=True,
                                 gridspec_kw={"height_ratios": [2.2, 1], "hspace": 0.08})
   ax.fill_between(grid, min_cum, max_cum, color="#d4a017", alpha=0.18, lw=0, label="min - max over 29 tasks")
+  std_cum = cum.std(0)
+  ax.fill_between(grid, np.maximum(mean_cum - std_cum, 0), mean_cum + std_cum, color="#d4a017", alpha=0.35, lw=0,
+                  label=f"mean ± 1 std (final ±${std_cum[-1]:.2f})")
   ax.plot(grid, mean_cum, color="#8a6500", lw=2.4, label=f"mean (final ${total_mean:.2f})")
   ax.plot(grid, min_cum, color="#d4a017", lw=0.8, ls=":")
   ax.plot(grid, max_cum, color="#d4a017", lw=0.8, ls=":")
