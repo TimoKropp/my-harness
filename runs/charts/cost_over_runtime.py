@@ -188,6 +188,21 @@ def task_series(job: str) -> dict:
           "cats": cats, "total": exact, "end": end, "last_write": last_write(job, t0, end), "n_steps": n_steps}
 
 
+DEV_SET = os.path.expanduser("~/ple/eval/dev_set.yaml")
+
+
+def task_domains() -> dict[str, str]:
+  """Task id -> domain (first word), from the kit's dev_set.yaml."""
+  out, tid = {}, None
+  for line in open(DEV_SET, encoding="utf-8"):
+    t = line.strip()
+    if t.startswith("- id:"):
+      tid = t.split(":", 1)[1].strip()
+    elif t.startswith("domain:") and tid:
+      out[tid] = t.split(":", 1)[1].strip().split()[0]
+  return out
+
+
 def main() -> None:
   jobs = {}
   for d in sorted(sys.argv[1:]):
@@ -196,6 +211,18 @@ def main() -> None:
           os.path.join(job, "agent/trajectory.json")):
         jobs[os.path.basename(job.rstrip("/")).split("__")[0]] = job
   series = [task_series(j) for _, j in sorted(jobs.items())]
+  dev = task_domains()
+  # trial folder names cut task ids at 32 characters
+  doms = {s["task"]: next((d for t, d in dev.items() if t.startswith(s["task"])), "?") for s in series}
+  plot(series, "", "")
+  for dom in sorted({doms.get(s["task"], "?") for s in series}):
+    sub = [s for s in series if doms.get(s["task"]) == dom]
+    plot(sub, "_" + dom.lower(), dom)
+
+
+def plot(series: list[dict], suffix: str, scope: str) -> None:
+  """Draws the chart and writes the section table for `series`."""
+  N = len(series)
   T = max(s["end"] for s in series)
   nb = int(np.ceil(T / DT)) + 1
   grid = np.arange(nb) * DT / 60  # minutes
@@ -235,14 +262,14 @@ def main() -> None:
                  "main_activity": sec["dom"], "activity_mix_by_cost": mix,
                  "mean_usd": round(float(usd), 3), "pct_of_mean_total": round(float(100 * usd / total_mean), 1),
                  "tasks_still_running_at_start": int(n_active[a])})
-  with open(os.path.join(RUNS, "cost_over_runtime.csv"), "w", newline="", encoding="utf-8") as f:
+  with open(os.path.join(RUNS, f"cost_over_runtime{suffix}.csv"), "w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, list(rows[0]))
     w.writeheader()
     w.writerows(rows)
 
   fig, (ax, ax2) = plt.subplots(2, 1, figsize=(14, 9.5), sharex=True,
                                 gridspec_kw={"height_ratios": [2.2, 1], "hspace": 0.08})
-  ax.fill_between(grid, min_cum, max_cum, color="#d4a017", alpha=0.18, lw=0, label="min - max over 29 tasks")
+  ax.fill_between(grid, min_cum, max_cum, color="#d4a017", alpha=0.18, lw=0, label=f"min - max over {N} tasks")
   std_cum = cum.std(0)
   ax.fill_between(grid, np.maximum(mean_cum - std_cum, 0), mean_cum + std_cum, color="#d4a017", alpha=0.35, lw=0,
                   label=f"mean ± 1 std (final ±${std_cum[-1]:.2f})")
@@ -265,9 +292,8 @@ def main() -> None:
             bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)
   ax.set_ylim(0, ymax * 1.24)
   ax.set_ylabel("cumulative cost per task (US$)")
-  ax.legend(loc="center right", fontsize=9, frameon=False)
   ax.spines[["top", "right"]].set_visible(False)
-  ax.set_title("Our opencode extension + Gemini 4 Hydrogen, 29 PLE dev tasks: cost over runtime", fontsize=13, fontweight="bold")
+  ax.set_title(f"Our opencode extension + Gemini 4 Hydrogen, {(scope + ' engineering, ') if scope else ''}{N} PLE dev tasks: cost over runtime", fontsize=13, fontweight="bold")
 
   per_min = cat_cost / len(series) / (DT / 60)
   ax2.stackplot(grid, per_min, colors=[CAT_COLORS[c] for c in CATS], alpha=0.85, labels=CATS, lw=0)
@@ -277,37 +303,35 @@ def main() -> None:
   ax2b.set_ylabel("tasks still running", color="#555")
   ax2b.set_ylim(0, len(series) * 1.05)
   ax2b.spines[["top"]].set_visible(False)
-  ax2.set_ylabel("cost per minute\n(US$, mean over 29 tasks)")
+  ax2.set_ylabel(f"cost per minute\n(US$, mean over {N} tasks)")
   ax2.set_xlabel("runtime (min since task start)")
   ax2.legend(loc="upper right", fontsize=8, frameon=False, ncol=3)
   ax2.spines[["top", "right"]].set_visible(False)
   ax2.set_xlim(0, grid[-1])
-  # Mean time until the final answer (end of each task's last model response).
+  # Mean time until the final answer (end of each task's last model response) and
+  # mean time of the last deliverable write; described in the legend.
   ends = np.array([s["end"] for s in series]) / 60
   t_mean, t_med = ends.mean(), np.median(ends)
+  k_mean = min(int(t_mean * 60 / DT), nb - 1)
   for a_ in (ax, ax2):
     a_.axvline(t_mean, color="k", lw=1.8, zorder=5)
+  ax.plot([], [], color="k", lw=1.8, label=f"mean result response time {t_mean:.1f} min\n(median {t_med:.1f}, max {ends.max():.0f}; "
+          f"mean cost by then ${mean_cum[k_mean]:.2f})")
   lw_ = np.array([s["last_write"] for s in series if s["last_write"] is not None]) / 60
-  t_lw = lw_.mean()
-  gap = np.mean([(s["end"] - s["last_write"]) / 60 for s in series if s["last_write"] is not None])
-  for a_ in (ax, ax2):
-    a_.axvline(t_lw, color="#00644b", lw=1.8, ls="-.", zorder=5)
-  ax.text(t_lw - 0.3, mean_cum[int(t_mean * 60 / DT)] + max_cum.max() * 0.30,
-          f"mean time of the last deliverable write\n{t_lw:.1f} min (median {np.median(lw_):.1f}; "
-          f"{len(lw_)} of {len(series)} tasks with a\ntime stamp in their deliverables;\n"
-          f"final answer {gap:.1f} min after it on the same tasks)",
-          fontsize=9, va="top", ha="right", color="#00644b",
-          bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)
-  print("last writes (min):", {s["task"]: (None if s["last_write"] is None else round(s["last_write"] / 60, 1),
-                                           round(s["end"] / 60, 1)) for s in series})
-  ax.text(t_mean + 0.3, mean_cum[int(t_mean * 60 / DT)] - max_cum.max() * 0.06,
-          f"mean result response time\n{t_mean:.1f} min (median {t_med:.1f}, max {ends.max():.0f})\n"
-          f"mean cost by then ${mean_cum[int(t_mean * 60 / DT)]:.2f}", fontsize=9, va="top", ha="left")
+  if len(lw_):
+    t_lw = lw_.mean()
+    gap = np.mean([(s["end"] - s["last_write"]) / 60 for s in series if s["last_write"] is not None])
+    for a_ in (ax, ax2):
+      a_.axvline(t_lw, color="#00644b", lw=1.8, ls="-.", zorder=5)
+    ax.plot([], [], color="#00644b", lw=1.8, ls="-.",
+            label=f"mean time of the last deliverable write {t_lw:.1f} min\n(median {np.median(lw_):.1f}; {len(lw_)} of {N} "
+            f"tasks with a time stamp;\nfinal answer {gap:.1f} min later on those tasks)")
+  ax.legend(loc="lower right", fontsize=8.5, frameon=True, facecolor="white", edgecolor="#ccc", framealpha=0.92)
   fig.text(0.5, 0.005, "Per-request cost estimated from request sizes in the egress log (each task's total exact from its "
            "token counts, Hydrogen list price incl. cached reads). Activity = kind of tool call the model returned in that "
            "request. Finished tasks keep their final cost in the band and add 0 to the per-minute mean.",
            ha="center", fontsize=8, color="#555", wrap=True)
-  out = os.path.join(HERE, "cost_over_runtime.png")
+  out = os.path.join(HERE, f"cost_over_runtime{suffix}.png")
   fig.savefig(out, dpi=150, bbox_inches="tight")
   for r in rows:
     print(r)
