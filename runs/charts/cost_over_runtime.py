@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import collections
 import csv
+import datetime
 import glob
 import json
 import os
 import re
 import sys
+import zipfile
 
 import matplotlib
 matplotlib.use("Agg")
@@ -128,6 +130,39 @@ def align(reqs: list, calls: list[dict], durs: np.ndarray) -> list[str]:
   return [classify(g) for g in groups]
 
 
+ZIPLIKE = (".zip", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp")
+PDF_DATE_RE = re.compile(rb"/(?:ModDate|CreationDate)\s*\(D:(\d{14})")
+IFC_DATE_RE = re.compile(rb"FILE_NAME\s*\([^;]*?'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)")
+
+
+def last_write(job: str, t0: float, end: float) -> float | None:
+  """Latest write time (s since task start) of the exported deliverables, from
+  times stored inside the files (zip/Office entries, PDF dates, IFC header).
+  Only times within the run count (input documents carry older ones); the
+  container clock is UTC. None if no file carries a usable time."""
+  stamps = []
+  for f in glob.glob(os.path.join(job, "deliverables/files/**/*"), recursive=True):
+    if not os.path.isfile(f):
+      continue
+    try:
+      if f.lower().endswith(ZIPLIKE):
+        with zipfile.ZipFile(f) as z:
+          stamps += [datetime.datetime(*i.date_time, tzinfo=datetime.timezone.utc).timestamp()
+                     for i in z.infolist() if i.date_time[0] > 1980]
+      elif f.lower().endswith((".pdf", ".ifc")):
+        data = open(f, "rb").read()
+        for m in PDF_DATE_RE.findall(data):
+          stamps.append(datetime.datetime.strptime(m.decode(), "%Y%m%d%H%M%S").replace(
+              tzinfo=datetime.timezone.utc).timestamp())
+        for m in IFC_DATE_RE.findall(data):
+          stamps.append(datetime.datetime.fromisoformat(m.decode()).replace(
+              tzinfo=datetime.timezone.utc).timestamp())
+    except (zipfile.BadZipFile, ValueError, OSError):
+      continue
+  stamps = [x - t0 for x in stamps if t0 - 1 <= x <= t0 + end + 120]
+  return max(stamps) if stamps else None
+
+
 def task_series(job: str) -> dict:
   t = json.load(open(os.path.join(job, "agent/trajectory.json"), encoding="utf-8"))
   fm = t["final_metrics"]
@@ -150,7 +185,7 @@ def task_series(job: str) -> dict:
   cost *= exact / cost.sum()
   end = max(r[1] for r in reqs) - t0
   return {"task": os.path.basename(job.rstrip("/")).split("__")[0], "t0": t0, "reqs": reqs, "cost": cost,
-          "cats": cats, "total": exact, "end": end, "n_steps": n_steps}
+          "cats": cats, "total": exact, "end": end, "last_write": last_write(job, t0, end), "n_steps": n_steps}
 
 
 def main() -> None:
@@ -252,6 +287,19 @@ def main() -> None:
   t_mean, t_med = ends.mean(), np.median(ends)
   for a_ in (ax, ax2):
     a_.axvline(t_mean, color="k", lw=1.8, zorder=5)
+  lw_ = np.array([s["last_write"] for s in series if s["last_write"] is not None]) / 60
+  t_lw = lw_.mean()
+  gap = np.mean([(s["end"] - s["last_write"]) / 60 for s in series if s["last_write"] is not None])
+  for a_ in (ax, ax2):
+    a_.axvline(t_lw, color="#00644b", lw=1.8, ls="-.", zorder=5)
+  ax.text(t_lw - 0.3, mean_cum[int(t_mean * 60 / DT)] + max_cum.max() * 0.30,
+          f"mean time of the last deliverable write\n{t_lw:.1f} min (median {np.median(lw_):.1f}; "
+          f"{len(lw_)} of {len(series)} tasks with a\ntime stamp in their deliverables;\n"
+          f"final answer {gap:.1f} min after it on the same tasks)",
+          fontsize=9, va="top", ha="right", color="#00644b",
+          bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)
+  print("last writes (min):", {s["task"]: (None if s["last_write"] is None else round(s["last_write"] / 60, 1),
+                                           round(s["end"] / 60, 1)) for s in series})
   ax.text(t_mean + 0.3, mean_cum[int(t_mean * 60 / DT)] - max_cum.max() * 0.06,
           f"mean result response time\n{t_mean:.1f} min (median {t_med:.1f}, max {ends.max():.0f})\n"
           f"mean cost by then ${mean_cum[int(t_mean * 60 / DT)]:.2f}", fontsize=9, va="top", ha="left")
