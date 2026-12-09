@@ -103,7 +103,12 @@ def durations(agent_dir: str, n_calls: int) -> np.ndarray:
 
 
 def align(reqs: list, calls: list[dict], durs: np.ndarray) -> list[str]:
-  """Category per request: tool calls are split into contiguous groups, one per
+  """Category per request (see align_groups)."""
+  return [classify(calls[j:k]) for j, k in align_groups(reqs, calls, durs)]
+
+
+def align_groups(reqs: list, calls: list[dict], durs: np.ndarray) -> list[tuple[int, int]]:
+  """Call index range [j, k) per request: tool calls are split into contiguous groups, one per
   request, so that each group's run time best fits the gap before the next
   request (dynamic programming, squared error)."""
   n, m = len(reqs), len(calls)
@@ -124,10 +129,10 @@ def align(reqs: list, calls: list[dict], durs: np.ndarray) -> list[str]:
   groups, k = [], m
   for i in range(n, 0, -1):
     j = back[i, k]
-    groups.append(calls[j:k])
+    groups.append((int(j), int(k)))
     k = j
   groups.reverse()
-  return [classify(g) for g in groups]
+  return groups
 
 
 ZIPLIKE = (".zip", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp")

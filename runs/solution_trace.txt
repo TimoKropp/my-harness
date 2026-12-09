@@ -1,0 +1,83 @@
+backfeed-energization-reply        s=0.75 final=  26 in=  2 comp= 23 never=  1 t50=89.4 t90=89.4 changed=0/5
+cooling-water-flush-plan           s=0.26 final= 329 in= 28 comp=163 never=138 t50=9.7 t90=44.6 changed=5/43
+    changed: 'draw': 6.46e+05 -> 6.07e+05
+    changed: 'h_req': 61.8 -> 69.5
+    changed: 'margin': 0.703 -> 0.604
+    changed: 'metered': 5.16e+05 -> 5.15e+05 -> 4.54e+05 -> 4.83e+05
+    changed: 'sewer': 5.35e+05 -> 4.96e+05
+data-center-site-model             s=1.00 final=   0 in=  0 comp=  0 never=  0 t50=None t90=None changed=0/0
+data-hall-device-takeoff           s=0.24 final=  87 in=  5 comp= 38 never= 44 t50=65.4 t90=99.7 changed=0/14
+data-hall-mep-routing              s=0.00 final=  52 in=  0 comp= 52 never=  0 t50=69.5 t90=72.5 changed=1/22
+    changed: 'arance below ceiling sprinkler deflectors': 568 -> 601
+data-hall-mep-routing-offset       s=0.00 final=  93 in=  0 comp= 89 never=  4 t50=42.6 t90=71.5 changed=0/37
+division-26-specifications         s=0.00 final=   0 in=  0 comp=  0 never=  0 t50=None t90=None changed=0/0
+emergency-spillway-check           s=0.46 final=  79 in= 14 comp= 59 never=  6 t50=47.8 t90=70.6 changed=1/41
+    changed: 'ft': 6.19e+04 -> 0.117
+engineers-estimate-check           s=1.00 final= 125 in=  0 comp=119 never=  6 t50=19.1 t90=51.5 changed=0/39
+eor-review-corrections             s=0.34 final=  30 in= 13 comp= 17 never=  0 t50=57.1 t90=64.3 changed=0/2
+fill-compaction-acceptance         s=0.24 final=  34 in=  0 comp= 30 never=  4 t50=24.0 t90=63.9 changed=0/11
+fire-solve-convergence             s=0.42 final=  58 in= 17 comp= 26 never= 15 t50=5.7 t90=35.8 changed=0/16
+fire-test-validation-memo          s=0.60 final=  40 in= 26 comp= 11 never=  3 t50=46.4 t90=46.4 changed=0/11
+footing-settlement-verification    s=0.39 final=  44 in=  0 comp= 38 never=  6 t50=34.8 t90=77.8 changed=0/11
+foundation-strategy                s=0.34 final= 282 in= 96 comp=160 never= 26 t50=70.8 t90=90.3 changed=3/22
+    changed: 'ft ra': 0.437 -> 0.435
+    changed: 'in up': 2.94 -> 2.95
+    changed: 'slid': 2.63 -> 2.65
+frame-extension-method             s=0.43 final= 174 in= 22 comp= 54 never= 98 t50=23.6 t90=58.8 changed=0/14
+heat-rejection-life-cycle-cost     s=0.39 final=1701 in=319 comp=213 never=1169 t50=83.6 t90=95.2 changed=11/77
+    changed: 'ann kwh': 3.6e+06 -> 2.13e+06 -> 3.17e+06
+    changed: 'app': 5.36 -> 5.99
+    changed: 'cap': 918 -> 1.23e+03
+    changed: 'coc': 3.91 -> 3.87 -> 4.14
+    changed: 'cwr': 98 -> 101
+    changed: 'cws': 87.9 -> 90.2
+    changed: 'cwsmin': 57.5 -> 65.5 -> 57.4 -> 79.4
+    changed: 'max cws chiller can carry designload': 94.7 -> 95.1
+    changed: 'peak': 571 -> 634
+    changed: 'peak kw': 650 -> 515 -> 634
+    changed: 'range': 12.7 -> 14.6
+landscape-sheet-revision           s=0.74 final=  45 in= 24 comp= 19 never=  2 t50=80.4 t90=93.5 changed=0/0
+les-mesh-resolution                s=0.29 final=  43 in=  0 comp= 43 never=  0 t50=15.6 t90=62.9 changed=4/44
+    changed: 'c_p': 1e+03 -> 1
+    changed: 'dx': 3.76 -> 7.52 -> 30.1
+    changed: 'dx_fire': 0.125 -> 30.1
+    changed: 'rho': 1.18 -> 1.03
+lv-cable-sizing                    s=0.89 final= 340 in= 53 comp=165 never=122 t50=32.1 t90=79.1 changed=0/19
+mv-conveyance-study                s=0.34 final= 952 in=173 comp=163 never=616 t50=34.8 t90=96.6 changed=0/4
+permission-to-operate-memo         s=0.48 final=  33 in= 13 comp= 20 never=  0 t50=30.8 t90=33.4 changed=0/0
+pre-application-capacity-response  s=0.23 final=  11 in=  3 comp=  8 never=  0 t50=53.6 t90=74.1 changed=0/0
+roof-deck-design                   s=0.27 final= 112 in= 48 comp= 63 never=  1 t50=24.8 t90=71.6 changed=5/26
+    changed: 'avg_fd': 1.61 -> 1.42 -> 1.64
+    changed: 'ea': 8.76e+04 -> 7.42e+04
+    changed: 'grav': 0.996 -> 161
+    changed: 'hb': 1.97 -> 43.7
+    changed: 'pf': 43.7 -> 8.73
+seismic-diaphragm-shear            s=0.31 final= 179 in= 43 comp= 97 never= 39 t50=67.1 t90=89.4 changed=5/38
+    changed: 'z1 (p5)': 938 -> 929
+    changed: 'z10 (p3)': 583 -> 587
+    changed: 'z2 (p4)': 529 -> 534
+    changed: 'z6 (p3)': 393 -> 369
+    changed: 'z9 (p4)': 767 -> 749
+shoring-design-verification        s=0.27 final=  85 in=  5 comp= 77 never=  3 t50=15.6 t90=50.6 changed=3/65
+    changed: 'mr': 3.69e+05 -> 1.91e+05 -> 7.3e+04
+    changed: 'pp': 2.49e+03 -> 8.41e+03 -> 5.81e+03
+    changed: 'zp': 746 -> 22.8
+solar-supplemental-review          s=0.91 final=  25 in=  2 comp= 22 never=  1 t50=16.0 t90=64.7 changed=3/12
+    changed: 'max': 4.27e+03 -> 8.53e+03
+    changed: 'mean': 3.77e+03 -> 5.3e+03
+    changed: 'min': 2.4e+03 -> 3.08e+03
+solar-witness-test-package         s=0.81 final=   4 in=  4 comp=  0 never=  0 t50=None t90=None changed=0/0
+wind-diaphragm-shear               s=0.28 final= 542 in= 74 comp=136 never=332 t50=49.1 t90=92.3 changed=5/33
+    changed: 'c_max': 1.78 -> 1.79
+    changed: 'conn': 2.17e+05 -> 2.16e+05
+    changed: 'defl': 0.394 -> 0.496 -> 0.543
+    changed: 'r_w(w01)': 49 -> 47.3
+    changed: 'sum of cost sheet': 2.17e+05 -> 2.16e+05
+
+totals {'final_numbers': 5525, 'from_inputs': 984, 'computed_in_run': 1905, 'never_in_output': 2636}
+t50_computed_pct                         rho=+0.04  top 42.5 / bottom 40.6
+t90_computed_pct                         rho=-0.10  top 66.4 / bottom 75.0
+share_computed_after_75pct               rho=-0.02  top 20.1 / bottom 15.4
+share_never_in_output_pct                rho=-0.03  top 19.4 / bottom 22.1
+labelled_results_changed_on_the_way      rho=-0.30  top 1.2 / bottom 2.5
+-> /home/kropp_timo/my-harness/runs/charts/solution_trace.png
