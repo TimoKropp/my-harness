@@ -223,7 +223,8 @@ def main() -> None:
     per_min = row["mean_usd"] / (x1 - x0)
     ax.text((x0 + x1) / 2, y + ymax * 0.035,
             f"{row['from_min']}-{row['to_min']} min: {sec['dom']}\n${row['mean_usd']:.2f} = {row['pct_of_mean_total']:.0f}% of total\n"
-            f"${per_min:.3f} per min", ha="center", va="bottom", fontsize=7.8, color=c, linespacing=1.15)
+            f"${per_min:.3f} per min", ha="center", va="bottom", fontsize=7.8, color=c, linespacing=1.15,
+            bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)
   ax.set_ylim(0, ymax * 1.24)
   ax.set_ylabel("cumulative cost per task (US$)")
   ax.legend(loc="center right", fontsize=9, frameon=False)
@@ -243,6 +244,14 @@ def main() -> None:
   ax2.legend(loc="upper right", fontsize=8, frameon=False, ncol=3)
   ax2.spines[["top", "right"]].set_visible(False)
   ax2.set_xlim(0, grid[-1])
+  # Mean time until the final answer (end of each task's last model response).
+  ends = np.array([s["end"] for s in series]) / 60
+  t_mean, t_med = ends.mean(), np.median(ends)
+  for a_ in (ax, ax2):
+    a_.axvline(t_mean, color="k", lw=1.8, zorder=5)
+  ax.text(t_mean + 0.3, mean_cum[int(t_mean * 60 / DT)] - max_cum.max() * 0.06,
+          f"mean result response time\n{t_mean:.1f} min (median {t_med:.1f}, max {ends.max():.0f})\n"
+          f"mean cost by then ${mean_cum[int(t_mean * 60 / DT)]:.2f}", fontsize=9, va="top", ha="left")
   fig.text(0.5, 0.005, "Per-request cost estimated from request sizes in the egress log (each task's total exact from its "
            "token counts, Hydrogen list price incl. cached reads). Activity = kind of tool call the model returned in that "
            "request. Finished tasks keep their final cost in the band and add 0 to the per-minute mean.",
