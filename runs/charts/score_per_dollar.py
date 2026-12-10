@@ -8,7 +8,7 @@ B: score per dollar (ratio of means) of our two runs on the same tasks, with pai
 C: where the money went: cost on runs that gave a final answer vs runs that ended without one.
 
 Data: runs/compare_plain.csv (scripts/compare_plain.py), the leaderboard table in ple_dev_leaderboard.py,
-and the artifacts manifests (29-task mean of the submission). Writes runs/charts/score_per_dollar.png
+both our runs over the 27 tasks both scored (same tasks for score and cost). Writes runs/charts/score_per_dollar.png
 and runs/score_per_dollar.csv.
 
 Usage: uv run --with numpy --with pandas --with matplotlib python runs/charts/score_per_dollar.py
@@ -37,9 +37,6 @@ p = d.pivot(index="task", columns="harness", values=["score", "cost_usd", "no_mo
 tasks = list(p.index)
 clean = [t for t in tasks if not (p["no_model_response"][S][t] or p["no_model_response"][P][t])]
 both = [t for t in clean if p["final_answer"][S][t] and p["final_answer"][P][t]]
-sub_manifest = json.load(open(os.path.join(ROOT, "harnesses/opencode/artifacts/manifest.json")))["tasks"]
-sub29 = np.mean([v["reward"] or 0 for v in sub_manifest.values()])
-sub29_cost = 61.8 / 29  # ledger total of the 29 entry runs (scripts/compare_plain.py / phase_vs_score)
 
 rng = np.random.default_rng(20261210)
 rows = []
@@ -83,8 +80,10 @@ ax.scatter(lb[1], lb[0], s=110, color=GOLD, edgecolor="k", lw=.6, zorder=3,
 r0 = R.iloc[0]
 ax.scatter(r0.plain_usd, r0.plain_score, s=110, marker="s", color=PLAIN, edgecolor="k", lw=.6, zorder=3,
            label=f"plain opencode, our run ({r0.plain_score:.3f} at \\${r0.plain_usd:.2f}: {r0.plain_score_per_usd:.3f}/\\$)")
-ax.scatter(sub29_cost, sub29, s=150, marker="D", color=OURS, edgecolor="k", lw=.6, zorder=4,
-           label=f"our extension, entry ({sub29:.3f} at \\${sub29_cost:.2f}: {sub29/sub29_cost:.3f}/\\$)")
+ax.scatter(r0.submission_usd, r0.submission_score, s=150, marker="D", color=OURS, edgecolor="k", lw=.6, zorder=4,
+           label=f"our extension ({r0.submission_score:.3f} at \\${r0.submission_usd:.2f}: {r0.submission_score_per_usd:.3f}/\\$)")
+ax.text(0.015, 0.80, f"our two runs: means over the {r0.n} tasks both scored", transform=ax.transAxes,
+        fontsize=8, color="#555", va="top")
 ax.set_xscale("log")
 ax.set_xlim(0.05, 60)
 ax.set_ylim(0, 0.7)

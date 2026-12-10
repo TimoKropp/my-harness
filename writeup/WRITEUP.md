@@ -143,11 +143,13 @@ do not test the reading itself, or the rules the model did not think to check.
 | | Score | $ / task | min / task | Score per $ |
 |---|---|---|---|---|
 | Plain OpenCode, published (3 runs, Opus judge) | 0.501 | 3.64 | 32 | 0.138 |
-| Plain OpenCode, our run (27 tasks) | 0.335 | 1.84 | 20.3 | 0.182 |
-| **Our harness (29 tasks)** | **0.437** | **2.13** | **22.0** | **0.205** |
+| Plain OpenCode, our run | 0.335 | 1.84 | 20.3 | 0.182 |
+| **Our harness** | **0.406** | **2.20** | **22.4** | **0.185** |
 
-**Score per dollar (Figure 3).** Of the 68 published model × harness pairs that score at least 0.3, the
-best score per dollar is 0.138 (OpenCode + Hydrogen). Both our runs exceed it. The reason is the setup
+Our two runs are compared on the 27 tasks both scored (the entry over all 29: 0.437 at $2.13).
+
+**Score per dollar (Figure 3).** The best published pair scoring at least 0.3 reaches 0.138 score per dollar
+(OpenCode + Hydrogen). Both our runs exceed it. The reason is the setup
 the two runs share, not our layers: the $3.50/$4.00 and 50/60 min limits, plus a different judge and
 run count. On the same tasks under the same conditions, the two harnesses are level:
 
@@ -156,8 +158,8 @@ run count. On the same tasks under the same conditions, the two harnesses are le
 | All (27) | 0.185 | 0.182 | +0.003 [−0.050, +0.057] |
 | Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
-The layers buy score at the harness's average rate: +0.05 score for +$0.25 per task (+12 %, from 63 vs
-53 tool calls, mostly file writes and read-backs). The difference is in *where* the money goes. Plain
+The layers buy score at the harness's average rate: +0.05 score for +$0.25 per task (+12 %, mostly
+extra file writes and read-backs). The difference is in *where* the money goes. Plain
 OpenCode spent $5.99 (12 %) on four runs that ended without an answer and scored 0. Our harness spent
 nothing that way. Spend becomes predictable: every dollar ends in a graded deliverable.
 
