@@ -129,48 +129,50 @@ do not test the reading itself, or the rules the model did not think to check.
 
 ## 4. Cross-model generalizability
 
-*[Gap: so far we have run the full dev set with one model only. The plan to close it is below.]*
+*[To be completed with the gpt-oss-120b runs of both harnesses, which are under way.]*
 
-What we have:
 - **Gemini 3.8 Flash vs Gemini 4 Hydrogen, same layers, one task:** 0.11–0.20 vs 0.21–0.28 on
-  wind-diaphragm-shear. The layers work unchanged across both models. The ranking of model over layers holds.
-- **Published leaderboard:** plain OpenCode is a reference harness there for several model families. On
-  Hydrogen it scores 0.501 at $3.64 and 32 min per task (3 runs, Claude Opus 5.5 judge, a higher budget
-  than ours). Our plain OpenCode run gives 0.335, so it does **not** reproduce that number. Judge, run count
-  and budget differ, which is why all our claims rest on our own paired reference run.
-- The layers are model-agnostic by construction. They act on files, tool results and the session, never
-  on the model's API. The continue gate addresses an agent-loop behaviour (ending a turn without an answer)
-  that we saw with both Gemini models.
-
-To do: the full 29-task dev set with a second model (Gemini 3.8 Flash, ~$60 per harness; a second family
-if quota allows), with both harnesses, to test whether the stop rate and the gate's effect carry over.
+  wind-diaphragm-shear. The layers run unchanged on both, and the model matters more than the layers.
+- **Reproducibility:** our plain OpenCode run (0.335) does **not** reproduce the published 0.501 for the
+  same pair (judge, run count and budget differ). All our claims therefore rest on our own paired run.
+- The layers are model-agnostic by construction: they act on files, tool results and the session, never
+  on the model's API. The silent exit the gate addresses appeared with both Gemini models.
 
 ## 5. Efficiency and scaling
 
-| | Score | $ / task | min / task |
+| | Score | $ / task | min / task | Score per $ |
+|---|---|---|---|---|
+| Plain OpenCode, published (3 runs, Opus judge) | 0.501 | 3.64 | 32 | 0.138 |
+| Plain OpenCode, our run (27 tasks) | 0.335 | 1.84 | 20.3 | 0.182 |
+| **Our harness (29 tasks)** | **0.437** | **2.13** | **22.0** | **0.205** |
+
+**Score per dollar (Figure 3).** Of the 68 published model × harness pairs that score at least 0.3, the
+best score per dollar is 0.138 (OpenCode + Hydrogen). Both our runs exceed it. The reason is the setup
+the two runs share, not our layers: the $3.50/$4.00 and 50/60 min limits, plus a different judge and
+run count. On the same tasks under the same conditions, the two harnesses are level:
+
+| Paired tasks | Ours | Plain | Difference, 95 % bootstrap CI |
 |---|---|---|---|
-| Plain OpenCode, published (3 runs, Opus judge) | 0.501 | 3.64 | 32 |
-| Plain OpenCode, our run (27 tasks) | 0.335 | 1.99 | 21.7 |
-| **Our harness (29 tasks)** | **0.437** | **2.13** | **22.0** |
+| All (27) | 0.185 | 0.182 | +0.003 [−0.050, +0.057] |
+| Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
-Our layers add about 10 % cost per task ($2.24 vs $1.99 on the 25 paired tasks). The extra cost comes
-from more tool calls (63 vs 53), mostly file writes and read-backs. Total cost for the 29-task entry was
-$61.80.
+The layers buy score at the harness's average rate: +0.05 score for +$0.25 per task (+12 %, from 63 vs
+53 tool calls, mostly file writes and read-backs). The difference is in *where* the money goes. Plain
+OpenCode spent $5.99 (12 %) on four runs that ended without an answer and scored 0. Our harness spent
+nothing that way. Spend becomes predictable: every dollar ends in a graded deliverable.
 
-**Plateau.** Within our budget, more compute does not buy score. Across tasks, score and cost are
-negatively rank-correlated (Spearman −0.35; vs runtime −0.40). Hard tasks run long and still score low.
-Only 3 of 29 runs reached the soft limit and 1 the hard limit. For plain OpenCode the correlation is
-about 0. The binding constraint is the model's judgement, not the budget.
+**Plateau.** Within our limits, more compute does not buy score. Across tasks, score and cost are
+negatively rank-correlated (Spearman −0.35; vs runtime −0.40), because hard tasks run long and still
+score low. Only 3 of 29 runs reached the soft limit. The published configuration spends 70 % more
+($3.64) for +0.064, about 0.04 score per extra dollar, a sign of diminishing returns. The binding
+constraint is the model's judgement, not the budget.
 
-**Where the cost goes (Figure 2).** In the first 5 minutes half the cost is reading inputs. After that,
-writing and running analysis code dominate. Deliverables account for 10 % of the cost.
+**Where the cost goes (Figure 2).** Half the cost of the first 5 minutes is reading inputs; deliverables
+take 10 % of the total.
 
-**Headroom and what it would take to see it.**
-- Per-task score differences between the two harnesses have a standard deviation of 0.30. Showing a
-  +0.05 effect at 80 % power needs about 280 paired task runs (≈ $1,200); +0.10 needs about 70.
-- The cheapest score gains are therefore not compute but the failure modes above: abandoned runs (fixed),
-  wrong clearance or sign bases (not fixed), and judge-facing justifications. The judge rejected one
-  justification on an otherwise correct lv-cable-sizing package.
+**Headroom.** Per-task differences between the harnesses have a standard deviation of 0.30, so showing
++0.05 at 80 % power needs about 280 paired task runs (≈ $1,200). The cheaper gains are the failure modes
+above: abandoned runs (fixed), unchecked clearance and sign bases, and judge-facing justifications.
 
 ## 6. Limitations
 
@@ -182,4 +184,4 @@ writing and running analysis code dominate. Deliverables account for 10 % of the
 **Figures**
 1. Architecture: plain OpenCode vs our four layers (`runs/charts/architecture.png`)
 2. Cost over runtime by activity, 29 tasks (`runs/charts/cost_over_runtime.png`)
-3. Per task and score vs cost: published default, our plain run, our harness (`runs/charts/default_plain_ext.png`)
+3. Score per dollar: leaderboard landscape, paired comparison, money on runs without an answer (`runs/charts/score_per_dollar.png`)
