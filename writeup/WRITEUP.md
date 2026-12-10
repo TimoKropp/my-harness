@@ -26,8 +26,8 @@ and adds four thin layers around it (Figure 1):
 
 The cost and time limits ($3.50 soft / $4.00 hard, 50 / 60 min) are the same for both harnesses.
 
-To measure the layers, we ran **plain OpenCode** as a reference with the same model, judge, limits and
-tasks.
+As reference we ran a **baseline wrapper**: the same kit wrapper of the OpenCode CLI (task tools, limits)
+without the four layers, with the same model, judge and tasks.
 
 ## 2. Insight and failure analysis
 
@@ -38,17 +38,17 @@ $1.10 the model ended its turn with an empty message and no deliverables. Nothin
 simply treats "no more tool calls" as done. We added the continue gate. In a later run it rescued a run
 that had again ended with an empty answer (0.11 instead of 0).
 
-On the full dev set with Gemini 4 Hydrogen the pattern repeats in plain OpenCode:
+On the full dev set with Gemini 4 Hydrogen the pattern repeats in the baseline wrapper:
 
 | | Runs with a model response | Ended without a final answer |
 |---|---|---|
-| Plain OpenCode, first run | 25 | **4** (data-hall-mep-routing-offset, division-26-specifications, fire-test-validation-memo, lv-cable-sizing) |
-| Plain OpenCode, reruns | 6 | 1 (fire-test-validation-memo) |
+| Baseline wrapper, first run | 25 | **4** (data-hall-mep-routing-offset, division-26-specifications, fire-test-validation-memo, lv-cable-sizing) |
+| Baseline wrapper, reruns | 6 | 1 (fire-test-validation-memo) |
 | Our harness | 27 | **0** (the gate resumed 2 runs) |
 
 Fisher's exact test gives p = 0.047 (0.055 with the reruns). The exits are not tied to a task: on rerun,
 lv-cable-sizing scored 0.77 and data-hall-mep-routing-offset answered. The exit belongs to the agent loop,
-and it is costly: lv-cable-sizing scores 0.89 with our harness and 0 when plain OpenCode exits.
+and it is costly: lv-cable-sizing scores 0.89 with our harness and 0 when the baseline exits.
 
 ### 2.2 Ablations: what each layer did
 
@@ -60,18 +60,18 @@ and it is costly: lv-cable-sizing scores 0.89 with our harness and 0 when plain 
 | + continue gate | 0 → 0.137 | Gate not triggered in that run, but no exit either |
 | Same build, run twice | 0.197 / 0.113 | **Single-task noise is as large as any effect** |
 | Flash → Hydrogen, same layers | 0.11–0.20 → 0.21–0.28 | Model change bigger than any layer |
-| All four layers vs plain OpenCode, 27 dev tasks, Hydrogen | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
+| All four layers vs baseline wrapper, 27 dev tasks, Hydrogen | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
 
 Only the last row compares on more than one task. Split by subset:
 
-| Subset | n | Our harness | Plain OpenCode | Difference | p |
+| Subset | n | Our harness | Baseline | Difference | p |
 |---|---|---|---|---|---|
 | All tasks | 27 | 0.406 | 0.335 | +0.071 | 0.23 |
 | Without the two runs with no model response (rate limit) | 25 | 0.410 | 0.361 | +0.049 | 0.43 |
 | Both gave a final answer | 21 | 0.417 | 0.430 | −0.013 | 0.82 |
 
-**When both harnesses answer, they score the same.** The measurable gain comes from the runs that plain
-OpenCode abandons. The added structure changes *how* the model works (§3), not measurably the grade.
+**When both harnesses answer, they score the same.** The measurable gain comes from the runs that the
+baseline abandons. The added structure changes *how* the model works (§3), not measurably the grade.
 
 ### 2.3 Failed ideas and pitfalls
 
@@ -83,7 +83,7 @@ OpenCode abandons. The added structure changes *how* the model works (§3), not 
   hard checks in every scenario, so the score on this task partly rewards one sign reading. Repeated
   builds spread over 0.11–0.20. We stopped tuning on single tasks.
 - **Failed calls that are not failures.** Our harness shows 11 failed file calls per task against 0.2 in
-  plain OpenCode. Nearly all come from OpenCode's edit tool, which tries to read a file before creating it
+  the baseline. Nearly all come from OpenCode's edit tool, which tries to read a file before creating it
   ("no such file"). The rules lead the model to create many files (17 per task), so each new file adds one
   harmless failed read. A naive "error rate" metric would have flagged our harness as worse.
 - **Infrastructure zeros.** Vertex AI rate limits (429) and the spend cap (403) produce $0, 0-call runs
@@ -109,12 +109,12 @@ accept one justification (the service-entrance conductors).
 
 The trajectory has the order of a design office: criteria, basis, method, sizing, issue, check. Values
 stay traceable because the basis is one file. The independent check tests the *issued* deliverable, not
-the working variables. Plain OpenCode on the same task (first run) spent 59 % of its cost on inline
+the working variables. The baseline on the same task (first run) spent 59 % of its cost on inline
 `python -c` analysis, wrote no files and exited after 17 minutes without an answer.
 
 Across all 25 comparable tasks the same difference shows (Figure 3):
 
-| Per task | Our harness | Plain OpenCode |
+| Per task | Our harness | Baseline |
 |---|---|---|
 | .py files written / inline python runs | 17 / 14 | 0.1 / 26 |
 | Cost share reading inputs | 26 % | 39 % |
@@ -133,7 +133,7 @@ do not test the reading itself, or the rules the model did not think to check.
 
 - **Gemini 3.8 Flash vs Gemini 4 Hydrogen, same layers, one task:** 0.11–0.20 vs 0.21–0.28 on
   wind-diaphragm-shear. The layers run unchanged on both, and the model matters more than the layers.
-- **Reproducibility:** our plain OpenCode run (0.335) does **not** reproduce the published 0.501 for the
+- **Reproducibility:** our baseline wrapper (0.335) does **not** reproduce the 0.501 published for the
   same pair (judge, run count and budget differ). All our claims therefore rest on our own paired run.
 - The layers are model-agnostic by construction: they act on files, tool results and the session, never
   on the model's API. The silent exit the gate addresses appeared with both Gemini models.
@@ -142,25 +142,25 @@ do not test the reading itself, or the rules the model did not think to check.
 
 | | Score | $ / task | min / task | Score per $ |
 |---|---|---|---|---|
-| Plain OpenCode, published (3 runs, Opus judge) | 0.501 | 3.64 | 32 | 0.138 |
-| Plain OpenCode, our run | 0.335 | 1.84 | 20.3 | 0.182 |
+| Published OpenCode harness (3 runs, Opus judge) | 0.501 | 3.64 | 32 | 0.138 |
+| Baseline wrapper | 0.335 | 1.84 | 20.3 | 0.182 |
 | **Our harness** | **0.406** | **2.20** | **22.4** | **0.185** |
 
 Our two runs are compared on the 27 tasks both scored (the entry over all 29: 0.437 at $2.13).
 
 **Score per dollar (Figure 3).** The best published pair scoring at least 0.3 reaches 0.138 score per dollar
-(OpenCode + Hydrogen). Both our runs exceed it. The reason is the setup
+(published OpenCode harness, Hydrogen). Both our runs exceed it. The reason is the setup
 the two runs share, not our layers: the $3.50/$4.00 and 50/60 min limits, plus a different judge and
 run count. On the same tasks under the same conditions, the two harnesses are level:
 
-| Paired tasks | Ours | Plain | Difference, 95 % bootstrap CI |
+| Paired tasks | Ours | Baseline | Difference, 95 % bootstrap CI |
 |---|---|---|---|
 | All (27) | 0.185 | 0.182 | +0.003 [−0.050, +0.057] |
 | Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
 The layers buy score at the harness's average rate: +0.05 score for +$0.25 per task (+12 %, mostly
-extra file writes and read-backs). The difference is in *where* the money goes. Plain
-OpenCode spent $5.99 (12 %) on four runs that ended without an answer and scored 0. Our harness spent
+extra file writes and read-backs). The difference is in *where* the money goes. The baseline
+spent $5.99 (12 %) on four runs that ended without an answer and scored 0. Our harness spent
 nothing that way. Spend becomes predictable: every dollar ends in a graded deliverable.
 
 **Plateau.** Within our limits, more compute does not buy score. Across tasks, score and cost are
@@ -178,12 +178,12 @@ above: abandoned runs (fixed), unchecked clearance and sign bases, and judge-fac
 
 ## 6. Limitations
 
-- One run per task, with Gemini 4 Carbon as the local judge (the leaderboard uses Claude Opus 5.5).
-- Two Nextcloud tasks did not build for the plain reference.
-- The stop-rate reruns of plain OpenCode are not used for any score.
-- The per-layer ablations each ran on a single task, so they are noisy.
+- One run per task; local judge Gemini 4 Carbon (leaderboard: Claude Opus 5.5).
+- Two Nextcloud tasks did not build for the baseline.
+- The stop-rate reruns of the baseline are not used for any score.
+- The per-layer ablations ran on single tasks and are noisy.
 
 **Figures**
-1. Architecture: plain OpenCode vs our four layers (`runs/charts/architecture.png`)
+1. Architecture: baseline wrapper vs our four layers (`runs/charts/architecture.png`)
 2. Cost over runtime by activity, 29 tasks (`runs/charts/cost_over_runtime.png`)
 3. Score per dollar: leaderboard landscape, paired comparison, money on runs without an answer (`runs/charts/score_per_dollar.png`)
