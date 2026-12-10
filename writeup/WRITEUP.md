@@ -124,12 +124,25 @@ do not test the reading itself, or the rules the model did not think to check.
 
 ## 4. Cross-model generalizability
 
-*[To be completed with the gpt-oss-120b runs of both harnesses, which are under way.]*
+We ran both harnesses unchanged on **gpt-oss-120b** (OpenAI family, via Vertex AI) on 24 of the paired
+dev tasks (three no longer build). Only `model_api`, the list price and the context window changed.
 
-- **Reproducibility:** our baseline wrapper (0.335) does **not** reproduce the 0.501 published for the
-  same pair (judge, run count and budget differ). All our claims therefore rest on our own paired run.
-- The layers are model-agnostic by construction: they act on files, tool results and the session, never
-  on the model's API. The silent exit the gate addresses is a property of the OpenCode loop.
+| gpt-oss-120b, 24 tasks | Baseline wrapper | Our harness |
+|---|---|---|
+| Mean score | 0.001 | 0.001 |
+| Tool calls / minutes per task | 3.2 / 0.3 | 3.0 / 1.1 |
+| Ended by a tool call written as text | 16 | 13 |
+| Ended with an empty reply (silent exit) | 7 | 10 |
+| Real final answer | 1 | 1 |
+
+- **The layers carry over without code changes**, but neither harness gets past a few tool calls.
+  gpt-oss often writes a tool call as text, which OpenCode reads as the final answer. The published
+  OpenCode harness shows the same floor (0.039).
+- **The continue gate needs a cooperating endpoint.** It resumed all 10 silent exits, but Vertex rejected
+  every resumed request: it cannot replay a session ending in an empty reply. A layer that fixes a loop
+  failure on one model cannot fix a protocol failure on another.
+- **Reproducibility:** our baseline wrapper (0.335) does **not** reproduce the 0.501 published for
+  OpenCode on Hydrogen (judge, run count and budget differ). All our claims rest on our own paired run.
 
 ## 5. Efficiency and scaling
 
@@ -141,26 +154,23 @@ do not test the reading itself, or the rules the model did not think to check.
 
 Our two runs are compared on the 27 tasks both scored (the entry over all 29: 0.437 at $2.13).
 
-**Score per dollar (Figure 3).** The best published pair scoring at least 0.3 reaches 0.138 score per dollar
-(published OpenCode harness, Hydrogen). Both our runs exceed it. The reason is the setup
-the two runs share, not our layers: the $3.50/$4.00 and 50/60 min limits, plus a different judge and
-run count. On the same tasks under the same conditions, the two harnesses are level:
+**Score per dollar (Figure 3).** The best published pair scoring at least 0.3 reaches 0.138 (OpenCode on
+Hydrogen). Both our runs exceed it, because of the setup they share (our limits, judge and run count),
+not our layers. Under the same conditions the two harnesses are level:
 
 | Paired tasks | Ours | Baseline | Difference, 95 % bootstrap CI |
 |---|---|---|---|
 | All (27) | 0.185 | 0.182 | +0.003 [−0.050, +0.057] |
 | Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
-The layers buy score at the harness's average rate: +0.05 score for +$0.25 per task (+12 %, mostly
-extra file writes and read-backs). The difference is in *where* the money goes. The baseline
-spent $5.99 (12 %) on four runs that ended without an answer and scored 0. Our harness spent
-nothing that way. Spend becomes predictable: every dollar ends in a graded deliverable.
+The layers buy score at the average rate: +0.05 score for +$0.25 per task (+12 %, mostly file writes).
+The difference is *where* the money goes: the baseline spent $5.99 (12 %) on four runs that ended
+without an answer and scored 0; our harness spent nothing that way.
 
 **Plateau.** Within our limits, more compute does not buy score. Across tasks, score and cost are
 negatively rank-correlated (Spearman −0.35; vs runtime −0.40), because hard tasks run long and still
-score low. Only 3 of 29 runs reached the soft limit. The published configuration spends 70 % more
-($3.64) for +0.064, about 0.04 score per extra dollar, a sign of diminishing returns. The binding
-constraint is the model's judgement, not the budget.
+score low. Only 3 of 29 runs reached the soft limit. The binding constraint is the model's judgement,
+not the budget.
 
 **Where the cost goes (Figure 2).** Half the cost of the first 5 minutes is reading inputs; deliverables
 take 10 % of the total.
@@ -172,9 +182,8 @@ above: abandoned runs (fixed), unchecked clearance and sign bases, and judge-fac
 ## 6. Limitations
 
 - One run per task; local judge Gemini 4 Carbon (leaderboard: Claude Opus 5.5).
-- Two Nextcloud tasks did not build for the baseline.
-- The stop-rate reruns of the baseline are not used for any score.
-- Per-layer ablations ran on single tasks (noisy).
+- Two Nextcloud tasks did not build for the baseline; stop-rate reruns are not used for any score.
+- Single-task ablations are noisy.
 
 **Figures**
 1. Architecture: baseline wrapper vs our four layers (`runs/charts/architecture.png`)
