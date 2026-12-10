@@ -78,7 +78,7 @@ more than one task. Split by subset:
 **When both harnesses answer, they score the same.** The measurable gain comes from the runs that the
 baseline abandons. The added structure changes *how* the model works (§3), not measurably the grade.
 
-### 2.3 Failed ideas and pitfalls
+### 2.3 Pitfalls in measuring the harness
 
 - **One-task tuning.** Our early iterations used wind-diaphragm-shear, whose grader loads notch face E2
   with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
