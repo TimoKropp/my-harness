@@ -80,9 +80,6 @@ baseline abandons. The added structure changes *how* the model works (§3), not 
 
 ### 2.3 Failed ideas and pitfalls
 
-- **Skills.** Check skills (sign conventions, unit consistency, symbolic simplification) fit how an
-  engineer works, but the model ignored them when they were optional. When enforced, they cost time and
-  lowered the score. They are off in the entry.
 - **One-task tuning.** Our early iterations used wind-diaphragm-shear, whose grader loads notch face E2
   with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
   checks. Hydrogen builds spread over 0.21–0.28. We stopped tuning on single tasks.
