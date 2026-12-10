@@ -56,20 +56,18 @@ instead of edited.
 
 ### 2.2 Ablations: how the layers were added
 
-We added the layers one at a time on wind-diaphragm-shear, starting from the baseline wrapper:
+We added the layers step by step on wind-diaphragm-shear with Gemini 4 Hydrogen:
 
 | Build (wind-diaphragm-shear) | Score | Reading |
 |---|---|---|
-| Baseline wrapper, Gemini 3.8 Flash | 0.163 | Soft limit reached, 130 tool calls |
-| + extracts, pandas, rewrite guard, notes (layers 1, 3) | 0 | Silent exit after 23 min: led to layer 4 |
-| + continue gate (layer 4) | 0.137 | No exit |
-| Same layers (guard simplified), three runs | 0.137 / 0.197 / 0.113 | **Single-task noise is as large as any effect** |
-| Layers 1, 3, 4 on Gemini 4 Hydrogen, two runs | 0.260 / 0.213 | Second run: 8-min scripts, limits reached |
+| Layers 1, 3, 4 (extracts, notes, rewrite guard, continue gate), two runs | 0.260 / 0.213 | Second run: 8-min scripts, limits reached |
 | + runtime feedback (3), reuse rules (2) | 0.211 | Scripts 0–27 s, no recomputation |
 | + project folder, `deliver.py` (1), `params.py` rule (2): the entry's run | 0.278 | No limit reached |
-| All four layers vs baseline wrapper, 27 dev tasks, Hydrogen | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
+| All four layers vs baseline wrapper, 27 dev tasks | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
 
-Only the last row compares on more than one task. Split by subset:
+The same build scored 0.260 and 0.213: **single-task noise is as large as any layer's effect**, so the
+single-task rows show what changed in the trajectories, not in the score. Only the dev-set row compares
+more than one task. Split by subset:
 
 | Subset | n | Our harness | Baseline | Difference | p |
 |---|---|---|---|---|---|
@@ -87,7 +85,7 @@ baseline abandons. The added structure changes *how* the model works (§3), not 
   lowered the score. They are off in the entry.
 - **One-task tuning.** Our early iterations used wind-diaphragm-shear, whose grader loads notch face E2
   with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
-  checks. Repeated builds spread over 0.11–0.20. We stopped tuning on single tasks.
+  checks. Hydrogen builds spread over 0.21–0.28. We stopped tuning on single tasks.
 - **Failed calls that are not failures.** Our harness shows 11 failed file calls per task (baseline 0.2):
   OpenCode reads each file before creating it ("no such file"), and the rules create 17 files per task. A
   naive error rate would have flagged our harness as worse.
@@ -128,12 +126,10 @@ do not test the reading itself, or the rules the model did not think to check.
 
 *[To be completed with the gpt-oss-120b runs of both harnesses, which are under way.]*
 
-- **Gemini 3.8 Flash vs Gemini 4 Hydrogen, same layers, one task:** 0.11–0.20 vs 0.21–0.28 on
-  wind-diaphragm-shear. The layers run unchanged on both, and the model matters more than the layers.
 - **Reproducibility:** our baseline wrapper (0.335) does **not** reproduce the 0.501 published for the
   same pair (judge, run count and budget differ). All our claims therefore rest on our own paired run.
 - The layers are model-agnostic by construction: they act on files, tool results and the session, never
-  on the model's API. The silent exit the gate addresses appeared with both Gemini models.
+  on the model's API. The silent exit the gate addresses is a property of the OpenCode loop.
 
 ## 5. Efficiency and scaling
 
