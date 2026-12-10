@@ -54,15 +54,19 @@ commands and hit the hard limit; the model never sees how long a command took. T
 and rewrite guard came from single-task runs, where scripts recomputed on import and 115 kB were rewritten
 instead of edited.
 
-### 2.2 Ablations: what each layer did
+### 2.2 Ablations: how the layers were added
 
-| Change (dev task, model) | Score before → after | Reading |
+We added the layers one at a time on wind-diaphragm-shear, starting from the baseline wrapper:
+
+| Build (wind-diaphragm-shear) | Score | Reading |
 |---|---|---|
-| + skills (orientation, sign, units, symbolic checks), wind, Flash | 0.163 → 0.156 | Only 1 of 4 skills loaded; no skill script was run |
-| + skills enforced (preamble, reminder, finish gate) | 0.156 → 0.094 | 13 check calls, 2 failed on a units bug; score fell. **Skills switched off** |
-| + efficiency layers (extracts, pandas, rewrite guard) | → 0 | Silent exit (§2.1) |
-| + continue gate | 0 → 0.137 | Gate not triggered in that run, but no exit either |
-| Same build, run twice | 0.197 / 0.113 | **Single-task noise is as large as any effect** |
+| Baseline wrapper, Gemini 3.8 Flash | 0.163 | Soft limit reached, 130 tool calls |
+| + extracts, pandas, rewrite guard, notes (layers 1, 3) | 0 | Silent exit after 23 min: led to layer 4 |
+| + continue gate (layer 4) | 0.137 | No exit |
+| Same layers (guard simplified), three runs | 0.137 / 0.197 / 0.113 | **Single-task noise is as large as any effect** |
+| Layers 1, 3, 4 on Gemini 4 Hydrogen, two runs | 0.260 / 0.213 | Second run: 8-min scripts, limits reached |
+| + runtime feedback (3), reuse rules (2) | 0.211 | Scripts 0–27 s, no recomputation |
+| + project folder, `deliver.py` (1), `params.py` rule (2): the entry's run | 0.278 | No limit reached |
 | All four layers vs baseline wrapper, 27 dev tasks, Hydrogen | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
 
 Only the last row compares on more than one task. Split by subset:
