@@ -1,0 +1,11 @@
+{
+  "task_id": "lv-cable-sizing",
+  "judge_model": "gemini-4-carbon-judge",
+  "score_key": "combined_score",
+  "reward": 0.5252507716168425,
+  "exec_status": "ok",
+  "valid": 1.0,
+  "judge_status": "ok",
+  "judge_calls": 1
+}
+paper score 0.7674679941599577 -> /logs/verifier/grade.json

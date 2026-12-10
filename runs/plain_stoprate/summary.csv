@@ -1,0 +1,7 @@
+task,picked_because,run,trial,final_answer,score,usd,minutes,tool_calls,rate_limit_errors,first_run_final_answer,first_run_score,submission_final_answer,submission_score
+data-hall-mep-routing-offset,stopped in first run,opencode-plain-20261210-080005,data-hall-mep-routing-offset__xeVLZBq,True,0.0,2.1,32.0,65,2,False,0.0,True,0.0
+fire-test-validation-memo,stopped in first run,opencode-plain-20261210-080005,fire-test-validation-memo__UbVXJ85,False,0.5480769230769231,1.51,18.2,51,0,False,0.0,True,0.596154
+lv-cable-sizing,stopped in first run,opencode-plain-20261210-102204,lv-cable-sizing__GviNSRJ,True,0.7674679941599577,2.17,31.4,72,0,False,0.0,True,0.891188
+footing-settlement-verification,random draw,opencode-plain-20261210-102204,footing-settlement-verification__gAkPn7z,True,0.3064516129032258,1.52,17.0,46,0,True,0.306452,True,0.387097
+mv-conveyance-study,random draw,opencode-plain-20261210-102234,mv-conveyance-study__hG2b3bZ,True,0.33268662372110647,4.0,22.1,74,0,True,0.318477,True,0.343183
+shoring-design-verification,random draw,opencode-plain-20261210-102234,shoring-design-verification__MkPb5a7,True,0.36065573770491804,1.43,11.7,42,0,True,0.303279,True,0.270492

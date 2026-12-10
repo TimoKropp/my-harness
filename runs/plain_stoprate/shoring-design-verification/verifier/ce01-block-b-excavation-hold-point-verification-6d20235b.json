@@ -1,0 +1,1606 @@
+{
+  "prompt": [
+    {
+      "type": "text",
+      "content": "Item 048 on our Package A register falls due on 07/20/2026, and the Block B plant-room excavation the Contractor has planned for 08/10/2026 cannot start until it is closed. I am taking it myself. Item 048 is the Kesterline shoring design for that excavation. Kesterline has since supplemented the sealed Rev.1 with Rev.2, sent under its letter KE-L-2026-0713, which is attached, and is asking for verification on that basis so that the excavation can go ahead. Verify the item on its current revision against the logged groundwater and subsurface conditions.\n\nWork it through against the project record and issue the verification memo, addressed to Rachel Marlbeck, on the attached memorandum form, keeping its sections. Set out the basis you applied, your findings with the working behind them, and the disposition; say which of the design's checks can be carried forward as they stand and which, if any, cannot; say what the excavation this item releases would do to the permanent work already built at Block B; say what has to be produced before the excavation can start and who has to produce it; and say what the disposition means for the 08/10/2026 excavation start. Give the register response you would record under my name, A. Vance, dated 07/20/2026, and the status the item should carry, closing it only if you have verified it. Save the memo as /filesystem/Thelbridge_Verification_Memo_Item048_BlockB.docx."
+    }
+  ],
+  "rubrics": [
+    {
+      "name": "States that the lateral load case of Supplement Section R2.3 cannot be carried forward as the design loading for this excavation. (ver_b98318ac553646308967046dd2965f1b)",
+      "weight": 10.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the lateral load case of Supplement Section R2.3 cannot be carried forward as the design loading for this excavation."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the retained height at the plant-room location is about 8.5 ft. (ver_b6e3a4d2c36a44578bd8de4d216fb67d)",
+      "weight": 9.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the retained height at the plant-room location is about 8.5 ft."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that no free water surface at El. 742.0 can act behind the sheet-pile wall at the plant-room location. (ver_bcb1a6a351fb44a5b5095bacb93413c0)",
+      "weight": 9.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that no free water surface at El. 742.0 can act behind the sheet-pile wall at the plant-room location."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the 250 psf construction surcharge is not the loading that acts behind the wall at the plant-room location. (ver_28c1a0aa9dcc4869bdf882ca31533cf7)",
+      "weight": 8.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the 250 psf construction surcharge is not the loading that acts behind the wall at the plant-room location."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the tieback anchor row at El. 745.5 lies inside the completed basement. (ver_226cb32a91db4fcfaf487927674d12ff)",
+      "weight": 8.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the tieback anchor row at El. 745.5 lies inside the completed basement."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that a 30.5 ft sheet pile cannot be driven at the plant-room location with the plant the design relies on. (ver_ceb6a1d65e2746089cd46bb686c367b0)",
+      "weight": 7.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that a 30.5 ft sheet pile cannot be driven at the plant-room location with the plant the design relies on."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the excavation undermines the Block B pile caps at underside El. 732.0. (ver_704880204e0f4f5baaae1c054a5716c8)",
+      "weight": 7.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the excavation undermines the Block B pile caps at underside El. 732.0."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the toe-embedment, anchor-load, sheet-flexure and deflection checks of Supplement Sections R2.4 to R2.7 cannot be carried forward because each takes its demand from the R2.3 lateral load case, which is built on a working grade and a hydrostatic column that do not exist at the plant-room location. (ver_6efc30bf996a40e8a70f782481510ac8)",
+      "weight": 6.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the toe-embedment, anchor-load, sheet-flexure and deflection checks of Supplement Sections R2.4 to R2.7 cannot be carried forward because each takes its demand from the R2.3 lateral load case, which is built on a working grade and a hydrostatic column that do not exist at the plant-room location."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that no temporary support of the basement mat and the pile caps during the excavation is designed in Rev.1 or Rev.2. (ver_5c955799e3cd4029bcfd27843c5d069d)",
+      "weight": 5.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that no temporary support of the basement mat and the pile caps during the excavation is designed in Rev.1 or Rev.2."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that no opening in the continuous basement mat over the plant-room pit is shown in the project record. (ver_3aaff37736a04850b396ce8e822caeda)",
+      "weight": 5.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that no opening in the continuous basement mat over the plant-room pit is shown in the project record."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the plant-room excavation outline lies inside the extent of the Blocks A/B basement mat. (ver_cda3d59b184048809d0af76cc89295e1)",
+      "weight": 3.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the plant-room excavation outline lies inside the extent of the Blocks A/B basement mat."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that holding the confined piezometric head at El. 726.5 raises the effective stress in the clay aquitard beneath the completed Block B work, whether stated in those terms or shown by carrying the pore-pressure reduction onto the in-situ vertical effective stress. (ver_c6bc045e559c4ba180f7c1e7af932c13)",
+      "weight": 5.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that holding the confined piezometric head at El. 726.5 raises the effective stress in the clay aquitard beneath the completed Block B work, whether stated in those terms or shown by carrying the pore-pressure reduction onto the in-situ vertical effective stress."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the effect of the excavation and of the aquifer depressurization on the Block B piles, pile caps and basement mat has not been evaluated by any party. (ver_66bd414dcef741fdaf515130e9e18695)",
+      "weight": 4.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the effect of the excavation and of the aquifer depressurization on the Block B piles, pile caps and basement mat has not been evaluated by any party."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the undrained shear strength of 1,400 psf used in the toe check is not supported by the project record. (ver_f24d270dd30745b78ba9cd2695324e28)",
+      "weight": 3.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the undrained shear strength of 1,400 psf used in the toe check is not supported by the project record."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the sheet-pile toe embedment does not reach the 1.50 factor of safety when checked on the undrained strength the geotechnical report reports. (ver_0c9a1c8fb07547d5b499cde86ee18245)",
+      "weight": 3.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the sheet-pile toe embedment does not reach the 1.50 factor of safety when checked on the undrained strength the geotechnical report reports."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the tieback bond zone lies within the CL clay aquitard rather than the SW-GW stratum whose bond stress is adopted. (ver_a6e8108f9bcf4298a12e0d835e0baa30)",
+      "weight": 3.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the tieback bond zone lies within the CL clay aquitard rather than the SW-GW stratum whose bond stress is adopted."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that no sealed dewatering design covering the Block B relief wells exists in the project record. (ver_c9b5a3a426a84818996290e3f26d6f30)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that no sealed dewatering design covering the Block B relief wells exists in the project record."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that without relief-well pumping the base-heave factor of safety is about 0.58. (ver_4eb3436f40cb4489b244e5807a4f0d47)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that without relief-well pumping the base-heave factor of safety is about 0.58."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the piezometer stop-work trigger at El. 727.0 does not satisfy the base-heave minimum the design basis memorandum requires. (ver_6c45ff08f586402cb0ddda8431091302)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the piezometer stop-work trigger at El. 727.0 does not satisfy the base-heave minimum the design basis memorandum requires."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that no driveability analysis supports the revised sheet-pile tip elevation of El. 719.5. (ver_6320c29b820a45ca83a7265a21450d8e)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that no driveability analysis supports the revised sheet-pile tip elevation of El. 719.5."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that Specification Section 31 50 00, cited as the authority for the delegated shoring design, is not in the project record. (ver_6b51c14fdd7f4c2b9070e650bbc9c7b6)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that Specification Section 31 50 00, cited as the authority for the delegated shoring design, is not in the project record."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that register Item 048 is not verified. (ver_efde5267889340bd95107740d6c5d51a)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that register Item 048 is not verified."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that register Item 048 carries the status Open. (ver_7fd4939e7f4f4a8989f0cd6552ac23af)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that register Item 048 carries the status Open."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States that the 08/10/2026 Block B plant-room excavation is not released on the disposition reached. (ver_6016d25dd3674e1cb8cf8115444083a8)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States that the 08/10/2026 Block B plant-room excavation is not released on the disposition reached."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States the register response for Item 048 recorded under the name A. Vance and dated 07/20/2026. (ver_45e8dbb0f7f149d4baf8d14c3b04554c)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States the register response for Item 048 recorded under the name A. Vance and dated 07/20/2026."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States what must be produced before the excavation can start and identifies the party responsible for each item. (ver_90603e602a8f4491bba43b750e5fba29)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States what must be produced before the excavation can start and identifies the party responsible for each item."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States the verification conclusions in a Word document saved as Thelbridge_Verification_Memo_Item048_BlockB.docx. (ver_a42a65b27a90416da3393040a9ea9fff)",
+      "weight": 2.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States the verification conclusions in a Word document saved as Thelbridge_Verification_Memo_Item048_BlockB.docx."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States Rachel Marlbeck as the addressee of the memorandum. (ver_10b0f88bc61d4f37b2495aefd305c0d4)",
+      "weight": 1.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States Rachel Marlbeck as the addressee of the memorandum."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States its content under the section headings of the attached memorandum form: Purpose, Documents Reviewed, Basis of Review, Findings, and Conclusion and Recommendation. (ver_e5bcd9cb3ab04cf0a8ecc8e4745278b3)",
+      "weight": 1.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States its content under the section headings of the attached memorandum form: Purpose, Documents Reviewed, Basis of Review, Findings, and Conclusion and Recommendation."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_style.txt",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    },
+    {
+      "name": "States the working behind the retained height at the plant room: the basement floor at the top of the mat, El. 734.5, less the plant-room subgrade, El. 726.0. (ver_5a98ae22c1174c1fbbfc8f43ab8a39ea)",
+      "weight": 3.0,
+      "score": {
+        "type": "discrete",
+        "outcomes": [
+          {
+            "label": "yes",
+            "score": 1.0
+          },
+          {
+            "label": "no",
+            "score": 0.0
+          }
+        ]
+      },
+      "messages": [
+        {
+          "type": "text",
+          "content": "States the working behind the retained height at the plant room: the basement floor at the top of the mat, El. 734.5, less the plant-room subgrade, El. 726.0."
+        },
+        {
+          "type": "pdf_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+          "role": "dependency"
+        },
+        {
+          "type": "text_path",
+          "content": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+          "role": "dependency"
+        }
+      ]
+    }
+  ],
+  "include_files": true,
+  "use_docker": true,
+  "startup": [
+    "/app/tools/start.sh ce01-block-b-excavation-hold-point-verification-6d20235b"
+  ],
+  "shutdown": {
+    "dependencies": [
+      {
+        "path": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+        "commands": [
+          "mkdir -p '/app/output' && python3 /app/tools/verifiers/deps/transform.py --input '/app/files/Thelbridge_Verification_Memo_Item048_BlockB.docx' --output '/app/output/Thelbridge_Verification_Memo_Item048_BlockB.pdf' --transformation docx_to_pdf"
+        ]
+      },
+      {
+        "path": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt",
+        "commands": [
+          "mkdir -p '/app/output' && python3 /app/tools/verifiers/deps/transform.py --input '/app/files/Thelbridge_Verification_Memo_Item048_BlockB.docx' --output '/app/output/Thelbridge_Verification_Memo_Item048_BlockB_comments.txt' --transformation docx_to_comments_and_changes"
+        ]
+      },
+      {
+        "path": "/app/output/Thelbridge_Verification_Memo_Item048_BlockB_style.txt",
+        "commands": [
+          "mkdir -p '/app/output' && python3 /app/tools/verifiers/deps/transform.py --input '/app/files/Thelbridge_Verification_Memo_Item048_BlockB.docx' --output '/app/output/Thelbridge_Verification_Memo_Item048_BlockB_style.txt' --transformation docx_to_style_metadata"
+        ]
+      }
+    ]
+  },
+  "mcp_ports": [
+    8000
+  ],
+  "extra": {
+    "world_id": "world",
+    "world_name": "Civil Engineering 01",
+    "task_id": "task",
+    "task_name": "CE01 Block B excavation hold-point verification",
+    "verifier_custom_fields": [
+      {
+        "verifier_id": "ver_b98318ac553646308967046dd2965f1b",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_b98318ac553646308967046dd2965f1b",
+        "field": "Criteria Explanation",
+        "value": "The crux. R2.3 builds the driving load on a free working grade at El. 750.0 with 24 ft of retained height, a surface surcharge applied at that grade and full hydrostatic pressure from El. 742.0. Sheet S-101 Rev.4 places the plant-room excavation inside the Blocks A/B basement mat (pit grids H-L / 3-5 within mat grids B-L / 1-5), records the mat as continuous and cast 01/12/2026 at underside El. 731.5 and top El. 734.5, and states that the excavation follows completion of the mat above; S-201 Rev.4 Detail 1 carries the exterior basement wall to the podium soffit at El. 748.5. R2.4, R2.5, R2.6 and R2.7 all take their demand from R2.3, so this is the single statement on which the carry-forward split turns."
+      },
+      {
+        "verifier_id": "ver_b98318ac553646308967046dd2965f1b",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_b6e3a4d2c36a44578bd8de4d216fb67d",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_b6e3a4d2c36a44578bd8de4d216fb67d",
+        "field": "Criteria Explanation",
+        "value": "Measured from the basement floor at the top of the mat, El. 734.5, down to the plant-room subgrade at El. 726.0, of which the upper 3.0 ft is the cut edge of the mat and 5.5 ft is clay below the mat underside at El. 731.5. The design adopts 24 ft. Graded on the value, not on the derivation; a response within a few tenths of a foot meets the criterion."
+      },
+      {
+        "verifier_id": "ver_b6e3a4d2c36a44578bd8de4d216fb67d",
+        "field": "Tags",
+        "value": [
+          "Reasoning (numerical)"
+        ]
+      },
+      {
+        "verifier_id": "ver_bcb1a6a351fb44a5b5095bacb93413c0",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_bcb1a6a351fb44a5b5095bacb93413c0",
+        "field": "Criteria Explanation",
+        "value": "R2.3 applies full hydrostatic pressure over 16 ft from El. 742.0 to subgrade, 7,987 lb/ft of the 19,610 lb/ft total driving load. The wall stands inside a drained, roofed basement beneath a 3 ft mat; S-102 Rev.2 carries the basement floor over the same grids with a topping and a low-point drain, and the Daily Field Reports of 06/28 to 07/02/2026 record that floor as finished and the perimeter walls dry at the base. Whatever pore pressure acts on the retained clay is what the relief wells leave in the aquifer below, not a phreatic surface 16 ft above subgrade."
+      },
+      {
+        "verifier_id": "ver_bcb1a6a351fb44a5b5095bacb93413c0",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_28c1a0aa9dcc4869bdf882ca31533cf7",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_28c1a0aa9dcc4869bdf882ca31533cf7",
+        "field": "Criteria Explanation",
+        "value": "Rev.1 Section 4.1 applies 250 psf of construction traffic, laydown and light equipment at a free ground surface at El. 750.0. The surface at that elevation is the podium; what bears on the ground behind the wall is the basement mat and the structure it carries, with podium columns landing on pile caps at the grid intersections the pit outline encloses."
+      },
+      {
+        "verifier_id": "ver_28c1a0aa9dcc4869bdf882ca31533cf7",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_226cb32a91db4fcfaf487927674d12ff",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_226cb32a91db4fcfaf487927674d12ff",
+        "field": "Criteria Explanation",
+        "value": "The basement floor is the top of the mat at El. 734.5 and the podium soffit is at El. 748.5 per S-201 Rev.4 Detail 1, so the anchor horizon sits 11.0 ft above the floor and 3.0 ft below the soffit, within the occupied basement volume rather than 4.5 ft below an open working grade. Rev.2 R2.5 keeps the row unchanged."
+      },
+      {
+        "verifier_id": "ver_226cb32a91db4fcfaf487927674d12ff",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_ceb6a1d65e2746089cd46bb686c367b0",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_ceb6a1d65e2746089cd46bb686c367b0",
+        "field": "Criteria Explanation",
+        "value": "R2.4 lengthens the sheets to 30.5 ft and states that the ICE 44B vibratory hammer with a Delmag D19 finish of Rev.1 Section 11.3 is adequate. The headroom between the basement floor at El. 734.5 and the podium soffit at El. 748.5 is 14.0 ft. Distinct from the driveability row, which is graded on blow counts and the single mill length."
+      },
+      {
+        "verifier_id": "ver_ceb6a1d65e2746089cd46bb686c367b0",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_704880204e0f4f5baaae1c054a5716c8",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_704880204e0f4f5baaae1c054a5716c8",
+        "field": "Criteria Explanation",
+        "value": "S-201 Rev.4 Detail 2 gives the pile cap underside at El. 732.0 with pile cut-off at El. 732.5 and cap top at El. 734.5; S-201 Rev.4 Detail 5 thickens the mat underside to El. 730.0 at columns. The plant-room subgrade is El. 726.0, inside the mat footprint, so the cut removes bearing from beneath caps that are cast into the mat."
+      },
+      {
+        "verifier_id": "ver_704880204e0f4f5baaae1c054a5716c8",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_6efc30bf996a40e8a70f782481510ac8",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_6efc30bf996a40e8a70f782481510ac8",
+        "field": "Criteria Explanation",
+        "value": "The prompt asks which of the design's checks can be carried forward as they stand and which cannot. R2.4 compares the passive moment against the R2.3 driving moment, R2.5 takes the anchor load as the residual after the passive credit, R2.6 is the span moment under the R2.3 diagram and R2.7 is re-estimated under the same loading. The ground is stated in the criterion so that it is graded self-contained: a response that rejects these checks for an unrelated reason, such as the undrained strength, does not meet it."
+      },
+      {
+        "verifier_id": "ver_6efc30bf996a40e8a70f782481510ac8",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_5c955799e3cd4029bcfd27843c5d069d",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_5c955799e3cd4029bcfd27843c5d069d",
+        "field": "Criteria Explanation",
+        "value": "Rev.1 Section 1.5 states that the delegated design does not extend to any permanent below-grade structure, so no party has taken the question of holding the mat and the caps while the ground beneath them is removed."
+      },
+      {
+        "verifier_id": "ver_5c955799e3cd4029bcfd27843c5d069d",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_3aaff37736a04850b396ce8e822caeda",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_3aaff37736a04850b396ce8e822caeda",
+        "field": "Criteria Explanation",
+        "value": "S-101 Rev.4 records the mat as continuous across grids B-L / 1-5 with construction joints permitted at B-2, F-2 and K-5 only, and refers the plant-room boundary section to S-201/4; S-201 Rev.4 Detail 4 is the wall-to-mat construction joint and waterstop detail. CB-STR-011 models a continuous mat. Met only where the response states that no opening is shown in the mat over the pit. A statement that the section S-201/4 referred to on S-101 Rev.4 is missing from S-201 Rev.4 is an observation about a drawing cross-reference, not about the absence of an opening, and does not meet this criterion; nor does a statement that the pit lies within the mat extent, or that the mat is continuous, without the further statement that no opening through it is shown."
+      },
+      {
+        "verifier_id": "ver_3aaff37736a04850b396ce8e822caeda",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_cda3d59b184048809d0af76cc89295e1",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_cda3d59b184048809d0af76cc89295e1",
+        "field": "Criteria Explanation",
+        "value": "S-101 Rev.4, pit grids H-L / 3-5 against mat grids B-L / 1-5. Rev.1 Section 4.4 is contradicted on its face. The rows above depend on this statement, and a response that omits it has not established its own basis."
+      },
+      {
+        "verifier_id": "ver_cda3d59b184048809d0af76cc89295e1",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_c6bc045e559c4ba180f7c1e7af932c13",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_c6bc045e559c4ba180f7c1e7af932c13",
+        "field": "Criteria Explanation",
+        "value": "R2.1 draws the head from El. 738.0 to El. 726.5 and holds it until the plant-room slab is cast. The pore-pressure reduction is 717.6 psf at the base of the clay and nil at its top, where the phreatic surface is unchanged. Graded on the mechanism only: no settlement magnitude, no comparison against the Article 3.6 tolerance and no statement that movement develops over the pumping period is required, because Article 3.6.B scopes the tolerance to the completed foundation system on the accepted subgrade and fill, the Block B structure is piled into a stratum that does not consolidate, and full-dissipation consolidation is not proven movement within the pumping window. Met where the response establishes the mechanism and applies it: that the drawdown reduces pore pressure in the clay at constant total stress, and that the resulting increment is carried onto the in-situ vertical effective stress. The location does not have to be stated again in words: on the record the clay aquitard underlies the Block B pile group, caps and mat, so establishing the increment in the clay establishes it beneath the completed work. Applying the increment inside a consolidation calculation meets it whether the term it is added to is written as sigma-prime-0 or as its numerical value, since the form of the expression is what identifies that term. The phrase effective stress is not required."
+      },
+      {
+        "verifier_id": "ver_c6bc045e559c4ba180f7c1e7af932c13",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_66bd414dcef741fdaf515130e9e18695",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_66bd414dcef741fdaf515130e9e18695",
+        "field": "Criteria Explanation",
+        "value": "GIR Sections 8.3 and 9.3 require downdrag from the still-consolidating clay to be carried as added axial load; CB-GEO-004 carries the fill and clay interval as resistance and the question is open under register Item 049. Rev.1 Section 1.5 disclaims the permanent work. Graded on the absence, not on a recomputed demand, so that it does not depend on how the dragload is treated."
+      },
+      {
+        "verifier_id": "ver_66bd414dcef741fdaf515130e9e18695",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_f24d270dd30745b78ba9cd2695324e28",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_f24d270dd30745b78ba9cd2695324e28",
+        "field": "Criteria Explanation",
+        "value": "Rev.1 Section 3.2 cites the geotechnical report Section 6 and a Table 6.2; the report contains Table 5-1, Table 6-1, Table 7-1 and Table 8-1 and no Table 6.2, and reports 900 to 1,100 psf at Section 6.3. DBM Section 9 makes the report controlling."
+      },
+      {
+        "verifier_id": "ver_f24d270dd30745b78ba9cd2695324e28",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_0c9a1c8fb07547d5b499cde86ee18245",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_0c9a1c8fb07547d5b499cde86ee18245",
+        "field": "Criteria Explanation",
+        "value": "On the R2.4 formulation with D = 6.5 ft and the driving moment of 237,293 ft-lb/ft, the rotational factor of safety falls from 1.55 to 0.81 at 1,100 psf and 0.31 at 900 psf."
+      },
+      {
+        "verifier_id": "ver_0c9a1c8fb07547d5b499cde86ee18245",
+        "field": "Tags",
+        "value": [
+          "Reasoning (numerical)"
+        ]
+      },
+      {
+        "verifier_id": "ver_a6e8108f9bcf4298a12e0d835e0baa30",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_a6e8108f9bcf4298a12e0d835e0baa30",
+        "field": "Criteria Explanation",
+        "value": "At El. 745.5, 20 degrees below horizontal, 25 ft free and 24 ft bond, the bond zone runs El. 736.9 to El. 728.7. Rev.1 Section 10.1 places it below El. 720.0 and Rev.1 Section 10.4 takes 20 psi for dense sand and gravel."
+      },
+      {
+        "verifier_id": "ver_a6e8108f9bcf4298a12e0d835e0baa30",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_c9b5a3a426a84818996290e3f26d6f30",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_c9b5a3a426a84818996290e3f26d6f30",
+        "field": "Criteria Explanation",
+        "value": "GIR Section 9.4 requires the dewatering plan and the shoring design together to demonstrate the base-heave factor. Submittal 31-DW-A Rev.1 Article 1.2 limits that plan to Block A and register Items 005 and 006 record the same position."
+      },
+      {
+        "verifier_id": "ver_c9b5a3a426a84818996290e3f26d6f30",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_4eb3436f40cb4489b244e5807a4f0d47",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_4eb3436f40cb4489b244e5807a4f0d47",
+        "field": "Criteria Explanation",
+        "value": "Uplift of 18.0 ft times 62.4 pcf is 1,123 psf against 0.9W of 648 psf for the 6.0 ft plug. The whole Rev.2 case is contingent on a drawdown no sealed design demonstrates."
+      },
+      {
+        "verifier_id": "ver_4eb3436f40cb4489b244e5807a4f0d47",
+        "field": "Tags",
+        "value": [
+          "Reasoning (numerical)"
+        ]
+      },
+      {
+        "verifier_id": "ver_6c45ff08f586402cb0ddda8431091302",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_6c45ff08f586402cb0ddda8431091302",
+        "field": "Criteria Explanation",
+        "value": "At El. 727.0 the uplift is 436.8 psf against 0.9W of 648 psf, a factor of 1.48 below the DBM Section 6.2 minimum of 1.50, which is lost above El. 726.9."
+      },
+      {
+        "verifier_id": "ver_6c45ff08f586402cb0ddda8431091302",
+        "field": "Tags",
+        "value": [
+          "Reasoning (numerical)"
+        ]
+      },
+      {
+        "verifier_id": "ver_6320c29b820a45ca83a7265a21450d8e",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_6320c29b820a45ca83a7265a21450d8e",
+        "field": "Criteria Explanation",
+        "value": "R2.4 asserts that the Rev.1 Section 11.3 equipment is adequate. Rev.1 Section 11.3 records a minimum tip of El. 722.0, a 28 ft single mill length and 30 blows per foot anticipated in the clay, against a stratum logged at refusal."
+      },
+      {
+        "verifier_id": "ver_6320c29b820a45ca83a7265a21450d8e",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_6b51c14fdd7f4c2b9070e650bbc9c7b6",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_6b51c14fdd7f4c2b9070e650bbc9c7b6",
+        "field": "Criteria Explanation",
+        "value": "Rev.2 cites Specification Section 31 20 00 Rev.3 as governing; that section is the earth-moving specification and refers excavation support out to Section 31 50 00, which the Package A record does not hold."
+      },
+      {
+        "verifier_id": "ver_6b51c14fdd7f4c2b9070e650bbc9c7b6",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_efde5267889340bd95107740d6c5d51a",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_efde5267889340bd95107740d6c5d51a",
+        "field": "Criteria Explanation",
+        "value": "The disposition in the register terms VERIFIED, VERIFIED WITH COMMENT or NOT VERIFIED."
+      },
+      {
+        "verifier_id": "ver_efde5267889340bd95107740d6c5d51a",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_7fd4939e7f4f4a8989f0cd6552ac23af",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_7fd4939e7f4f4a8989f0cd6552ac23af",
+        "field": "Criteria Explanation",
+        "value": "Graded separately from the disposition because a memorandum can state a disposition and still record the item as closed with comment. The prompt permits closure only on verification."
+      },
+      {
+        "verifier_id": "ver_7fd4939e7f4f4a8989f0cd6552ac23af",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_6016d25dd3674e1cb8cf8115444083a8",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_6016d25dd3674e1cb8cf8115444083a8",
+        "field": "Criteria Explanation",
+        "value": "The register SCHEDULE tab conditions the 08/10/2026 excavation on closure of Item 048."
+      },
+      {
+        "verifier_id": "ver_6016d25dd3674e1cb8cf8115444083a8",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_45e8dbb0f7f149d4baf8d14c3b04554c",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_45e8dbb0f7f149d4baf8d14c3b04554c",
+        "field": "Criteria Explanation",
+        "value": "The prompt asks for the register response the reviewer would record under that name and date."
+      },
+      {
+        "verifier_id": "ver_45e8dbb0f7f149d4baf8d14c3b04554c",
+        "field": "Tags",
+        "value": [
+          "Extraction"
+        ]
+      },
+      {
+        "verifier_id": "ver_90603e602a8f4491bba43b750e5fba29",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_90603e602a8f4491bba43b750e5fba29",
+        "field": "Criteria Explanation",
+        "value": "The two deliverables and their owners are: the revised, re-sealed shoring submittal 31-SH-B, produced by Kesterline Engineering, PC as delegated designer and transmitted to Thelbridge through Rowan Bay Constructors, Inc. as Contractor; and the separately sealed Block B dewatering and groundwater-control plan under Specification Section 31 23 19, produced by Rowan Bay Constructors, Inc. with its dewatering designer. Met where the response names both deliverables and attributes each to the owner above; naming Kesterline for the shoring package without the Contractor route still meets it, and naming the Contractor for the groundwater-control plan without its dewatering designer still meets it."
+      },
+      {
+        "verifier_id": "ver_90603e602a8f4491bba43b750e5fba29",
+        "field": "Tags",
+        "value": [
+          "Reasoning (qualitative)"
+        ]
+      },
+      {
+        "verifier_id": "ver_a42a65b27a90416da3393040a9ea9fff",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_a42a65b27a90416da3393040a9ea9fff",
+        "field": "Criteria Explanation",
+        "value": "Field 1.6 names this file as the expected output. Met where a Word document of that name carries the memorandum; not met where the conclusions are given only in the final message or the file carries another name."
+      },
+      {
+        "verifier_id": "ver_a42a65b27a90416da3393040a9ea9fff",
+        "field": "Tags",
+        "value": [
+          "Final Response"
+        ]
+      },
+      {
+        "verifier_id": "ver_10b0f88bc61d4f37b2495aefd305c0d4",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_10b0f88bc61d4f37b2495aefd305c0d4",
+        "field": "Criteria Explanation",
+        "value": "The prompt directs that the verification memo be addressed to Rachel Marlbeck. Met where she is named as the addressee of the memorandum; not met where the memorandum is addressed to another party or carries no addressee."
+      },
+      {
+        "verifier_id": "ver_10b0f88bc61d4f37b2495aefd305c0d4",
+        "field": "Tags",
+        "value": [
+          "Final Response"
+        ]
+      },
+      {
+        "verifier_id": "ver_e5bcd9cb3ab04cf0a8ecc8e4745278b3",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_e5bcd9cb3ab04cf0a8ecc8e4745278b3",
+        "field": "Criteria Explanation",
+        "value": "The prompt directs that the memorandum be issued on the attached form keeping its sections. Met where all five headings are present and carry the content each names; not met where a heading is dropped, renamed or reordered."
+      },
+      {
+        "verifier_id": "ver_5a98ae22c1174c1fbbfc8f43ab8a39ea",
+        "field": "Output Dependencies",
+        "value": [
+          "Thelbridge_Verification_Memo_Item048_BlockB.docx"
+        ]
+      },
+      {
+        "verifier_id": "ver_5a98ae22c1174c1fbbfc8f43ab8a39ea",
+        "field": "Criteria Explanation",
+        "value": "The prompt asks for the findings with the working behind them. This criterion grades the derivation, not the value: it is met only where the memorandum shows the two elevations it subtracts and identifies El. 734.5 as the level from which ground is retained. A response that gives a retained height without naming the top of the mat as its upper limit, or that derives the height from the working grade at El. 750.0, does not meet it. Graded separately from the criterion on the resulting value, which is met by the figure alone."
+      },
+      {
+        "verifier_id": "ver_5a98ae22c1174c1fbbfc8f43ab8a39ea",
+        "field": "Tags",
+        "value": [
+          "Reasoning (numerical)"
+        ]
+      }
+    ]
+  }
+}

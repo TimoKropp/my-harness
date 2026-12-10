@@ -1,0 +1,12 @@
+Generated the coordinated IFC4 model and script at `output/solution.py`, producing `output/model.ifc` and `output/reconciliation.json`.
+
+### Key Implementation & Verification
+- **Architecture & Equipment (`A-101`, `A-301`, `A-601`, `A-602`, `F-101`)**: Rebuilt the 27,000 × 24,000 mm hall with the 8,400 × 8,400 mm NE cutout (`IfcSlab` with 2D `IfcCartesianPointList2D` profiles and 6 non-overlapping outer `IfcWall`s), 8 structural columns (`600 × 600 × 3,050 mm` on the 7,050 + 7,200k mm grid), 94 racks (`IfcFurniture`/`USERDEFINED`/`"Rack"` with facing rotations about footprint centres), 16 CRAHs (12 in-row + 4 perimeter), 4 PDUs (`762 × 813 × 1,959 mm` flush with served row fronts), `CAC-BC` containment (4 roof panels + 4 end doors), and 104 sprinkler heads (94 ceiling at `+3,025 mm`, 10 in-aisle at `+1,890 mm`).
+- **MEP Routing (`E-101`, `M-101`, `A-602`, `A-301`)**: Because the ceiling sprinkler standoff (`3,025 - 460 = 2,565 mm`) falls below the `2,600 mm` minimum clear height (noted on `A-602` Detail 4), all three services route in the `565 mm` under-floor plenum (`-600` to `-35 mm`):
+  - **Telecom (`CT-1`, `683 × 127 mm`)**: `z = [-187, -60] mm` (`25 mm` clear below `-35 mm` access-floor underside per ANSI/TIA-942-B 8.6.2), 6 segments (`91.080 m`).
+  - **Chilled Water (`CHW-1`, DN100 insulated `168.3 mm` OD)**: `z = [-389.15, -220.85] mm`, 7 segments (`117.020 m`) serving all 4 rows and all 16 CRAHs (`<= 265.9 mm` horizontal distance to every CRAH centre, `0` piping in PDU `1,800 mm` dedicated spaces).
+  - **Power Busway (`BW-1`, `128 × 147 mm`)**: `z = [-585, -438] mm`, 6 segments (`116.380 m`) routed as a planar non-crossing comb against `CT-1` (minimum separation `344.50 mm >= 300 mm` on X/Y everywhere), with 91 `BuswaySupport` elements at `<= 1,390 mm` spacing (`<= 1,500 mm` limit) and 24 service tap elements (`CHWTap`, `CableTrayTap`, `BuswayTap`).
+- **Checks Passed**:
+  - `python3 output/solution.py` completes in ~5.5 s using `ifcopenshell==0.8.4.post1` and `numpy` only.
+  - `ifcopenshell.validate.validate(..., express_rules=True)`: **0 errors**.
+  - 3D solid/polygon clash verification via `ifcopenshell.geom`: **0 cross-category clashes** and **0 arch/equipment clashes** (`> 2 mm`), 100% row coverage across all 4 rows for all 3 services, and 1 connected network per service reaching `(0, 12470)`.

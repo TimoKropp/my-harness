@@ -1,0 +1,1912 @@
+{
+  "combined_score": 0.0,
+  "valid": 1.0,
+  "script_seconds": 6.2,
+  "recovery_confusion": {},
+  "semantics": {},
+  "violation_rate": 0.03389830508474576,
+  "clash_count": 26,
+  "routed_length": {
+    "total_mm": 326488.0,
+    "by_service": {
+      "cable_tray": 91480.0,
+      "busway": 117988.0,
+      "chw_pipe": 117020.0
+    },
+    "l_opt_mm": 190920.59999999998
+  },
+  "objective": null,
+  "gates": {
+    "gate_1_no_hard_clash": false,
+    "gate_2_connectivity": {
+      "passed": true,
+      "unserved_rows": {},
+      "disconnected": {},
+      "unreached_consumers": [],
+      "n_rows": 4,
+      "n_chw_consumers": 16,
+      "coverage": {
+        "A": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        },
+        "B": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        },
+        "C": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        },
+        "D": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        }
+      },
+      "reach_mm": 2500.0,
+      "min_coverage": 0.8,
+      "joint_tolerance_mm": 250.0
+    }
+  },
+  "secondary": {
+    "length_detail": {
+      "service_share_of_l_opt": {
+        "cable_tray": 0.4792,
+        "busway": 0.618,
+        "chw_pipe": 0.6129
+      },
+      "over_length_pct": 71.007,
+      "total_mm": 326488.0,
+      "l_opt_mm": 190920.59999999998
+    },
+    "coverage_quality": {
+      "per_service": {
+        "cable_tray": {
+          "min": 1.0,
+          "mean": 1.0
+        },
+        "busway": {
+          "min": 1.0,
+          "mean": 1.0
+        },
+        "chw_pipe": {
+          "min": 1.0,
+          "mean": 1.0
+        }
+      },
+      "rows_below_90pct": 0,
+      "n_rows": 4
+    },
+    "network_complexity": {
+      "segments_per_service": {
+        "cable_tray": 10,
+        "busway": 10,
+        "chw_pipe": 7
+      },
+      "components_per_service": {
+        "cable_tray": 1,
+        "busway": 1,
+        "chw_pipe": 1
+      },
+      "total_segments": 27
+    },
+    "clash_density": {
+      "clash_count": 26,
+      "per_100m_route": 7.9635
+    },
+    "violation_detail": {
+      "distinct_violating_rules": 2,
+      "worst_rule": "clear_height",
+      "worst_rule_count": 10,
+      "rule_counts": {
+        "clear_height": 10,
+        "tray_stack_headroom": 2
+      }
+    },
+    "extended": {
+      "achieved_clearances": {
+        "min_sprinkler_clearance_mm": {
+          "cable_tray": 3085.0,
+          "busway": null,
+          "chw_pipe": null
+        },
+        "min_pdu_chw_clearance_mm": null,
+        "min_tray_busway_separation_mm": 344.5
+      },
+      "underfloor_overhead_split": {
+        "cable_tray": {
+          "under_floor_mm": 91480.0,
+          "overhead_mm": 0.0,
+          "total_mm": 91480.0
+        },
+        "busway": {
+          "under_floor_mm": 117988.0,
+          "overhead_mm": 0.0,
+          "total_mm": 117988.0
+        },
+        "chw_pipe": {
+          "under_floor_mm": 117020.0,
+          "overhead_mm": 0.0,
+          "total_mm": 117020.0
+        }
+      },
+      "elevation_bands": {
+        "cable_tray": {
+          "in_clear_height_band_mm": 0.0,
+          "above_band_mm": 0.0,
+          "under_floor_mm": 91480.0,
+          "fraction_in_band": 0.0
+        },
+        "busway": {
+          "in_clear_height_band_mm": 0.0,
+          "above_band_mm": 0.0,
+          "under_floor_mm": 117988.0,
+          "fraction_in_band": 0.0
+        },
+        "chw_pipe": {
+          "in_clear_height_band_mm": 0.0,
+          "above_band_mm": 0.0,
+          "under_floor_mm": 117020.0,
+          "fraction_in_band": 0.0
+        }
+      },
+      "support_and_drops": {
+        "drop_count": 24,
+        "support_count": 91,
+        "drops": [
+          {
+            "eid": "1ncPAec6TBhOH$s9_aSEm3",
+            "name": "TAP-CHW-CRAH-A01",
+            "kind": "unknown",
+            "xyz": [
+              4500.0,
+              2900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0QYDhrpSH0ngNMo5FM6mde",
+            "name": "TAP-CHW-CRAH-A02",
+            "kind": "unknown",
+            "xyz": [
+              10700.0,
+              2900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0V$WCXLiL1Q9WfsPXdOgJb",
+            "name": "TAP-CHW-CRAH-A03",
+            "kind": "unknown",
+            "xyz": [
+              17700.0,
+              2900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "3sLCxGDp90VwIELHC5kAf9",
+            "name": "TAP-CHW-CRAH-B01",
+            "kind": "unknown",
+            "xyz": [
+              4500.0,
+              5850.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0u2bi67LfETvsncHkU6eqw",
+            "name": "TAP-CHW-CRAH-B02",
+            "kind": "unknown",
+            "xyz": [
+              10900.0,
+              5850.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "3I1wRRVqL45P$8n6SHnBKF",
+            "name": "TAP-CHW-CRAH-B03",
+            "kind": "unknown",
+            "xyz": [
+              17100.0,
+              5850.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0WkrFV0RL9jhmM2RDIqivu",
+            "name": "TAP-CHW-CRAH-C01",
+            "kind": "unknown",
+            "xyz": [
+              4500.0,
+              8300.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0PwmKc0LLFxAqGMg_DWnnq",
+            "name": "TAP-CHW-CRAH-C02",
+            "kind": "unknown",
+            "xyz": [
+              9300.0,
+              8300.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "1Oaa$ROcD2$Aapppj6qsU0",
+            "name": "TAP-CHW-CRAH-C03",
+            "kind": "unknown",
+            "xyz": [
+              17900.0,
+              8300.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "3jQQe7cTXAJ98sNWtui1Zm",
+            "name": "TAP-CHW-CRAH-D01",
+            "kind": "unknown",
+            "xyz": [
+              5100.000000000001,
+              10900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "2wLP1$gEHDEBIXB2kKEPIr",
+            "name": "TAP-CHW-CRAH-D02",
+            "kind": "unknown",
+            "xyz": [
+              10900.0,
+              10900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "2elmmhS8P53uRQ$muMFuun",
+            "name": "TAP-CHW-CRAH-D03",
+            "kind": "unknown",
+            "xyz": [
+              18300.0,
+              10900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0AhkUKzQr4rOR_DNziIQEs",
+            "name": "TAP-CHW-CRAH-01",
+            "kind": "unknown",
+            "xyz": [
+              1200.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0N5oxlRpzAiRUNjmEKXNs$",
+            "name": "TAP-CHW-CRAH-02",
+            "kind": "unknown",
+            "xyz": [
+              9600.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "1BWX9OsSXDXhITqHWGeQq9",
+            "name": "TAP-CHW-CRAH-03",
+            "kind": "unknown",
+            "xyz": [
+              17400.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "2XdNcJnObCWQWxASnH1AqC",
+            "name": "TAP-CHW-CRAH-04",
+            "kind": "unknown",
+            "xyz": [
+              25800.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "391_NZ6M9AduGkGF00OpU9",
+            "name": "TAP-CT-ROW-A",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              3400.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "3tnGUSW19CIPykFDOijZIC",
+            "name": "TAP-CT-ROW-B",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              6350.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "2DD4OPkr1Cj8Pn1QC4eoM3",
+            "name": "TAP-CT-ROW-C",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              8800.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "3yKQSoWsnAI8WfjpcEfvpB",
+            "name": "TAP-CT-ROW-D",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              11350.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "21N1U4Dk90R8av9Z9zaImv",
+            "name": "TAP-BW-ROW-A",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              2500.0,
+              -237.0
+            ]
+          },
+          {
+            "eid": "1G25Jx7wP1awmmT1Vof8VW",
+            "name": "TAP-BW-ROW-B",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              5450.0,
+              -237.0
+            ]
+          },
+          {
+            "eid": "2aKLGf91TFuAgGYdjtEu3p",
+            "name": "TAP-BW-ROW-C",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              7900.0,
+              -237.0
+            ]
+          },
+          {
+            "eid": "0SYmEI_6vCLgmnnHpoGGSW",
+            "name": "TAP-BW-ROW-D",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              10450.0,
+              -237.0
+            ]
+          }
+        ],
+        "supports": [
+          {
+            "eid": "0x7HkZcT12iOzL4B_LZqHM",
+            "name": "BW-SUP-001",
+            "kind": "unknown",
+            "xyz": [
+              120.0,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0pfc644rD2nw45UWlqOoHd",
+            "name": "BW-SUP-002",
+            "kind": "unknown",
+            "xyz": [
+              1332.35294117647,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1MW6DtUkHFzuPH_CHrXyF5",
+            "name": "BW-SUP-003",
+            "kind": "unknown",
+            "xyz": [
+              2664.70588235294,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3yT76Y55DE3OKNNKZvcjZm",
+            "name": "BW-SUP-004",
+            "kind": "unknown",
+            "xyz": [
+              3997.05882352941,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1F3vgOl$98JOa3hCpgEQ0R",
+            "name": "BW-SUP-005",
+            "kind": "unknown",
+            "xyz": [
+              5329.411764705881,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0gRZTEzGH6TP2Be1CsFCob",
+            "name": "BW-SUP-006",
+            "kind": "unknown",
+            "xyz": [
+              6661.764705882351,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2cZC7C8q919eE0ry3y_67q",
+            "name": "BW-SUP-007",
+            "kind": "unknown",
+            "xyz": [
+              7994.11764705882,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1AQOXYSQ5E4R7WmBVED6v_",
+            "name": "BW-SUP-008",
+            "kind": "unknown",
+            "xyz": [
+              9326.47058823529,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3bkyJ5LOPCigZ8lkYBnbKL",
+            "name": "BW-SUP-009",
+            "kind": "unknown",
+            "xyz": [
+              10658.823529411802,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0obs7uFH92WRQ$9d1dNBIa",
+            "name": "BW-SUP-010",
+            "kind": "unknown",
+            "xyz": [
+              11991.176470588201,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3MQgER$Oz6jwiBX1WRQDnm",
+            "name": "BW-SUP-011",
+            "kind": "unknown",
+            "xyz": [
+              13323.5294117647,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3NQxOuqS159hOCFjdQ_7tk",
+            "name": "BW-SUP-012",
+            "kind": "unknown",
+            "xyz": [
+              14655.8823529412,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1mSKLpRRv13B7mjeO7Um_z",
+            "name": "BW-SUP-013",
+            "kind": "unknown",
+            "xyz": [
+              15988.2352941176,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1Um4aSaibAbe6AsCQ1FqC2",
+            "name": "BW-SUP-014",
+            "kind": "unknown",
+            "xyz": [
+              17320.5882352941,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "21SXyGdVD9IvFdw0rjC0jS",
+            "name": "BW-SUP-015",
+            "kind": "unknown",
+            "xyz": [
+              18652.9411764706,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2gCU1vghT2lxim9EISJpb5",
+            "name": "BW-SUP-016",
+            "kind": "unknown",
+            "xyz": [
+              19985.2941176471,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1RV2Ab7d1AJQ$dX55s4bCl",
+            "name": "BW-SUP-017",
+            "kind": "unknown",
+            "xyz": [
+              21317.6470588235,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1s91TGlTTCava3YzaVeoTw",
+            "name": "BW-SUP-018",
+            "kind": "unknown",
+            "xyz": [
+              22530.0,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "10SvT2h8b8EuMq8D8Ri7au",
+            "name": "BW-SUP-019",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              2620.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "07Pz_HuUz2cP8F8xrhuyAJ",
+            "name": "BW-SUP-020",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              3791.25,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3guwOW4XPFuvW0TmWLnve9",
+            "name": "BW-SUP-021",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              5082.5,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3XmgkNUyL4eeEPfCkVWA9a",
+            "name": "BW-SUP-022",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              6373.75,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0CEJRs94L38hmWrnUTKXKd",
+            "name": "BW-SUP-023",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              7665.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0klVhPgwT4i8seBWFIenUA",
+            "name": "BW-SUP-024",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              8956.25,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2FLYmBs555w9ODSxfgDZ2f",
+            "name": "BW-SUP-025",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              10247.5,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2ATckJv0v8pwHFxlM5pVA9",
+            "name": "BW-SUP-026",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              11538.75,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2zaHBqmCr4Mx_tP9yk3VQZ",
+            "name": "BW-SUP-027",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              12710.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2JovUuuIHDwBEL0d4k0Ahu",
+            "name": "BW-SUP-028",
+            "kind": "unknown",
+            "xyz": [
+              1920.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2m3TvPtWn7sOfLRfBNUHm$",
+            "name": "BW-SUP-029",
+            "kind": "unknown",
+            "xyz": [
+              3190.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2IxqVqzVL8zRKvhBg9gy8Q",
+            "name": "BW-SUP-030",
+            "kind": "unknown",
+            "xyz": [
+              4580.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1DdfMZUP92Hhw8iuGIhSvh",
+            "name": "BW-SUP-031",
+            "kind": "unknown",
+            "xyz": [
+              5970.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "02i9YljY19$h62sNCiMH0C",
+            "name": "BW-SUP-032",
+            "kind": "unknown",
+            "xyz": [
+              7360.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2fY9oyAoT0BuTfNQo9Vrb8",
+            "name": "BW-SUP-033",
+            "kind": "unknown",
+            "xyz": [
+              8750.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1YQme1Tsb3z9LQ40EHXCFo",
+            "name": "BW-SUP-034",
+            "kind": "unknown",
+            "xyz": [
+              10140.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0Ua9HdMKH5ufXuXOKCOVzx",
+            "name": "BW-SUP-035",
+            "kind": "unknown",
+            "xyz": [
+              11530.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3opIGNvM15lRdNMcAhb8zb",
+            "name": "BW-SUP-036",
+            "kind": "unknown",
+            "xyz": [
+              12920.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2l0OZUTzv3KQ0W0miTn_cd",
+            "name": "BW-SUP-037",
+            "kind": "unknown",
+            "xyz": [
+              14310.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2roy6Z3y131QaIgzqaPEAC",
+            "name": "BW-SUP-038",
+            "kind": "unknown",
+            "xyz": [
+              15700.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0zBvFOIKb1Nuk8jD707HZr",
+            "name": "BW-SUP-039",
+            "kind": "unknown",
+            "xyz": [
+              17090.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1UNi4C8TD3T8p9UNUHMxB8",
+            "name": "BW-SUP-040",
+            "kind": "unknown",
+            "xyz": [
+              18480.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3rceshod9C1RnEngPwkB2P",
+            "name": "BW-SUP-041",
+            "kind": "unknown",
+            "xyz": [
+              19870.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1CoOjbBa50WgB2DG8vyA81",
+            "name": "BW-SUP-042",
+            "kind": "unknown",
+            "xyz": [
+              21260.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3KrGuwkGT8jP956962o1Yi",
+            "name": "BW-SUP-043",
+            "kind": "unknown",
+            "xyz": [
+              22530.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2kzNdtyXzCzh60O$bKz$Ek",
+            "name": "BW-SUP-044",
+            "kind": "unknown",
+            "xyz": [
+              1920.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3uO3lrVwzDVRkeEEJgQw2g",
+            "name": "BW-SUP-045",
+            "kind": "unknown",
+            "xyz": [
+              3190.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1etdB9UdP29AwS0pfGcvsS",
+            "name": "BW-SUP-046",
+            "kind": "unknown",
+            "xyz": [
+              4580.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3OUWdUR_TD19bk1xIp3PTW",
+            "name": "BW-SUP-047",
+            "kind": "unknown",
+            "xyz": [
+              5970.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2U7wCGUQfFYOFsB0FOt$a0",
+            "name": "BW-SUP-048",
+            "kind": "unknown",
+            "xyz": [
+              7360.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0LauTt6wXF4PfQip9Vvgu_",
+            "name": "BW-SUP-049",
+            "kind": "unknown",
+            "xyz": [
+              8750.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2WR_8KjGHEIxpekQjgyM$C",
+            "name": "BW-SUP-050",
+            "kind": "unknown",
+            "xyz": [
+              10140.0,
+              7900.0,
+              -593.0
+            ]
+          }
+        ]
+      },
+      "reconciliation": {
+        "log_present": true,
+        "log": {
+          "project": "MDC-2026-014",
+          "hall": "hall_seed005_d100",
+          "routing_strategy": "All three services routed in 565 mm under-floor plenum (z=-600..-35) because A-602 Detail 4 overhead sprinkler standoff (+3025 - 460 = +2565 mm) falls below 2600 mm minimum clear height. CT-1 and BW-1 use planar non-crossing combs (X-Y separation >= 344.5 mm) because 127+147+300=574 mm exceeds the 565 mm plenum height.",
+          "length_split_mm": {
+            "CT-1": {
+              "underfloor": 91080.0,
+              "overhead": 0.0
+            },
+            "BW-1": {
+              "underfloor": 116380.0,
+              "overhead": 0.0
+            },
+            "CHW-1": {
+              "underfloor": 117020.0,
+              "overhead": 0.0
+            }
+          },
+          "achieved_clearances_mm": {
+            "min_tray_to_busway_any_axis": 344.5,
+            "tray_top_below_access_floor_underside": 25.0,
+            "ceiling_sprinkler_to_highest_service": 3085.0,
+            "in_aisle_sprinkler_to_highest_service": 1950.0,
+            "pdu_top_to_nearest_chw": 2179.85,
+            "chw_in_pdu_1800mm_dedicated_space": false
+          },
+          "notes_reconciled": [
+            "A-101 room outline 27000 x 24000 mm with 8400 x 8400 mm NE cutout -> modelled as L-shaped polygon slabs and 6 outer walls.",
+            "A-101 structural grid 7200 mm pitch starting at 7050 mm (150 mm offset from 600 mm tile grid) -> 8 columns 600x600 mm placed at grid intersections.",
+            "A-101 cross-aisle east edge common at x=12600 mm, west edge stepped with bays (1200 mm min clear) -> applied in row bay layout.",
+            "A-101 Note 8 PDU front flush with served row front -> PDU-01..04 positioned flush with row front faces.",
+            "A-301 / A-602 vertical datums: slab -600, access floor -35..0 (35 mm panel), min clear height +2600, deflector +3025, soffit +3050 -> all enforced.",
+            "A-301 Note 3 / ANSI/TIA-942-B 8.6.2 under-floor tray top >= 20 mm below -35 mm floor panel -> CT-1 top placed at -60 mm (25 mm clear).",
+            "A-301 Note 4 structural columns run 0..3050 mm full height -> columns modelled 0..3050 mm.",
+            "A-301 Detail 3 CAC-BC roof underside +2000, width 1530, thk 55.5, in-aisle deflector +1890 -> modelled on all 4 panels and 10 in-aisle heads.",
+            "A-601 schedules: 94 racks (44 C1, 44 C2, 2 N1, 4 N2), 12 in-row CRAHs, 4 perimeter CRAHs, 4 PDUs -> all modelled with Pset_DCM_*.",
+            "A-602 pathway sections: CT-1 683x127, BW-1 128x147, CHW-1 bare OD 114.3 / insulated OD 168.3 mm -> all applied.",
+            "E-101 Note 6: >= 300 mm separation between CT-1 and BW-1 on at least one axis -> enforced everywhere (min achieved = 344.50 mm).",
+            "E-101 Note 4 / A-602: BW-1 support spacing 1500 mm max -> 91 BuswaySupport elements placed at <= 1400 mm centres.",
+            "E-101 Note 7: 1800 mm dedicated electrical space above PDUs -> zero CHW piping above or within PDU footprints.",
+            "M-101 Note 3 & 4: CHW piped to every row and all 16 CRAHs; insulated OD 168.3 mm (>= 25.4 mm insulation) used for clash envelope.",
+            "F-101 sprinkler grid: 94 ceiling heads (+3025) and 10 in-aisle heads (+1890), 460 mm standoff + NFPA 13 obstruction -> zero overhead runs."
+          ]
+        }
+      }
+    }
+  },
+  "exec_status": "ERR_CLASH",
+  "reason": "ERR_CLASH"
+}{
+  "combined_score": 0.0,
+  "valid": 1.0,
+  "script_seconds": 6.2,
+  "recovery_confusion": {},
+  "semantics": {},
+  "violation_rate": 0.03389830508474576,
+  "clash_count": 26,
+  "routed_length": {
+    "total_mm": 326488.0,
+    "by_service": {
+      "cable_tray": 91480.0,
+      "busway": 117988.0,
+      "chw_pipe": 117020.0
+    },
+    "l_opt_mm": 190920.59999999998
+  },
+  "objective": null,
+  "gates": {
+    "gate_1_no_hard_clash": false,
+    "gate_2_connectivity": {
+      "passed": true,
+      "unserved_rows": {},
+      "disconnected": {},
+      "unreached_consumers": [],
+      "n_rows": 4,
+      "n_chw_consumers": 16,
+      "coverage": {
+        "A": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        },
+        "B": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        },
+        "C": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        },
+        "D": {
+          "cable_tray": 1.0,
+          "busway": 1.0,
+          "chw_pipe": 1.0
+        }
+      },
+      "reach_mm": 2500.0,
+      "min_coverage": 0.8,
+      "joint_tolerance_mm": 250.0
+    }
+  },
+  "secondary": {
+    "length_detail": {
+      "service_share_of_l_opt": {
+        "cable_tray": 0.4792,
+        "busway": 0.618,
+        "chw_pipe": 0.6129
+      },
+      "over_length_pct": 71.007,
+      "total_mm": 326488.0,
+      "l_opt_mm": 190920.59999999998
+    },
+    "coverage_quality": {
+      "per_service": {
+        "cable_tray": {
+          "min": 1.0,
+          "mean": 1.0
+        },
+        "busway": {
+          "min": 1.0,
+          "mean": 1.0
+        },
+        "chw_pipe": {
+          "min": 1.0,
+          "mean": 1.0
+        }
+      },
+      "rows_below_90pct": 0,
+      "n_rows": 4
+    },
+    "network_complexity": {
+      "segments_per_service": {
+        "cable_tray": 10,
+        "busway": 10,
+        "chw_pipe": 7
+      },
+      "components_per_service": {
+        "cable_tray": 1,
+        "busway": 1,
+        "chw_pipe": 1
+      },
+      "total_segments": 27
+    },
+    "clash_density": {
+      "clash_count": 26,
+      "per_100m_route": 7.9635
+    },
+    "violation_detail": {
+      "distinct_violating_rules": 2,
+      "worst_rule": "clear_height",
+      "worst_rule_count": 10,
+      "rule_counts": {
+        "clear_height": 10,
+        "tray_stack_headroom": 2
+      }
+    },
+    "extended": {
+      "achieved_clearances": {
+        "min_sprinkler_clearance_mm": {
+          "cable_tray": 3085.0,
+          "busway": null,
+          "chw_pipe": null
+        },
+        "min_pdu_chw_clearance_mm": null,
+        "min_tray_busway_separation_mm": 344.5
+      },
+      "underfloor_overhead_split": {
+        "cable_tray": {
+          "under_floor_mm": 91480.0,
+          "overhead_mm": 0.0,
+          "total_mm": 91480.0
+        },
+        "busway": {
+          "under_floor_mm": 117988.0,
+          "overhead_mm": 0.0,
+          "total_mm": 117988.0
+        },
+        "chw_pipe": {
+          "under_floor_mm": 117020.0,
+          "overhead_mm": 0.0,
+          "total_mm": 117020.0
+        }
+      },
+      "elevation_bands": {
+        "cable_tray": {
+          "in_clear_height_band_mm": 0.0,
+          "above_band_mm": 0.0,
+          "under_floor_mm": 91480.0,
+          "fraction_in_band": 0.0
+        },
+        "busway": {
+          "in_clear_height_band_mm": 0.0,
+          "above_band_mm": 0.0,
+          "under_floor_mm": 117988.0,
+          "fraction_in_band": 0.0
+        },
+        "chw_pipe": {
+          "in_clear_height_band_mm": 0.0,
+          "above_band_mm": 0.0,
+          "under_floor_mm": 117020.0,
+          "fraction_in_band": 0.0
+        }
+      },
+      "support_and_drops": {
+        "drop_count": 24,
+        "support_count": 91,
+        "drops": [
+          {
+            "eid": "1ncPAec6TBhOH$s9_aSEm3",
+            "name": "TAP-CHW-CRAH-A01",
+            "kind": "unknown",
+            "xyz": [
+              4500.0,
+              2900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0QYDhrpSH0ngNMo5FM6mde",
+            "name": "TAP-CHW-CRAH-A02",
+            "kind": "unknown",
+            "xyz": [
+              10700.0,
+              2900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0V$WCXLiL1Q9WfsPXdOgJb",
+            "name": "TAP-CHW-CRAH-A03",
+            "kind": "unknown",
+            "xyz": [
+              17700.0,
+              2900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "3sLCxGDp90VwIELHC5kAf9",
+            "name": "TAP-CHW-CRAH-B01",
+            "kind": "unknown",
+            "xyz": [
+              4500.0,
+              5850.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0u2bi67LfETvsncHkU6eqw",
+            "name": "TAP-CHW-CRAH-B02",
+            "kind": "unknown",
+            "xyz": [
+              10900.0,
+              5850.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "3I1wRRVqL45P$8n6SHnBKF",
+            "name": "TAP-CHW-CRAH-B03",
+            "kind": "unknown",
+            "xyz": [
+              17100.0,
+              5850.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0WkrFV0RL9jhmM2RDIqivu",
+            "name": "TAP-CHW-CRAH-C01",
+            "kind": "unknown",
+            "xyz": [
+              4500.0,
+              8300.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0PwmKc0LLFxAqGMg_DWnnq",
+            "name": "TAP-CHW-CRAH-C02",
+            "kind": "unknown",
+            "xyz": [
+              9300.0,
+              8300.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "1Oaa$ROcD2$Aapppj6qsU0",
+            "name": "TAP-CHW-CRAH-C03",
+            "kind": "unknown",
+            "xyz": [
+              17900.0,
+              8300.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "3jQQe7cTXAJ98sNWtui1Zm",
+            "name": "TAP-CHW-CRAH-D01",
+            "kind": "unknown",
+            "xyz": [
+              5100.000000000001,
+              10900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "2wLP1$gEHDEBIXB2kKEPIr",
+            "name": "TAP-CHW-CRAH-D02",
+            "kind": "unknown",
+            "xyz": [
+              10900.0,
+              10900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "2elmmhS8P53uRQ$muMFuun",
+            "name": "TAP-CHW-CRAH-D03",
+            "kind": "unknown",
+            "xyz": [
+              18300.0,
+              10900.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0AhkUKzQr4rOR_DNziIQEs",
+            "name": "TAP-CHW-CRAH-01",
+            "kind": "unknown",
+            "xyz": [
+              1200.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "0N5oxlRpzAiRUNjmEKXNs$",
+            "name": "TAP-CHW-CRAH-02",
+            "kind": "unknown",
+            "xyz": [
+              9600.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "1BWX9OsSXDXhITqHWGeQq9",
+            "name": "TAP-CHW-CRAH-03",
+            "kind": "unknown",
+            "xyz": [
+              17400.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "2XdNcJnObCWQWxASnH1AqC",
+            "name": "TAP-CHW-CRAH-04",
+            "kind": "unknown",
+            "xyz": [
+              25800.0,
+              450.0,
+              -128.425
+            ]
+          },
+          {
+            "eid": "391_NZ6M9AduGkGF00OpU9",
+            "name": "TAP-CT-ROW-A",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              3400.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "3tnGUSW19CIPykFDOijZIC",
+            "name": "TAP-CT-ROW-B",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              6350.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "2DD4OPkr1Cj8Pn1QC4eoM3",
+            "name": "TAP-CT-ROW-C",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              8800.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "3yKQSoWsnAI8WfjpcEfvpB",
+            "name": "TAP-CT-ROW-D",
+            "kind": "cable_tray",
+            "xyz": [
+              10000.0,
+              11350.0,
+              -48.0
+            ]
+          },
+          {
+            "eid": "21N1U4Dk90R8av9Z9zaImv",
+            "name": "TAP-BW-ROW-A",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              2500.0,
+              -237.0
+            ]
+          },
+          {
+            "eid": "1G25Jx7wP1awmmT1Vof8VW",
+            "name": "TAP-BW-ROW-B",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              5450.0,
+              -237.0
+            ]
+          },
+          {
+            "eid": "2aKLGf91TFuAgGYdjtEu3p",
+            "name": "TAP-BW-ROW-C",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              7900.0,
+              -237.0
+            ]
+          },
+          {
+            "eid": "0SYmEI_6vCLgmnnHpoGGSW",
+            "name": "TAP-BW-ROW-D",
+            "kind": "busway",
+            "xyz": [
+              10000.0,
+              10450.0,
+              -237.0
+            ]
+          }
+        ],
+        "supports": [
+          {
+            "eid": "0x7HkZcT12iOzL4B_LZqHM",
+            "name": "BW-SUP-001",
+            "kind": "unknown",
+            "xyz": [
+              120.0,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0pfc644rD2nw45UWlqOoHd",
+            "name": "BW-SUP-002",
+            "kind": "unknown",
+            "xyz": [
+              1332.35294117647,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1MW6DtUkHFzuPH_CHrXyF5",
+            "name": "BW-SUP-003",
+            "kind": "unknown",
+            "xyz": [
+              2664.70588235294,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3yT76Y55DE3OKNNKZvcjZm",
+            "name": "BW-SUP-004",
+            "kind": "unknown",
+            "xyz": [
+              3997.05882352941,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1F3vgOl$98JOa3hCpgEQ0R",
+            "name": "BW-SUP-005",
+            "kind": "unknown",
+            "xyz": [
+              5329.411764705881,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0gRZTEzGH6TP2Be1CsFCob",
+            "name": "BW-SUP-006",
+            "kind": "unknown",
+            "xyz": [
+              6661.764705882351,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2cZC7C8q919eE0ry3y_67q",
+            "name": "BW-SUP-007",
+            "kind": "unknown",
+            "xyz": [
+              7994.11764705882,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1AQOXYSQ5E4R7WmBVED6v_",
+            "name": "BW-SUP-008",
+            "kind": "unknown",
+            "xyz": [
+              9326.47058823529,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3bkyJ5LOPCigZ8lkYBnbKL",
+            "name": "BW-SUP-009",
+            "kind": "unknown",
+            "xyz": [
+              10658.823529411802,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0obs7uFH92WRQ$9d1dNBIa",
+            "name": "BW-SUP-010",
+            "kind": "unknown",
+            "xyz": [
+              11991.176470588201,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3MQgER$Oz6jwiBX1WRQDnm",
+            "name": "BW-SUP-011",
+            "kind": "unknown",
+            "xyz": [
+              13323.5294117647,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3NQxOuqS159hOCFjdQ_7tk",
+            "name": "BW-SUP-012",
+            "kind": "unknown",
+            "xyz": [
+              14655.8823529412,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1mSKLpRRv13B7mjeO7Um_z",
+            "name": "BW-SUP-013",
+            "kind": "unknown",
+            "xyz": [
+              15988.2352941176,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1Um4aSaibAbe6AsCQ1FqC2",
+            "name": "BW-SUP-014",
+            "kind": "unknown",
+            "xyz": [
+              17320.5882352941,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "21SXyGdVD9IvFdw0rjC0jS",
+            "name": "BW-SUP-015",
+            "kind": "unknown",
+            "xyz": [
+              18652.9411764706,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2gCU1vghT2lxim9EISJpb5",
+            "name": "BW-SUP-016",
+            "kind": "unknown",
+            "xyz": [
+              19985.2941176471,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1RV2Ab7d1AJQ$dX55s4bCl",
+            "name": "BW-SUP-017",
+            "kind": "unknown",
+            "xyz": [
+              21317.6470588235,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1s91TGlTTCava3YzaVeoTw",
+            "name": "BW-SUP-018",
+            "kind": "unknown",
+            "xyz": [
+              22530.0,
+              12830.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "10SvT2h8b8EuMq8D8Ri7au",
+            "name": "BW-SUP-019",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              2620.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "07Pz_HuUz2cP8F8xrhuyAJ",
+            "name": "BW-SUP-020",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              3791.25,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3guwOW4XPFuvW0TmWLnve9",
+            "name": "BW-SUP-021",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              5082.5,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3XmgkNUyL4eeEPfCkVWA9a",
+            "name": "BW-SUP-022",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              6373.75,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0CEJRs94L38hmWrnUTKXKd",
+            "name": "BW-SUP-023",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              7665.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0klVhPgwT4i8seBWFIenUA",
+            "name": "BW-SUP-024",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              8956.25,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2FLYmBs555w9ODSxfgDZ2f",
+            "name": "BW-SUP-025",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              10247.5,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2ATckJv0v8pwHFxlM5pVA9",
+            "name": "BW-SUP-026",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              11538.75,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2zaHBqmCr4Mx_tP9yk3VQZ",
+            "name": "BW-SUP-027",
+            "kind": "unknown",
+            "xyz": [
+              22650.000000000004,
+              12710.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2JovUuuIHDwBEL0d4k0Ahu",
+            "name": "BW-SUP-028",
+            "kind": "unknown",
+            "xyz": [
+              1920.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2m3TvPtWn7sOfLRfBNUHm$",
+            "name": "BW-SUP-029",
+            "kind": "unknown",
+            "xyz": [
+              3190.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2IxqVqzVL8zRKvhBg9gy8Q",
+            "name": "BW-SUP-030",
+            "kind": "unknown",
+            "xyz": [
+              4580.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1DdfMZUP92Hhw8iuGIhSvh",
+            "name": "BW-SUP-031",
+            "kind": "unknown",
+            "xyz": [
+              5970.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "02i9YljY19$h62sNCiMH0C",
+            "name": "BW-SUP-032",
+            "kind": "unknown",
+            "xyz": [
+              7360.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2fY9oyAoT0BuTfNQo9Vrb8",
+            "name": "BW-SUP-033",
+            "kind": "unknown",
+            "xyz": [
+              8750.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1YQme1Tsb3z9LQ40EHXCFo",
+            "name": "BW-SUP-034",
+            "kind": "unknown",
+            "xyz": [
+              10140.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0Ua9HdMKH5ufXuXOKCOVzx",
+            "name": "BW-SUP-035",
+            "kind": "unknown",
+            "xyz": [
+              11530.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3opIGNvM15lRdNMcAhb8zb",
+            "name": "BW-SUP-036",
+            "kind": "unknown",
+            "xyz": [
+              12920.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2l0OZUTzv3KQ0W0miTn_cd",
+            "name": "BW-SUP-037",
+            "kind": "unknown",
+            "xyz": [
+              14310.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2roy6Z3y131QaIgzqaPEAC",
+            "name": "BW-SUP-038",
+            "kind": "unknown",
+            "xyz": [
+              15700.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0zBvFOIKb1Nuk8jD707HZr",
+            "name": "BW-SUP-039",
+            "kind": "unknown",
+            "xyz": [
+              17090.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1UNi4C8TD3T8p9UNUHMxB8",
+            "name": "BW-SUP-040",
+            "kind": "unknown",
+            "xyz": [
+              18480.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3rceshod9C1RnEngPwkB2P",
+            "name": "BW-SUP-041",
+            "kind": "unknown",
+            "xyz": [
+              19870.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1CoOjbBa50WgB2DG8vyA81",
+            "name": "BW-SUP-042",
+            "kind": "unknown",
+            "xyz": [
+              21260.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3KrGuwkGT8jP956962o1Yi",
+            "name": "BW-SUP-043",
+            "kind": "unknown",
+            "xyz": [
+              22530.0,
+              10450.000000000002,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2kzNdtyXzCzh60O$bKz$Ek",
+            "name": "BW-SUP-044",
+            "kind": "unknown",
+            "xyz": [
+              1920.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3uO3lrVwzDVRkeEEJgQw2g",
+            "name": "BW-SUP-045",
+            "kind": "unknown",
+            "xyz": [
+              3190.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "1etdB9UdP29AwS0pfGcvsS",
+            "name": "BW-SUP-046",
+            "kind": "unknown",
+            "xyz": [
+              4580.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "3OUWdUR_TD19bk1xIp3PTW",
+            "name": "BW-SUP-047",
+            "kind": "unknown",
+            "xyz": [
+              5970.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2U7wCGUQfFYOFsB0FOt$a0",
+            "name": "BW-SUP-048",
+            "kind": "unknown",
+            "xyz": [
+              7360.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "0LauTt6wXF4PfQip9Vvgu_",
+            "name": "BW-SUP-049",
+            "kind": "unknown",
+            "xyz": [
+              8750.0,
+              7900.0,
+              -593.0
+            ]
+          },
+          {
+            "eid": "2WR_8KjGHEIxpekQjgyM$C",
+            "name": "BW-SUP-050",
+            "kind": "unknown",
+            "xyz": [
+              10140.0,
+              7900.0,
+              -593.0
+            ]
+          }
+        ]
+      },
+      "reconciliation": {
+        "log_present": true,
+        "log": {
+          "project": "MDC-2026-014",
+          "hall": "hall_seed005_d100",
+          "routing_strategy": "All three services routed in 565 mm under-floor plenum (z=-600..-35) because A-602 Detail 4 overhead sprinkler standoff (+3025 - 460 = +2565 mm) falls below 2600 mm minimum clear height. CT-1 and BW-1 use planar non-crossing combs (X-Y separation >= 344.5 mm) because 127+147+300=574 mm exceeds the 565 mm plenum height.",
+          "length_split_mm": {
+            "CT-1": {
+              "underfloor": 91080.0,
+              "overhead": 0.0
+            },
+            "BW-1": {
+              "underfloor": 116380.0,
+              "overhead": 0.0
+            },
+            "CHW-1": {
+              "underfloor": 117020.0,
+              "overhead": 0.0
+            }
+          },
+          "achieved_clearances_mm": {
+            "min_tray_to_busway_any_axis": 344.5,
+            "tray_top_below_access_floor_underside": 25.0,
+            "ceiling_sprinkler_to_highest_service": 3085.0,
+            "in_aisle_sprinkler_to_highest_service": 1950.0,
+            "pdu_top_to_nearest_chw": 2179.85,
+            "chw_in_pdu_1800mm_dedicated_space": false
+          },
+          "notes_reconciled": [
+            "A-101 room outline 27000 x 24000 mm with 8400 x 8400 mm NE cutout -> modelled as L-shaped polygon slabs and 6 outer walls.",
+            "A-101 structural grid 7200 mm pitch starting at 7050 mm (150 mm offset from 600 mm tile grid) -> 8 columns 600x600 mm placed at grid intersections.",
+            "A-101 cross-aisle east edge common at x=12600 mm, west edge stepped with bays (1200 mm min clear) -> applied in row bay layout.",
+            "A-101 Note 8 PDU front flush with served row front -> PDU-01..04 positioned flush with row front faces.",
+            "A-301 / A-602 vertical datums: slab -600, access floor -35..0 (35 mm panel), min clear height +2600, deflector +3025, soffit +3050 -> all enforced.",
+            "A-301 Note 3 / ANSI/TIA-942-B 8.6.2 under-floor tray top >= 20 mm below -35 mm floor panel -> CT-1 top placed at -60 mm (25 mm clear).",
+            "A-301 Note 4 structural columns run 0..3050 mm full height -> columns modelled 0..3050 mm.",
+            "A-301 Detail 3 CAC-BC roof underside +2000, width 1530, thk 55.5, in-aisle deflector +1890 -> modelled on all 4 panels and 10 in-aisle heads.",
+            "A-601 schedules: 94 racks (44 C1, 44 C2, 2 N1, 4 N2), 12 in-row CRAHs, 4 perimeter CRAHs, 4 PDUs -> all modelled with Pset_DCM_*.",
+            "A-602 pathway sections: CT-1 683x127, BW-1 128x147, CHW-1 bare OD 114.3 / insulated OD 168.3 mm -> all applied.",
+            "E-101 Note 6: >= 300 mm separation between CT-1 and BW-1 on at least one axis -> enforced everywhere (min achieved = 344.50 mm).",
+            "E-101 Note 4 / A-602: BW-1 support spacing 1500 mm max -> 91 BuswaySupport elements placed at <= 1400 mm centres.",
+            "E-101 Note 7: 1800 mm dedicated electrical space above PDUs -> zero CHW piping above or within PDU footprints.",
+            "M-101 Note 3 & 4: CHW piped to every row and all 16 CRAHs; insulated OD 168.3 mm (>= 25.4 mm insulation) used for clash envelope.",
+            "F-101 sprinkler grid: 94 ceiling heads (+3025) and 10 in-aisle heads (+1890), 460 mm standoff + NFPA 13 obstruction -> zero overhead runs."
+          ]
+        }
+      }
+    }
+  },
+  "exec_status": "ERR_CLASH",
+  "reason": "ERR_CLASH"
+}
+evaluator exit: 0

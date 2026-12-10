@@ -1,0 +1,7 @@
+task,run,trial,why it does not count
+mv-conveyance-study,opencode-plain-20261210-080005,mv-conveyance-study__huQtiJk,Vertex AI spend cap (403): no model response
+roof-deck-design,opencode-plain-20261210-080005,roof-deck-design__m2tRM9r,Vertex AI spend cap (403) cut the run off at 26 min after 47 tool calls; the stop is not the agent's
+division-26-specifications,opencode-plain-20261210-080044,division-26-specifications__z6CyLDr,Vertex AI spend cap (403) cut the run off at 33 min after 66 tool calls; the stop is not the agent's
+lv-cable-sizing,opencode-plain-20261210-080044,lv-cable-sizing__GwUDjvH,Vertex AI spend cap (403): no model response
+footing-settlement-verification,opencode-plain-20261210-092829,footing-settlement-verification__Mf6Q6Af,cancelled before the agent started (CancelledError)
+shoring-design-verification,opencode-plain-20261210-092829,shoring-design-verification__DNK9Bj9,cancelled before the agent started (CancelledError)

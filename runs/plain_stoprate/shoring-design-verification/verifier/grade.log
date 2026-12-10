@@ -1,0 +1,81 @@
+judge call failed (APIConnectionError: TimeoutError: timed out); sent again in 15 s
+{
+  "task_id": "task",
+  "judge_model": "gemini-4-carbon-judge",
+  "judge_backend": "openai",
+  "grading_method": "portable_weighted_rubric_equivalent",
+  "rubric_source": "rubrics[]",
+  "family": "rendered_rubric",
+  "score_key": "passed_score",
+  "score": 0.36065573770491804,
+  "passed_score": 0.36065573770491804,
+  "combined_score": 0.36065573770491804,
+  "weighted_points": 44.0,
+  "possible_weighted_points": 122.0,
+  "binding": [
+    {
+      "renderings": [
+        "Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+        "Thelbridge_Verification_Memo_Item048_BlockB_comments.txt"
+      ],
+      "criteria": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        29
+      ],
+      "files": [
+        "FINAL_MESSAGE.md",
+        "Thelbridge_Verification_Memo_Item048_BlockB.pdf.txt",
+        "Thelbridge_Verification_Memo_Item048_BlockB_comments.txt"
+      ],
+      "chars": 37183
+    },
+    {
+      "renderings": [
+        "Thelbridge_Verification_Memo_Item048_BlockB.pdf",
+        "Thelbridge_Verification_Memo_Item048_BlockB_style.txt",
+        "Thelbridge_Verification_Memo_Item048_BlockB_comments.txt"
+      ],
+      "criteria": [
+        28
+      ],
+      "files": [
+        "FINAL_MESSAGE.md",
+        "Thelbridge_Verification_Memo_Item048_BlockB.pdf.txt",
+        "Thelbridge_Verification_Memo_Item048_BlockB_style.txt",
+        "Thelbridge_Verification_Memo_Item048_BlockB_comments.txt"
+      ],
+      "chars": 39830
+    }
+  ],
+  "candidate_chars": 77013,
+  "primary_score": 0.36065573770491804,
+  "reward": 0.36065573770491804,
+  "candidate": "3 vendor rendering text(s) + final message"
+}

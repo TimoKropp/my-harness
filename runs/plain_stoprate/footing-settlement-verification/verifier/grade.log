@@ -1,0 +1,49 @@
+{
+  "task_id": "task",
+  "judge_model": "gemini-4-carbon-judge",
+  "judge_backend": "openai",
+  "grading_method": "portable_weighted_rubric_equivalent",
+  "rubric_source": "rubrics[]",
+  "family": "rendered_rubric",
+  "score_key": "passed_score",
+  "score": 0.3064516129032258,
+  "passed_score": 0.3064516129032258,
+  "combined_score": 0.3064516129032258,
+  "weighted_points": 19.0,
+  "possible_weighted_points": 62.0,
+  "binding": [
+    {
+      "renderings": [
+        "Thelbridge_Verification_Memo_Item051_BlockC.pdf"
+      ],
+      "criteria": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "files": [
+        "FINAL_MESSAGE.md",
+        "Thelbridge_Verification_Memo_Item051_BlockC.pdf.txt"
+      ],
+      "chars": 23251
+    }
+  ],
+  "candidate_chars": 23251,
+  "primary_score": 0.3064516129032258,
+  "reward": 0.3064516129032258,
+  "candidate": "1 vendor rendering text(s) + final message"
+}

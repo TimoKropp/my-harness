@@ -1,0 +1,430 @@
+Birchwood Village Expansion Program — Package A  |  Verification Register Item 051  |  Page 1 of 6
+THELBRIDGE PROJECT MANAGEMENT SERVICES
+500 South High Street, Suite 720, Columbus, OH 43215  |  (614) 555-0125  |  thelbridgepm.com
+VERIFICATION MEMORANDUM
+To:
+Adrian Vance, Project Engineer (Structural/Geotechnical), Thelbridge Project 
+Management Services
+From:
+Rahul Nimkar, Geotechnical Reviewer, Thelbridge Project Management Services
+Cc:
+Rachel Marlbeck, University Program Director, Thornbury State University (Owner)
+Date:
+07/20/2026
+Subject:
+Birchwood Village Expansion Program — Package A | Verification Register Item 
+051: Block C Spread Footings — Long-Term Clay Consolidation Settlement and 
+Monitoring Correlation (Disposition: NOT VERIFIED)
+1.  PURPOSE
+This Verification Memorandum documents the independent geotechnical design review of 
+Item 051 on the Thelbridge Review Comment and Verification Register — Package A (last 
+updated 07/15/2026), assigned to Rahul Nimkar (Geotechnical Reviewer) and due 07/20/2026, 
+two days prior to the 07/22/2026 Level-3 concrete placement hold-point.
+Item 051 requires verification of the Block C spread-footing foundations for long-term 
+consolidation settlement of the underlying 18-ft-thick compressible CL clay stratum (El. 738.0 
+to El. 720.0; Cc = 0.28, e0 = 0.92, σ'p = 1,900 psf) under the design mid-layer stress increase 
+(Δσ = 900 psf). Specifically, this review determines whether Structural Engineer of Record 
+(EOR) Calculation CB-GEO-007 (Rev.0, 09/30/2025) is complete and reconciled against 
+project settlement tolerances (1.0 in maximum total; 0.5 in maximum differential), correlates 
+the analytical prediction with the Block C field settlement monitoring record (latest reading 
+-0.61 in cumulative on 06/26/2026), establishes the register disposition, and identifies the 
+deliverables and responsible parties required before Item 051 can be closed.
+2.  DOCUMENTS REVIEWED
+1.  Thelbridge Review Comment and Verification Register — Package A 
+(Thelbridge_Verification_Register_PkgA.xlsx), Thelbridge Project Management Services, 
+opened 05/12/2025, last updated 07/15/2026 (Cover, Register Items 041 and 051, Reviewer 
+Assignments, Reference Values, and Schedule).
+2.  Geotechnical Investigation Report — Birchwood Village Expansion Program, Package A, 
+Report No. KGI-2024-0417, Rev.2, Kelbrook Geotechnical, Inc. (Alden Roscombe, PE), 
+dated 02/14/2025.
+3.  Appendix A — Boring Logs and Groundwater Monitoring Record (Borings B-01 through 
+B-09), Kelbrook Project No. KGI-2024-0417, Kelbrook Geotechnical, Inc. (Thomas Kilbray), 
+boring logs dated 11/2024, monitoring rounds 1–19 through 06/28/2026, compiled 
+06/30/2026.
+4.  Laboratory Consolidation Test Report — ASTM D2435, Report No. VMT-2025-0109-CON, 
+Rev.0, Vantree Materials Testing, LLC (Talia Brennard, PE), dated 01/09/2025 (undisturbed 
+Shelby-tube samples B-06 U3 and B-08 U2).
+5.  Geotechnical Laboratory Index Test Data — Package A, Project No. VMT-2024-0917-PkgA-
+INDEX, Vantree Materials Testing, LLC (Talia Brennard, PE), dated 01/09/2025.
+6.  Design Calculation Sheet CB-GEO-007 — Block C Spread Footing Settlement, Rev.0, 
+Calloway Braddock Structural Engineers, LLC (prepared by Gregory Nash, PE; checked by 
+M. Halbrook, PE), dated 09/30/2025.
+
+Birchwood Village Expansion Program — Package A  |  Verification Register Item 051  |  Page 2 of 6
+7.  Design Basis Memorandum — Birchwood Village Expansion, Package A, Document No. CB-
+DBM-001, Rev.2, Calloway Braddock Structural Engineers, LLC (Gregory Nash, PE), dated 
+11/14/2025.
+8.  Project Specification Section 31 20 00 — Earth Moving, Rev.3, Calloway Braddock 
+Structural Engineers, LLC (Gregory Nash, PE), dated 03/06/2026.
+9.  Structural Drawings S-101 (Foundation Plan — Blocks A / B / C, Rev.4) and S-201 
+(Foundation Sections and Details, Rev.4), Calloway Braddock Structural Engineers, LLC 
+(Gregory Nash, PE), issued 05/29/2026.
+10. Settlement Monitoring Records — Block C Spread Footings (SM-BLKC-2026-Rev14.xlsx), 
+Rowan Bay Constructors, Inc. (Dennis Halloran, PLS; custodian Marcus Whitfield), Rounds 
+1–15 covering 12/12/2025 through 06/26/2026.
+11. Program and Hold-Point Records: Owner Verification Directive (Rachel Marlbeck email, 
+07/06/2026); Monthly Progress Report No. 14 — June 2026 (Thelbridge, 07/06/2026); 
+Progress Meeting Minutes No. 26 (Thelbridge, meeting 07/09/2026, issued 07/10/2026).
+3.  BASIS OF REVIEW
+3.1  Kelbrook Geotechnical Investigation Report KGI-2024-0417 Rev.2 (02/14/2025): 
+Executive Summary Recommendation 1 (p. 6) and Section 9.1 (pp. 16–17) mandate that 
+consolidation settlement of the compressible CL clay (El. 738.0 to El. 720.0) under Block C 
+column-load stress increases at mid-depth be explicitly computed by the EOR using the 
+Table 5-1 parameters and reconciled against project settlement tolerances; if tolerances 
+are exceeded, footing sizes must be adjusted, footings combined into a mat, or deep 
+foundations considered. Section 5.2 (pp. 11–12) and Section 8.1 (pp. 14–15) establish that 
+because σ'p (1,900 psf) exceeds σ'0 (1,850 psf) by only ~50 psf (OCR = 1.03), the clay is 
+essentially normally consolidated and any net stress increase q > ~50 psf produces virgin 
+compression along Cc = 0.28 governed by Sc = [Cc · H / (1 + e0)] · log10[(σ'0 + q) / σ'0].
+3.2  Design Basis Memorandum CB-DBM-001 Rev.2 (11/14/2025): Section 7.3 (p. 8) 
+designates clay settlement beneath Block C spread footings as a serviceability limit 
+checked in CB-GEO-007 against Specification Section 31 20 00 Article 3.6 tolerances (1.0 
+in total, 0.5 in differential). Section 9 (p. 9) and Section 10 (p. 10) establish that KGI-2024-
+0417 Rev.2 governs all soil parameters and subordinate calculations must demonstrate 
+compliance.
+3.3  Specification Section 31 20 00 Rev.3 — Earth Moving (03/06/2026), Article 3.6 (p. 
+5): Article 3.6.A fixes maximum allowable foundation settlement at 1.0 in total and 0.5 in 
+differential over 30 ft. Article 3.6.B requires that where predicted or monitored settlements 
+exceed Article 3.6.A tolerances, the Structural Engineer of Record shall be notified in 
+writing and no additional load shall be applied until a written disposition is issued. Article 
+3.6.C requires immediate reporting when cumulative settlement approaches either 
+tolerance.
+3.4  Serviceability Distortion Criterion & Thelbridge Verification Basis: Calculation CB-
+GEO-007 (Cover, Sheet 3) also carries an angular distortion limit of 1/500 (AISC Design 
+Guide 3 / Bjerrum limits; Owner's Basis of Design). Per the Package A Verification Register 
+(COVER tab) and Owner Directive (07/06/2026), design verification reviews issue a 
+disposition of VERIFIED, VERIFIED WITH COMMENT, or NOT VERIFIED, and no 
+permanent work may proceed past a hold-point without written verification.
+4.  FINDINGS
+4.1  Subsurface Profile, Groundwater Regime, and Clay Consolidation Parameters 
+Confirmed Consistent Across Project Record. Boring B-09 at the center of Block C (ground 
+El. 749.9 ft; Appendix A, p. 12) and KGI-2024-0417 Rev.2 (Table 6-1, p. 12) establish a uniform 
+three-stratum profile beneath Block C: Stratum 1 upper sand (SP-SM, γ = 118 pcf) from grade 
+
+Birchwood Village Expansion Program — Package A  |  Verification Register Item 051  |  Page 3 of 6
+(El. 750.0) to El. 738.0; Stratum 2 normally-consolidated lean clay aquitard (CL, γ = 120 pcf) 
+from El. 738.0 to El. 720.0 (thickness H = 18.0 ft = 216 in, double-drained top and bottom, 
+Hdr = 9.0 ft); and Stratum 3 very dense sand and gravel confined aquifer (SW-GW, γ = 130 
+pcf, SPT refusal) below El. 720.0. Across 19 monitoring rounds from 11/22/2024 through 
+06/28/2026 (Appendix A, Table 4-1, pp. 13–14), shallow standpipes P-01, P-03, and P-09 (Block 
+C) remained within El. 741.6–742.4 ft (design water table El. 742.0 ft) and deep piezometers 
+P-04 and P-08 remained within El. 737.7–738.3 ft (confined head El. 738.0 ft). ASTM D2435 
+testing on undisturbed samples B-06 U3 and B-08 U2 (VMT-2025-0109-CON, Sheets B-06 U3, 
+B-08 U2, and Summary — Design Params; KGI-2024-0417 Rev.2, Table 5-1, p. 11) provides 
+consistent controlling parameters: Cc = 0.28 (0.280 and 0.281 measured), Cr = 0.045, e0 = 
+0.92, σ'0 = 1,850 psf at mid-depth (El. 729.0), σ'p = 1,900 psf (OCR = 1.03), and virgin-range 
+coefficient of consolidation cv = 4.3 to 4.5 × 10⁻⁴ cm²/s (mean 4.4 × 10⁻⁴ cm²/s ≈ 0.0409 
+ft²/day; B-06 U3 reported as 0.042 ft²/day).
+4.2  Calculation CB-GEO-007 Omitted Long-Term Clay Consolidation Settlement 
+Entirely. In CB-GEO-007 (dated 09/30/2025), Sheet 2 (INPUT, rows R11–R12 and R39–R41) 
+and Sheet 5 (Inputs, rows R06–R19) accurately transcribe all Stratum 2 consolidation 
+parameters from VMT-2025-0109-CON and establish the combined service-load stress increase 
+at mid-depth of the clay (El. 729.0) beneath interior footings as Δσ = 900 psf via 
+Boussinesq/Newmark superposition of four adjacent footings. However, on Sheet 4 
+(Consolidation, rows R06–R15), every input parameter and the result cell are left blank 
+('—'), and cell A15 explicitly states: "Not computed. Serviceability taken from the immediate 
+settlement result on Sheet 3." Sheet 5 cell A21 similarly defers serviceability to Sheet 3. Sheet 
+3 (Schmertmann, rows R18–R70) computes only short-term elastic settlement (C2 = 1.00 at t = 
+0.1 yr), yielding Si = 0.70 in (F-C12) to 0.90 in (F-C6) and maximum differential ΔSi = 0.20 in, 
+and concludes that Block C serviceability is "SATISFACTORY." In addition, Sheet 3 (rows R20–
+R22) assigns Stratum 1 sand modulus (Es = 130 tsf) down to 5.25 ft below footing base (El. 
+740.5) even though Sheet 2 (rows R06–R07) places top of clay at El. 738.0 (only 2.5 ft below 
+footing base), and models the underlying clay (5.25–21.0 ft) with an undrained modulus Eu = 
+150 tsf rather than evaluating drained consolidation. Relying solely on an immediate elastic 
+check directly violates KGI-2024-0417 Rev.2 (Executive Summary Rec. 1, p. 6; §8.1, pp. 14–15; 
+§9.1, pp. 16–17) and CB-DBM-001 Rev.2 (§7.3, p. 8).
+4.3  Independent Consolidation Calculation Shows Primary Consolidation Alone 
+Exceeds Tolerance by More Than Fivefold. Applying the controlling parameters from 
+KGI-2024-0417 Rev.2 (§8.1, pp. 14–15) and VMT-2025-0109-CON (Summary sheet) with Δσ = 
+900 psf at mid-depth (CB-GEO-007 Sheet 2, R12; Sheet 5, R19), the final vertical effective 
+stress is σ'f = σ'0 + Δσ = 1,850 + 900 = 2,750 psf, exceeding σ'p = 1,900 psf by 850 psf 
+(+44.7%) and placing the clay squarely in virgin compression:
+Method / 
+Component
+Governing Equation & Working
+Computed
+(in)
+Tolerance
+Ratio / 
+Status
+1. Primary 
+Consolidation Sc
+(KGI §8.1 NC 
+formula)
+Sc = [Cc · H / (1 + e0)] · log10[(σ'0 + 
+Δσ) / σ'0]
+= (0.28 × 216 / 1.92) · log10(2,750 / 
+1,850)
+= 31.50 × 0.17216
+5.42
+1.00 in
+total
+5.42× 
+(EXCEEDS)
+2. Primary 
+Consolidation Sc
+(Split Cr to σ'p + Cc 
+above σ'p)
+Cr branch: (0.045×216 / 1.92) · 
+log10(1,900 / 1,850) = 0.059 in
+Cc branch: (0.28×216 / 1.92) · 
+log10(2,750 / 1,900) = 5.058 in
+5.12
+1.00 in
+total
+5.12× 
+(EXCEEDS)
+
+Birchwood Village Expansion Program — Package A  |  Verification Register Item 051  |  Page 4 of 6
+Method / 
+Component
+Governing Equation & Working
+Computed
+(in)
+Tolerance
+Ratio / 
+Status
+3. Immediate 
+Settlement Si
+(CB-GEO-007 Sheet 
+3, F-C6)
+Schmertmann (1978), t = 0.1 yr, Δq = 
+3,730 psf (1.865 tsf),
+C1 = 0.86, C2 = 1.00, Σ(Iz·Δz/Es) = 
+0.04681 ft/tsf
+0.90
+1.00 in
+total
+0.90× 
+(Immediate 
+only)
+4. Combined Total 
+Settlement
+(Si + Sc, interior F-
+C6)
+0.90 in + 5.12 to 5.42 in
+(Even excluding clay Eu distortion in 
+Si, Sc ≥ 5.12 in)
+6.02 – 6.32
+1.00 in
+total
+6.0–6.3× 
+(EXCEEDS)
+5. Differential 
+Settlement ΔS
+(Interior vs. 
+edge/corner)
+Outer footings at Δσ ≈ 225–450 psf 
+give Sc ≈ 1.26–2.98 in
+(KGI Table 8-1) vs. interior Sc = 5.12–
+5.42 in
+≈ 2.1 – 4.2
+0.50 in diff.
+(1/500 
+dist.)
+4.2–8.4× 
+(EXCEEDS)
+As an independent cross-check, KGI-2024-0417 Rev.2 Table 8-1 (p. 15) reports Sc = 3.8 in at q 
+= 600 psf and Sc = 5.9 in at q = 1,000 psf, confirming Sc = 5.42 in at Δσ = 900 psf. Even with 
+the small recompression margin to σ'p = 1,900 psf credited (5.12 in), primary consolidation 
+alone exceeds the 1.0 in limit of Spec 31 20 00 Article 3.6.A by more than fivefold, and implied 
+differential settlement across 24–26 ft bays (2.1 to 4.2 in, or ~1/140 to 1/70 angular distortion) 
+exceeds both the 0.5 in differential tolerance and the 1/500 distortion criterion.
+4.4  Time-Rate Analysis and Field Settlement Monitoring (SM-BLKC-2026-Rev14.xlsx) 
+Confirm Active, Accelerating Early-Stage Consolidation. Survey monitoring of 12 brass 
+pins (MP-1 through MP-12) on Block C pedestals from baseline 12/12/2025 through Round 15 
+on 06/26/2026 (196 days elapsed; Settlement_Monitoring_BlockC.xlsx, Cover, Readings, Trend 
+Chart, Notes) closed within 0.004 ft √K on primary benchmark BM-SITE-A1 in all 15 rounds 
+(check recovery to BM-SITE-A2 within 0.003 ft). By 06/26/2026, cumulative settlement ranged 
+from -0.31 in (MP-12, SE corner) to -0.61 in (MP-7, interior footing FTG-C7), with MP-6 
+(FTG-C6) at -0.58 in, MP-4 at -0.55 in, and MP-8 at -0.54 in; maximum observed differential 
+was 0.30 in overall (MP-7 vs. MP-12) and 0.23 in between adjacent columns (MP-7 vs. MP-3; 
+MP-8 vs. MP-12). Although not yet at 1.0 in / 0.5 in, MP-7 has already reached 61% of the 1.0 
+in tolerance and the settlement rate has more than doubled without stabilizing (Trend 
+Chart annotation: "Slope increasing... Curvature is downward (concave). Curve has not 
+entered a decelerating phase"):
+Monitoring Period (14-
+day rounds)
+Staged Structure Loading 
+(Notes Sheet)
+MP-7 
+Increment
+MP-7 Rate 
+(in/day)
+Cumulative 
+MP-7
+12/12/2025 – 01/23/2026 
+(Rds 1–4)
+Footings backfilled; L1 col. 
+& L2 framing begin
+-0.03 in/rd
+-0.0021
+-0.09 in (at 
+01/23)
+01/23/2026 – 04/17/2026 
+(Rds 5–10)
+L1/L2 framing; L2 CMU, L3 
+framing & roof steel
+-0.03 to 
+-0.04 in/rd
+-0.0021 to 
+-0.0029
+-0.32 in (at 
+04/17)
+04/17/2026 – 05/15/2026 
+(Rds 11–12)
+L2 CMU, L3 framing, roof 
+steel continuing
+-0.05 in/rd
+-0.0036
+-0.42 in (at 
+05/15)
+05/15/2026 – 06/12/2026 
+(Rds 13–14)
+Podium slab-on-grade 
+concrete placed (06/2026)
+-0.06 in/rd
+-0.0043
+-0.54 in (at 
+06/12)
+06/12/2026 – 06/26/2026 
+(Rd 15)
+Post-podium SOG; L3 pour 
+& live loads pending
+-0.07 in/rd
+-0.0050
+-0.61 in (at 
+06/26)
+Correlating field observations with Terzaghi 1D consolidation theory using double drainage 
+(Hdr = H/2 = 9.0 ft) and virgin cv = 4.4 × 10⁻⁴ cm²/s (0.0409 ft²/day; mean of B-06 U3 and 
+
+Birchwood Village Expansion Program — Package A  |  Verification Register Item 051  |  Page 5 of 6
+B-08 U2 in VMT-2025-0109-CON): time to 50% consolidation (Tv = 0.197) is t50 = 0.197 × 9.0² 
+/ 0.0409 ≈ 390 days (1.07 years) (1.04 yr at cv = 0.042 ft²/day), and time to 90% 
+consolidation (Tv = 0.848) is t90 ≈ 1,679 days (4.6 years) (4.5 yr at 0.042 ft²/day). Over the 
+196 days (0.54 yr) since 12/12/2025, even under full instantaneous load Tv = 0.0409 × 196 / 
+81 = 0.099 gives U ≈ √(4Tv/π) = 35.5% (and substantially less under ramped dead loading, 
+with Level-3 concrete and occupancy live loads still unapplied). Thus, the -0.61 in observed to 
+date represents only early-stage consolidation along the path toward 5.12–5.42 in ultimate clay 
+compression; at the latest -0.0050 in/day rate alone, MP-7 would cross 1.0 in in ~78 days (~11 
+weeks) even without additional loads.
+4.5  Drawing and Calculation Coordination Discrepancy (S-201 Rev.4 vs. CB-GEO-007 
+and Monitoring Log). Detail 3/S-201 on Structural Drawing S-201 Rev.4 (issued 05/29/2026) 
+depicts a typical Block C interior spread footing of 7'-6" × 7'-6" × 2'-0" with underside at El. 
+746.0 ft (and CB-DBM-001 Rev.2 §9, p. 9 notes El. 748 ± 2 ft), whereas CB-GEO-007 Sheet 2 
+(citing S-101 Rev.2) and the as-built Settlement_Monitoring_BlockC.xlsx log (Sheet 2) record 
+Block C footings of 8.5 × 8.5 ft, 9.5 × 9.5 ft, and 10.5 × 10.5 ft founded at El. 740.5 ft. The 
+revised calculation and issued-for-construction details must be reconciled.
+5.  CONCLUSION AND RECOMMENDATION
+Determination and Register Disposition: Item 051 is NOT VERIFIED. Calculation CB-
+GEO-007 (Rev.0, 09/30/2025) omitted the required one-dimensional consolidation analysis of 
+Stratum 2 CL clay (Sheet 4 left blank). Independent verification using the governing project 
+parameters yields 5.12 to 5.42 in of primary clay consolidation settlement alone (6.02 to 
+6.32 in combined with immediate elastic settlement), with implied differential settlements of 
+2.1 to 4.2 in — violating Specification Section 31 20 00 Article 3.6.A tolerances (1.0 in total / 
+0.5 in differential). Active field monitoring confirms accelerating early-stage settlement (-0.61 
+in at MP-7 on 06/26/2026, -0.07 in in the latest 14-day round) consistent with t50 ≈ 1.07 yr and 
+t90 ≈ 4.6 yr. Item 051 cannot be closed on 07/20/2026 and must remain Open on the 
+Package A Verification Register.
+Hold-Point and Contractual Load Restriction: Because predicted consolidation settlement 
+exceeds Specification Section 31 20 00 Article 3.6.A tolerances, Article 3.6.B governs: the 
+Structural Engineer of Record must be notified in writing and no additional structural or 
+superimposed load may be applied to the Block C foundations until a written 
+disposition is issued and verified. While the 07/22/2026 Level-3 placement hold-point 
+directly concerns the Block A/B Level-3 pour (conditioned on Items 052, 053, 057, 050, and 
+055 per Register Schedule), no placement, transfer load, or construction surcharge bearing on 
+Block C footings may proceed under Article 3.6.B prior to EOR written disposition and 
+Thelbridge verification.
+Actions and Deliverables Required Before Item 051 Can Be Closed:
+#
+Required 
+Deliverable / Action
+Responsible Party
+Governing Basis & Scope
+1
+Written Article 3.6.B 
+Notice & Block C 
+Load Hold
+Adrian Vance, 
+PE/PM
+(Thelbridge) — issue 
+on 07/20/2026
+Notify EOR (G. Nash, PE) and GC (S. Kendrow) in 
+writing that predicted Block C settlement exceeds 
+Spec 31 20 00 Art. 3.6.A; enforce Art. 3.6.B 
+prohibition on additional Block C load.
+2
+Revised, PE-Sealed 
+Calculation CB-
+GEO-007 Rev.1
+Gregory Nash, PE
+(Calloway Braddock 
+— EOR)
+Complete Sheet 4 clay consolidation (Sc, Si+Sc, 
+differential across all 12 footings) using KGI-2024-
+0417 Rev.2 & VMT-2025-0109-CON parameters; 
+include time-rate curve correlated to SM-
+BLKC-2026; reconcile S-201 Detail 3/S-201 vs. as-
+built dimensions and elevations.
+
+Birchwood Village Expansion Program — Package A  |  Verification Register Item 051  |  Page 6 of 6
+#
+Required 
+Deliverable / Action
+Responsible Party
+Governing Basis & Scope
+3
+Written Engineering 
+Disposition & 
+Remediation Design
+Gregory Nash, PE
+(Calloway Braddock 
+— EOR)
+Per Spec 31 20 00 Art. 3.6.B & KGI §9.1: issue 
+formal written disposition and remedial design 
+(e.g., underpinning or micropiles to Stratum 3 SW-
+GW below El. 720.0, combined mat/footing redesign 
+if feasible, or verified structural/finish 
+accommodation) with revised S-101/S-201 drawings 
+if physical work is required.
+4
+Geotechnical Review 
+& Written 
+Concurrence
+Alden Roscombe, PE
+(Kelbrook 
+Geotechnical)
+Review and concur in writing with EOR's revised 
+consolidation calculation, time-rate projection, and 
+foundation remediation or underpinning design 
+against KGI-2024-0417 Rev.2.
+5
+Load Suspension & 
+Continued 
+Settlement 
+Monitoring
+Steven Kendrow / 
+Marcus Whitfield
+(Rowan Bay 
+Constructors)
+Suspend additional loading over Block C per Art. 
+3.6.B until EOR disposition is verified. Continue SM-
+BLKC-2026 monitoring (MP-1–MP-12) at ≤14-day 
+intervals (weekly during any remediation) and 
+report immediately if approaching 1.0 in / 0.5 in per 
+Art. 3.6.C.
+6
+Supplemental 
+Verification & 
+Register Closeout
+Rahul Nimkar & 
+Adrian Vance
+(Thelbridge)
+Verify deliverables 2–5 against KGI-2024-0417 
+Rev.2, CB-DBM-001 Rev.2, and Spec 31 20 00; issue 
+closeout verification memo to transition Item 051 
+from NOT VERIFIED / Open to Closed.
+Rahul Nimkar
+Geotechnical Reviewer
+Thelbridge Project Management Services - Owner's Representative
+07/20/2026

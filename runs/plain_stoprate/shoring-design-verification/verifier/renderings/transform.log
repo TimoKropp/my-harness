@@ -1,0 +1,13 @@
+== docx_to_pdf: /app/files/Thelbridge_Verification_Memo_Item048_BlockB.docx -> Thelbridge_Verification_Memo_Item048_BlockB.pdf
+== source VGhlbGJyaWRnZV9WZXJpZmljYXRpb25fTWVtb19JdGVtMDQ4X0Jsb2NrQi5kb2N4 for Thelbridge_Verification_Memo_Item048_BlockB.pdf
+OK: docx_to_pdf | /tmp/tmp.viq3BcxGoy/Thelbridge_Verification_Memo_Item048_BlockB.docx -> /logs/verifier/renderings/Thelbridge_Verification_Memo_Item048_BlockB.pdf (229,973 bytes)
+== status 0 for Thelbridge_Verification_Memo_Item048_BlockB.pdf
+== docx_to_comments_and_changes: /app/files/Thelbridge_Verification_Memo_Item048_BlockB.docx -> Thelbridge_Verification_Memo_Item048_BlockB_comments.txt
+== source VGhlbGJyaWRnZV9WZXJpZmljYXRpb25fTWVtb19JdGVtMDQ4X0Jsb2NrQi5kb2N4 for Thelbridge_Verification_Memo_Item048_BlockB_comments.txt
+== status 0 for Thelbridge_Verification_Memo_Item048_BlockB_comments.txt
+== docx_to_style_metadata: /app/files/Thelbridge_Verification_Memo_Item048_BlockB.docx -> Thelbridge_Verification_Memo_Item048_BlockB_style.txt
+== source VGhlbGJyaWRnZV9WZXJpZmljYXRpb25fTWVtb19JdGVtMDQ4X0Jsb2NrQi5kb2N4 for Thelbridge_Verification_Memo_Item048_BlockB_style.txt
+== status 0 for Thelbridge_Verification_Memo_Item048_BlockB_style.txt
+/usr/local/lib/python3.13/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+OK: pdf_to_text | /logs/verifier/renderings/Thelbridge_Verification_Memo_Item048_BlockB.pdf -> /logs/verifier/renderings/Thelbridge_Verification_Memo_Item048_BlockB.pdf.txt (29,599 chars)

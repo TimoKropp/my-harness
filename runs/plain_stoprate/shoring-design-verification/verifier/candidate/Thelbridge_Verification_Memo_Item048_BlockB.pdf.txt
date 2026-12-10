@@ -1,0 +1,463 @@
+THELBRIDGE PROJECT MANAGEMENT SERVICES
+500 South High Street, Suite 720, Columbus, OH 43215  |  (614) 555-0125  |  thelbridgepm.com
+VERIFICATION MEMORANDUM
+To:
+Rachel Marlbeck, University Program Director — Thornbury State University 
+(Office of Capital Programs)
+From:
+Adrian Vance, Project Engineer (Structural/Geotechnical) — Thelbridge Project 
+Management Services
+Date:
+07/20/2026
+Subject:
+Package A Verification Register Item 048 — Block B Plant-Room Support of 
+Excavation (Submittal 31-SH-B Rev.1 as Supplemented by Rev.2 / KE-
+L-2026-0713) — NOT VERIFIED
+1.  PURPOSE
+This memorandum presents Thelbridge Project Management Services' independent technical 
+verification of Thelbridge Review Comment and Verification Register — Package A Item 048 (due 
+07/20/2026), which is a governing prerequisite to the Block B plant-room excavation scheduled by 
+Rowan Bay Constructors, Inc. for 08/10/2026. Item 048 covers the delegated temporary support of 
+excavation (SOE) design prepared by Kesterline Engineering, PC for the 68 ft × 44 ft Block B plant-
+room pit (working grade El. 750.0 ft to subgrade El. 726.0 ft, exposed height H = 24.0 ft), 
+submitted under Submittal 31-SH-B Rev.1 (sealed 06/11/2026) and supplemented by Rev.2 under 
+Kesterline letter KE-L-2026-0713 (sealed 07/13/2026). This review verifies the current design 
+revision against logged site groundwater and subsurface conditions and the Package A project 
+record, determines which design checks can be carried forward and which cannot, evaluates 
+impacts on permanent Block B work already constructed, identifies deliverables required prior to 
+excavation, and establishes the Item 048 disposition and its effect on the 08/10/2026 excavation 
+start.
+2.  DOCUMENTS REVIEWED
+•  Kesterline Engineering, PC — Submittal 31-SH-B Rev.2 Supplement (Letter Ref. KE-L-2026-
+0713), sealed by Byron A. Halvard, PE, dated 07/13/2026.
+•  Kesterline Engineering, PC — Submittal 31-SH-B Rev.1, Support of Excavation Design 
+Calculations, Block B Plant-Room Excavation, Rev.0 sealed 07/29/2025; Rev.1 sealed 06/11/2026.
+•  Rowan Bay Constructors, Inc. / Kesterline Engineering, PC — Submittal 31-DW-A Rev.1, 
+Dewatering and Groundwater Control Plan, dated 06/04/2025 (EOR reviewed 06/12/2025).
+•  Kelbrook Geotechnical, Inc. — Geotechnical Investigation Report, Birchwood Village 
+Expansion Program, Package A (Report No. KGI-2024-0417 Rev.2), dated 02/14/2025.
+•  Kelbrook Geotechnical, Inc. — Appendix A: Boring Logs and Groundwater Monitoring 
+Record (Borings B-01 through B-09), logs 11/2024; 19 monitoring rounds 11/22/2024–06/28/2026; 
+compilation issued 06/30/2026.
+•  Kelbrook Geotechnical, Inc. — Field Observation Report, Excavation and Groundwater 
+(Report No. KGI-FO-2026-0528), observation period 07/2025–05/2026; issued 05/28/2026.
+•  Vantree Materials Testing, LLC — Geotechnical Laboratory Index Test Data (VMT-2024-
+0917-PkgA-INDEX) and ASTM D2435 Consolidation Test Report (VMT-2025-0109-CON), 
+dated 01/09/2025.
+•  Calloway Braddock Structural Engineers, LLC — Design Basis Memorandum (CB-DBM-001 
+Rev.2), sealed 11/14/2025; and Specification Section 31 20 00 — Earth Moving (Rev.3), dated 
+03/06/2026.
+•  Calloway Braddock Structural Engineers, LLC — Structural Drawings & Calculations: Sheet 
+S-101 Rev.4 (05/29/2026), Sheet S-102 Rev.2 (12/12/2025), Sheet S-201 Rev.4 (05/29/2026), Calc. CB-
+STR-011 (12/05/2025), and Calc. CB-GEO-004 (08/22/2025).
+•  Keil & Draycott Architects, LLC — Sheet A-501 Rev.3 (Below-Grade Waterproofing Details, 
+w/ Submittal 07-WP-A), dated 01/16/2026.
+
+•  Rowan Bay Constructors, Inc. — Construction Field Records: Fill Placement Records Block B 
+(RB-FPR-BB-2025, 10/06–11/02/2025), Pile Installation Records Block B (RBC-BB-PIR-2025, 11/06–
+11/21/2025), and Daily Field Reports Nos. 141–145 (06/28–07/02/2026).
+•  Thelbridge Project Management Services — Program & Verification Records: Pre-Pour 
+Reinforcement and Cover Inspection Sheet (TPM-PP-2026-07, 07/13/2026), Verification Register — 
+Package A (updated 07/15/2026), Submittal Register & RFI Log (updated 07/13/2026), Monthly 
+Progress Report No. 14 (07/06/2026), Progress Meeting Minutes No. 26 (07/10/2026), and Owner 
+Verification Directive (07/06/2026).
+3.  BASIS OF REVIEW
+This verification is conducted under the contractual hold-point framework established by the 
+Owner's 07/06/2026 Verification Directive, Progress Meeting Minutes No. 26 (§26.5.2), and the 
+Package A Verification Register (Schedule Item 4), under which no mobilization or excavation for 
+the Block B plant room may proceed until Thelbridge issues written verification closing Item 048 
+(along with Item 049 and the groundwater component of Item 056). Technical compliance is 
+evaluated against the following governing requirements:
+•  Governing Codes & Structural Design Basis (CB-DBM-001 Rev.2, §§1–3, 5.3, 6.2, 7.1–7.2, 9): 
+Ohio Building Code (2024 OBC / IBC 2021), ASCE 7-16 §2.3.1(6)–(7), and AISC 360-16 Ch. F (Fb = 
+0.60 Fy). DBM §6.2 mandates that permanent loads counteracting uplift, sliding, overturning, or base 
+heave be factored at 0.9D with an explicit minimum factor of safety of 1.5. DBM §9 stipulates that 
+KGI-2024-0417 Rev.2 controls all soil and groundwater parameters where any conflict arises.
+•  Logged Subsurface & Groundwater Regime (KGI-2024-0417 Rev.2, §§5–8; Boring Logs B-01–
+B-09; KGI-FO-2026-0528): Stratum 1 (Upper SP-SM Sand / Block B engineered fill, El. 750.0 to 
+738.0, γ = 118 pcf); Stratum 2 (normally-consolidated CL clay aquitard, El. 738.0 to 720.0, 18 ft thick, 
+γ = 120 pcf, k ≈ 10⁻⁸ cm/s, Su = 900–1,100 psf per §6.3, Cc = 0.28, e0 = 0.92, σ'0 = 1,850 psf, σ'p = 
+1,900 psf); Stratum 3 (dense SW-GW sand and gravel confined aquifer below El. 720.0, γ = 130 pcf, 
+SPT refusal N ≥ 50/6 in). Shallow phreatic water table is El. 742.0 (measured El. 741.6–742.4) and 
+deep confined piezometric head is El. 738.0 (measured El. 737.7–738.3 across 19 rounds through 
+06/28/2026).
+•  Aquitard Preservation & Dewatering Integration (KGI-2024-0417 Rev.2, §§8.2, 9.4, 9.6; 
+Submittal 31-DW-A Rev.1, §§1.2, 4.1–4.2): Base heave of the 6.0-ft clay plug (El. 726.0 to El. 
+720.0) must be resolved against the El. 738.0 confined head. Per §9.6, the aquitard behavior of the CL 
+clay must be preserved and any element penetrating the clay must be sealed so as not to short-circuit 
+the aquifer. Per §9.4, §9.6, and 31-DW-A §1.2, Block B requires a separately-sealed dewatering/relief-
+well design with Ohio EPA NPDES permitting integrated with the shoring package.
+•  Sheet-Pile, Anchor & Settlement Standards (Rev.1 §1.4; FHWA-IF-99-015; PTI DC35.1; Spec 
+31 20 00 Rev.3 §3.6): Anchored bulkhead equilibrium per U.S. Steel Sheet Piling Design Manual / 
+USACE EM 1110-2-2504; tieback bond capacity and proof testing per FHWA-IF-99-015; and 
+protection of built permanent Block B structures against movement exceeding Spec 31 20 00 §3.6 
+tolerances (1.0 in total, 0.5 in differential) and against loss of buoyancy or waterproofing integrity 
+(S-101 Rev.4, S-102 Rev.2, S-201 Rev.4, A-501 Rev.3, CB-STR-011).
+4.  FINDINGS
+Finding 1 — Logged Groundwater & Stratigraphy Confirmed; Relief-Well Design, 
+Hydrogeologic Basis & Permitting Missing (R2.1 vs. KGI-2024-0417 Rev.2 §§6–7, 9.4, 9.6; 
+Boring Logs pp. 13–14; KGI-FO-2026-0528 §§3–6; 31-DW-A Rev.1 §§1.2, 4.1–4.2). The logged 
+shallow water table (El. 742.0; 57 readings across P-01, P-03, P-09 ranging El. 741.6–742.4) and 
+deep confined piezometric head (El. 738.0; 38 readings across Block B piezometers P-04 and P-08 
+ranging El. 737.7–738.3, unaffected by Block A well-point dewatering or Block B fill/pile placement) 
+are verified against the project record. Rev.2 Section R2.1 (KE-L-2026-0713, pp. 1–2) properly 
+withdraws Rev.1's invalid dry-excavation assumption (which erroneously relied on Submittal 31-
+DW-A Rev.1 despite Articles 1.2 and 4.1–4.2 limiting 31-DW-A exclusively to Block A) and adopts WT 
+El. 742.0, aquitard El. 738.0–720.0, and initial confined head El. 738.0. However, R2.1 specifies four 
+8-in exterior relief wells (RW-B1 to RW-B4, screened El. 718–705) and three interior piezometers 
+(VW-B1 to VW-B3) to depressurize the SW-GW aquifer by 11.5 ft (to ≤ El. 726.5) without supplying: 
+
+(a) aquifer hydraulic conductivity/transmissivity or well-yield, interference, and drawdown-cone 
+calculations proving four corner wells can hold ≤ El. 726.5 across the 68 ft × 44 ft pit; (b) standby 
+pump capacity or backup power; or (c) discharge routing, sediment control, and Ohio EPA NPDES / 
+City of Columbus discharge permit coverage required by KGI-2024-0417 Rev.2 §9.6 (p. 19) and 31-
+DW-A Rev.1 §1.2 (p. 3).
+Finding 2 — Base Heave Check (R2.2) Is Conditionally Arithmetically Valid at El. 726.5, 
+Fails Unpumped, and Conflicts With R2.7 Trigger (KE-L-2026-0713 pp. 3–4; DBM Rev.2 
+§6.2 p. 6; KGI-2024-0417 Rev.2 §§7.2, 8.2 pp. 13, 15–16). For the 6.0-ft CL clay plug between 
+subgrade El. 726.0 and aquifer top El. 720.0 (γ = 120 pcf), unfactored plug weight is W = 6.0 × 120 
+= 720 psf and factored resisting weight per DBM §6.2 is 0.9W = 648 psf. At the target pumped head 
+El. 726.5 (hw = 6.5 ft), uplift is u = 6.5 × 62.4 = 405.6 psf, giving FSheave = 648 / 405.6 = 1.60 ≥ 
+1.50. While that conditional arithmetic is correct, R2.2 cannot stand as a verified check because: (1) 
+pumping to El. 726.5 is unsupported by any hydrogeologic or redundancy design (Finding 1); (2) at 
+the logged unpumped confined head of El. 738.0 (hw = 18.0 ft), u = 18.0 × 62.4 = 1,123.2 psf, 
+giving FSheave = 648 / 1,123.2 = 0.58 (unfactored 720 / 1,123.2 = 0.64 < 1.0) — immediate 
+hydraulic blowout upon pump or power loss; and (3) Section R2.7 (p. 4) sets the stop-work 
+piezometer trigger at > El. 727.0, where hw = 7.0 ft, u = 436.8 psf, and FSheave = 648 / 436.8 = 
+1.48 < 1.50 (the DBM §6.2 limit of 1.50 is breached above El. 726.92).
+Finding 3 — Layered Effective-Stress Plus Hydrostatic Lateral Loading Above Subgrade 
+(R2.3) Is Verified Mathematically (KE-L-2026-0713 p. 3; KGI-2024-0417 Rev.2 §§6.1, 7.1; 
+Vantree Index Test Data Summary; RFI 058). Independent numerical integration of the active 
+driving diagram from El. 750.0 to El. 726.0 using uniform surcharge q = 250 psf (RFI 058), WT El. 
+742.0, engineered fill El. 750.0–738.0 (γ = 118 pcf; γ' = 55.6 pcf below El. 742.0; Ka = 0.307 for φ' 
+= 32°), CL clay El. 738.0–726.0 (γ' = 57.6 pcf; Ka = 0.390 for φ' = 26°, conservatively taking c' = 
+0), and full hydrostatic water pressure below El. 742.0 (hw = 16.0 ft) yields: Psoil = 11,622.2 lb/ft 
+(moment about El. 745.5 anchor = 124,123 ft-lb/ft; centroid arm 10.680 ft) and Pw = 0.5 × 62.4 × 
+16² = 7,987.2 lb/ft (at El. 731.33, arm 14.167 ft, moment = 113,152 ft-lb/ft), for a total driving force 
+of 19,609.4 lb/ft and driving moment MD = 237,275 ft-lb/ft. This matches R2.3 Table 2 (19,610 lb/ft 
+and 237,293 ft-lb/ft) within 0.01%. Total vertical overburden stress at subgrade σv0 = 250 + 
+12(118) + 12(120) = 3,106 psf is also verified. This loading above El. 726.0 is valid for an 
+unobstructed soil cut only and must be checked against existing permanent structures (Finding 8).
+Finding 4 — Sheet-Pile Toe Embedment Check (R2.4) Fails Against Logged Clay Strength 
+(Su = 900–1,100 psf) and Breaches the Clay Aquitard (KE-L-2026-0713 p. 3; Rev.1 §§3.2, 
+9.3, 11.3; KGI-2024-0417 Rev.2 §§6.3, 9.4, 9.6; DBM Rev.2 §9). Section R2.4 cannot be carried 
+forward for three independent reasons: (1) Unfounded Shear Strength: R2.4 adopts su = 1,400 psf 
+carried from Rev.1 §3.2 (which cites a nonexistent 'Table 6.2'), whereas KGI-2024-0417 Rev.2 §6.3 
+(p. 13) establishes Su = 900 to 1,100 psf from field vane and UU triaxial testing, and DBM §9 (p. 9) 
+mandates that the Geotechnical Report governs. Substituting logged Su = 900–1,100 psf into R2.4's 
+own total-stress net passive formula pn = 4su − σv0 (with σv0 = 3,106 psf, D = 6.5 ft, zp = 745.5 − 
+722.75 = 22.75 ft, MD = 237,293 ft-lb/ft) reduces pn from 2,494 psf to 1,294 psf (at Su = 1,100 psf), 
+894 psf (at 1,000 psf), and 494 psf (at 900 psf); Pp drops from 16,211 lb/ft to 8,411, 5,811, and 
+3,211 lb/ft; MR drops to 191,350, 132,200, and 73,050 ft-lb/ft; and FStoe collapses from 1.55 to 
+0.81, 0.56, and 0.31 (< 1.0 — rotational toe kick-out failure). (2) Aquitard Breach & Stratum Error: 
+Lowering the toe from El. 722.0 to El. 719.5 drives continuous sheet piles 0.5 ft into the confined 
+SW-GW aquifer below El. 720.0. Thus the bottom 0.5 ft is not clay (using the 6.0-ft clay thickness 
+alone drops FStoe to 0.28–0.74, or 1.42 < 1.50 even at 1,400 psf), and piercing the aquitard around 
+the entire 224-lf perimeter without a verifiable aquitard seal violates KGI-2024-0417 Rev.2 §9.6 (p. 
+19) and Rev.1 §9.3's own warning, creating direct vertical seepage/piping paths along interlocks 
+and steel faces from the pressurized SW-GW aquifer. (3) Unverified Driveability: Rev.1 §11.3 (p. 16) 
+checked driveability only to El. 722.0 in clay (30 blows/ft max) and was not re-evaluated for driving 
+30.5-ft sheets into refusal-density SW-GW (SPT N ≥ 50/6 in, Boring Logs B-04/B-06).
+Finding 5 — Tieback Ground Anchor Design (R2.5) Fails on Demand, Bond-Zone 
+Stratigraphy, and Bond Stress (KE-L-2026-0713 pp. 3–4; Rev.1 §§10.1, 10.4; KGI-2024-
+0417 Rev.2 §§6.1, 6.3, 9.6). Section R2.5 cannot be carried forward for three independent 
+
+reasons: (1) Understated Anchor Load: R2.5 computes Th = 19,610 − 10,807 = 8,803 lb/ft (Tdesign 
+= 56.2 kips at 6 ft o.c., 20°) using R2.4's overstated Pp,allow = 16,211 / 1.50 = 10,807 lb/ft (which 
+even exceeds the 10,430 lb/ft required for moment equilibrium about the anchor). Under logged Su 
+= 900–1,100 psf, Pp,allow = 2,141–5,607 lb/ft, driving Th up to 14,003–17,469 lb/ft and Tdesign to 
+89.4–111.5 kips (59% to 98% higher than R2.5's 56.2 kips, and pushing 133% proof tests up to 
+148.3 kips > 140 kips tendon design strength). (2) Geometric/Stratigraphic Error in Bond Zone: 
+Anchors installed at El. 745.5 inclined 20° below horizontal with 25 ft free length and 24 ft bond 
+length (49 ft total) terminate at El. 745.5 − 25·sin(20°) = El. 736.95 (start of bond) and El. 745.5 − 
+49·sin(20°) = El. 728.74 (end of bond). Contrary to Rev.1 §10.1 ('seated in the deep sand and gravel 
+stratum below El. 720.0'), the entire 24-ft bond length lies inside the normally-consolidated CL clay 
+aquitard (El. 738.0–720.0); reaching El. 720.0 at 20° requires 74.56 ft of anchor length. (3) Invalid 
+Bond Stress: R2.5 applies τbond = 20 psi — drawn from Rev.1 §10.4 / FHWA-IF-99-015 Table 4 
+specifically for dense sand and gravel — to a bond zone entirely in CL clay (Su = 900–1,100 psf = 
+6.25–7.64 psi). Realistic clay bond stresses (on the order of 5–10 psi) yield Qult = π × 6.0 in × 288 
+in × τbond = 27.1–54.3 kips (FS = 0.48–0.97 < 1.0 even against Kesterline's 56.2 kips); even at the 
+erroneous 20 psi, FS = 108.6 / 56.2 = 1.93 < 2.0.
+Finding 6 — Sheet-Pile Flexure (R2.6), Deflection/Trigger (R2.7), and Retained Rev.1 
+Global Stability (Rev.1 §8) Cannot Stand (KE-L-2026-0713 Table 1, R2.6, R2.7 pp. 1, 4; 
+Rev.1 §§8, 11.2, 12; DBM §6.2). (1) Sheet-Pile Flexure (R2.6): For PZ-35 Grade 50 (Sx = 48.5 
+in³/ft, Fb = 30.0 ksi), Mallow = 121 kip-ft/ft is arithmetically valid, and Mmax = 62.4 kip-ft/ft at El. 
+733.1 (62.46 kip-ft/ft verified numerically) holds only for R2.5's erroneous Th = 8,803 lb/ft. 
+Recomputing bending under R2.3 loading with Su = 1,100 psf (Th = 14,003 lb/ft for D = 6.5 ft) 
+raises Mmax to 137.1 kip-ft/ft at El. 729.3 (> 121 kip-ft/ft; FSflex = 0.88 — FAIL). (2) Retained 
+Rev.1 Section 8 (Global Overturning & Sliding): Rev.2 Table 1 leaves Rev.1 §8 'in force without 
+modification,' even though Rev.1 §8 analyzed dry excavation loading (17,844 lb/ft; Mo = 177,576 ft-
+lb/ft), toe El. 722.0 (D = 4 ft), and T = 15,354 lb/ft. Checked under Rev.2 loads above subgrade and 
+toe El. 719.5 (Th = 8,803 lb/ft; Pp,allow = 10,807 lb/ft), overturning moment about the toe is Mo = 
+11,622.8(15.319) + 7,987.2(11.833) = 272,566 ft-lb/ft against resisting moment Mr = 8,803(26.0) + 
+10,807(3.25) = 264,001 ft-lb/ft (Mr/Mo = 0.97 < 1.50 required by DBM §6.2 — FAIL even on Rev.2's 
+own values). (3) Deflection & Trigger (R2.7): Predicted deflection (1.3 in vs. H/200 = 1.44 in) relies 
+on invalid toe/tieback stiffnesses, ignores consolidation settlement from aquifer pumping, assumes 
+no adjacent structures within 1.5H = 36 ft (Rev.1 §12.3), and sets a stop-work trigger (> El. 727.0) 
+where FSheave = 1.48 < 1.50 (Finding 2).
+Finding 7 — Disposition Summary by Design Check (Carry-Forward vs. Rejected Checks). 
+Table 1 summarizes which checks in Submittal 31-SH-B Rev.1 (retained sections) and Rev.2 (KE-
+L-2026-0713) can be carried forward and which cannot:
+Design Section / Check
+Carry Forward?
+Technical Basis & Verification Working
+Rev.1 §§1–2, 3.1, 4.1 (Scope, 
+Stratigraphy Elevations, 250 psf 
+Surcharge)
+YES (with limits)
+Stratigraphy elevations (El. 750/738/720) and 250 psf 
+uniform surcharge (RFI 058) match record, except 
+Rev.1 §4.4 omission of adjacent built structures must 
+be corrected.
+Rev.1 §§3.2–3.3 (Soil Parameters 
+su = 1,400 psf; Blended Profile)
+NO
+su = 1,400 psf contradicts KGI-2024-0417 Rev.2 §6.3 
+(Su = 900–1,100 psf); Rev.1 §3.3 blended profile 
+superseded by R2.3.
+R2.1 Logged Groundwater Basis 
+(WT El. 742.0; Confined Head El. 
+738.0)
+YES (logged 
+data)
+Confirmed by 19 monitoring rounds (P-01/03/09: El. 
+741.6–742.4; P-04/08: El. 737.7–738.3) and KGI-
+FO-2026-0528.
+R2.1 Relief-Well Scheme & 
+Monitoring (RW-B1–B4, VW-B1–
+B3)
+NO
+No well-hydraulics/drawdown calcs, no standby 
+pump/power, no NPDES/discharge permit (GIR §9.6; 
+31-DW-A §1.2), and no consolidation evaluation.
+R2.2 Excavation Base Heave (6.0 
+ft plug; FSheave = 1.60 at El. 
+726.5)
+CONDITIONAL 
+(arithmetic only)
+0.9(720)/405.6 = 1.60 ≥ 1.50 is arithmetically valid 
+ONLY if El. 726.5 is held; unpumped FS = 0.58; trigger 
+El. 727.0 gives FS = 1.48 < 1.50.
+
+Design Section / Check
+Carry Forward?
+Technical Basis & Verification Working
+R2.3 Layered Effective-Stress + 
+Hydrostatic Loading Above El. 
+726.0
+YES (soil cut 
+only)
+19,610 lb/ft and MD = 237,293 ft-lb/ft verified within 
+0.01% against GIR unit weights, WT El. 742.0, and 250 
+psf surcharge (unobstructed cut only).
+R2.4 Sheet-Pile Toe Embedment 
+(D = 6.5 ft to El. 719.5) & Rev.1 
+§11.3
+NO
+Uses invalid su = 1,400 psf; at logged Su = 900–1,100 
+psf, FStoe = 0.31–0.81 (FAIL). Tip El. 719.5 breaches 
+aquitard (GIR §9.6); SW-GW driveability unverified.
+R2.5 Tieback Ground Anchor 
+Design (49 ft at 20°, 20 psi bond)
+NO
+Th = 8,803 lb/ft understated (14,003–17,469 lb/ft at Su 
+= 900–1,100 psf). Bond zone El. 736.95–728.74 sits 
+entirely in CL clay, not SW-GW; 20 psi invalid.
+R2.6 Sheet-Pile Bending (PZ-35 
+Gr. 50; Mallow = 121 kip-ft/ft)
+NO (capacity 
+valid)
+Section capacity 121 kip-ft/ft and waler/tendon 
+capacities (Rev.1 §11.4, §10.3) are valid, but R2.6 
+demand (62.4 kip-ft/ft) fails once Th increases (137.1 > 
+121).
+Rev.1 §8 Global Overturning & 
+Sliding (retained in force by 
+Rev.2)
+NO
+Computed on superseded dry Rev.1 loads/toe; under 
+Rev.2 loads at toe El. 719.5, overturning Mr/Mo = 
+264,001 / 272,566 = 0.97 < 1.50 (FAIL).
+R2.7 Wall Deflection (1.3 in) & 
+Piezometer Trigger (> El. 727.0)
+NO
+Relies on invalid toe/anchor stiffness; ignores built 
+Block B structures within 36 ft; El. 727.0 trigger allows 
+FSheave = 1.48 < 1.50 (DBM §6.2).
+Rev.1 §13 Construction Sequence 
+& Monitoring
+NO
+Assumes unobstructed excavation from El. 750.0 
+through already-built mat/piles/walls and cites 
+inapplicable Submittal 31-DW-A.
+Finding 8 — Impact of Releasing This Excavation on Permanent Work Already Built at 
+Block B (S-101 Rev.4; S-102 Rev.2; S-201 Rev.4; A-501 Rev.3; RB-FPR-BB-2025; RBC-BB-
+PIR-2025; CB-STR-011; CB-GEO-004; TPM-PP-2026-07; KGI-FO-2026-0528 §5). Per the 
+project record, substantial permanent work is already built at Block B: (a) 12 ft of engineered 
+structural fill placed 10/06–11/02/2025 (El. 738.0 to El. 750.0); (b) 48 closed-end steel pipe piles 
+driven 11/06–11/21/2025 from El. 750.0 to El. 686–690 (cutoff El. 732.5); (c) Block B pile caps cast 
+12/2025 (El. 732.0–734.5); (d) the continuous 3.0-ft Blocks A/B basement mat across grids B–L / 1–5 
+cast 01/12/2026 (underside El. 731.5, top El. 734.5, exterior column drops to El. 730.0); (e) exterior 
+basement walls cast 03/2026 (to El. 748.5), Zone 2 topping (El. 735.2), drain K-6 (El. 734.7), and 
+waterproofed wall-to-mat joint CJ K-5 (inspected 04/09/2026); and (f) Level-2 elevated slabs cast 
+05/18–06/05/2026. Releasing the Kesterline excavation as designed would harm this built work in 
+four ways:
+•  Direct Physical Clash & Structural/Waterproofing Demolition: Sheet S-101 Rev.4 places the 
+plant-room excavation at grids H–L / 3–5 inside the B–L / 1–5 basement mat footprint ('following 
+completion of the mat above'), yet Kesterline Rev.1/Rev.2 designs an open 68 ft × 44 ft cut from 
+working grade El. 750.0 to El. 726.0 with 30.5-ft PZ-35 sheets driven from El. 750.0 and tiebacks at 
+El. 745.5. Executing this work as designed cannot proceed without sawcutting/demolishing the 
+completed basement mat, pile caps, exterior wall/CJ K-5 waterproofing, and Zone 2 floor/drain K-6, 
+and clashing with overhead Level-2 framing and driven piles. Kesterline provides no underpinning, 
+mat-edge support, buoyancy re-verification (CB-STR-011 global equilibrium D/u = 700 / 655.2 = 1.07), 
+or A-501 waterproofing termination.
+•  Accelerated Clay Consolidation & Additional Downdrag on Built Piles and Mat from 
+Confined-Aquifer Drawdown: Pumping exterior relief wells RW-B1–B4 to draw the SW-GW confined 
+head down by 11.5 ft (El. 738.0 to El. 726.5) reduces pore water pressure at the base of the 18-ft 
+normally-consolidated CL clay (El. 720.0) by 717.6 psf (average effective stress increase +358.8 psf ≫ 
+50 psf OCR margin, Cc = 0.28). Because the clay is already consolidating under the 12-ft Block B fill 
+placed in late 2025, aquifer depressurization adds virgin consolidation settlement beneath and around 
+the Block B footprint — imposing additional negative skin friction (downdrag) on the 48 built Block B 
+pipe piles (compounding unresolved Item 049, where CB-GEO-004 credited +85 kips positive upper 
+
+shaft resistance instead of downdrag) and inducing differential settlement under the soil-bearing 
+Blocks A/B basement mat (and potentially Block C spread footings within the drawdown cone).
+•  Loss of Lateral Support & Ground Settlement Within the 36-ft Influence Zone: Even if the pit 
+were clear of the mat footprint, excavating to El. 726.0 (5.5–6.0 ft below mat and pile-cap undersides) 
+with an underdesigned wall (FStoe = 0.31–0.81, tiebacks bonded in clay, predicted 1.3 in deflection 
+and ≤ 0.5 in settlement over 1.5H = 36 ft) removes lateral confinement from Block B fill and upper 
+clay, stressing adjacent piles, pile caps, and mat edges.
+•  Aquitard Short-Circuiting, Piping & Base-Blowout Undermining: Driving sheet piles to El. 
+719.5 punctures the aquitard around the entire 224-lf perimeter. Any pumping interruption allows 
+confined head to rebound toward El. 738.0 (FSheave = 0.58), causing base heave/piping that would 
+undermine adjacent built Block B pile caps, basement walls, and the mat.
+Finding 9 — Deliverables Required Prior to Excavation Start and Responsible Parties. 
+Before any mobilization or excavation for the Block B plant room can be authorized, the following 
+must be produced, reviewed, and verified:
+Required Deliverable / 
+Action
+Responsible Party
+Governing Requirement / Scope
+1. As-Built Interference, 
+Sequencing & Permanent-
+Structure Interface Package
+Rowan Bay Constructors, 
+Inc. & Calloway Braddock 
+Structural Engineers, LLC 
+(EOR — G. Nash, PE), w/ 
+Keil & Draycott (AOR)
+Reconcile S-101 Rev.4 plant-room limits (H–L / 
+3–5) with built Block B mat, pile caps, 48 piles, 
+walls, and Level-2 slab; provide sealed mat-
+opening/underpinning, buoyancy re-check (CB-
+STR-011), and A-501 waterproofing/waterstop 
+continuity details.
+2. Revised Delegated Shoring 
+Design (Submittal 31-SH-B 
+Rev.3)
+Kesterline Engineering, PC 
+(B. Halvard, PE) via Rowan 
+Bay Constructors, Inc.
+Redesign using logged Su = 900–1,100 psf (GIR 
+§6.3), compliant toe/bracing (eliminating clay-
+bonded tiebacks and unsealed aquitard 
+penetration per GIR §9.6), updated 
+flexure/global overturning/sliding (DBM §6.2 FS 
+≥ 1.50), driveability, adjacent-structure 
+settlement check, and compliant piezometer 
+stop-work trigger (≤ El. 726.5).
+3. Sealed Confined-Aquifer 
+Dewatering Plan & Discharge 
+Permits (Submittal 31-DW-B / 
+31-DW-A Rev.2)
+Rowan Bay Constructors, 
+Inc. & Delegated 
+Dewatering Engineer 
+(Kesterline Engineering, 
+PC)
+Per GIR §§9.4, 9.6 and 31-DW-A §1.2: sealed 
+well-hydraulics & drawdown calcs for RW-B1–
+B4, 100% pump/power redundancy, 
+discharge/sediment plan, and Ohio EPA NPDES 
+/ City of Columbus discharge permit coverage.
+4. Drawdown Consolidation & 
+Pile Downdrag Reconciliation 
+(incl. Item 049 Closure)
+Calloway Braddock 
+Structural Engineers, LLC 
+(EOR) & Kelbrook 
+Geotechnical, Inc.
+Quantify clay consolidation and additional pile 
+downdrag/mat settlement from the 11.5-ft 
+confined-aquifer drawdown and close 
+Verification Register Item 049 (CB-GEO-004 
+downdrag reconciliation).
+5. Relief-Well / Piezometer 
+Installation, 72-hr 
+Confirmation Hold & Written 
+Hold-Point Release
+Rowan Bay Constructors 
+(execution) & Thelbridge 
+PM Services (A. Vance, 
+written verification)
+Install sealed RW-B1–B4 & VW-B1–B3, pass 72-
+hr piezometer hold (≤ El. 726.5) and backup-
+power test, and obtain written Thelbridge 
+closure of Items 048, 049, and 056 
+(groundwater).
+Finding 10 — Effect of Disposition on the Planned 08/10/2026 Excavation Start 
+(Verification Register Schedule Item 4; Progress Meeting Minutes No. 26 §26.5.2; Owner 
+Directive 07/06/2026). Because Item 048 is NOT verified as of the 07/20/2026 due date, the 
+contractual hold-point for the Block B plant-room excavation is NOT released. Rowan Bay 
+Constructors, Inc. may not mobilize shoring equipment, drill relief wells, drive sheet piles, or 
+commence excavation on 08/10/2026. Given the 21-calendar-day window between 07/20/2026 and 
+08/10/2026 and the scope of structural interface resolution, full shoring/dewatering redesign, 
+NPDES permitting, Item 049 closure, well installation, and the mandatory 72-hour piezometer hold 
+
+(plus dewatering startup lead time), the 08/10/2026 start date cannot be met and must be formally 
+deferred in a Contractor recovery schedule.
+5.  CONCLUSION AND RECOMMENDATION
+Determination & Disposition: Submittal 31-SH-B Rev.1 (sealed 06/11/2026) as supplemented by 
+Rev.2 (Letter KE-L-2026-0713, sealed 07/13/2026) is NOT VERIFIED against logged site 
+groundwater and subsurface conditions and the Package A project record. The submittal disposition 
+is Revise and Resubmit (R&R). Verification Register Item 048 is NOT closed and shall remain Open.
+Register Entry Recorded (07/20/2026): The following entry is recorded on 
+Thelbridge_Verification_Register_PkgA.xlsx under A. Vance:
+Item #
+Response By
+Response Date
+Status
+Verification Date
+048
+A. Vance (Thelbridge)
+07/20/2026
+Open
+—
+Response / Disposition: NOT VERIFIED — Revise and Resubmit (R&R). Submittal 31-SH-B Rev.1 
+(06/11/2026) as supplemented by Rev.2 / KE-L-2026-0713 (07/13/2026) fails verification against KGI-2024-
+0417 Rev.2, CB-DBM-001 Rev.2, and built Block B permanent works: (1) R2.4 adopts unfounded su = 1,400 
+psf; at logged Su = 900–1,100 psf (GIR §6.3), FStoe drops to 0.31–0.81 (fail), and tip El. 719.5 breaches the 
+CL clay aquitard (GIR §9.6); (2) R2.5 anchor load is understated (89.4–111.5 kips vs. 56.2 kips), and the 49-ft 
+anchors at 20° place the 24-ft bond zone (El. 736.95–728.74) entirely in CL clay where 20 psi sand/gravel 
+bond stress is invalid; (3) R2.6 PZ-35 flexure fails under recalculated Th (137.1 > 121 kip-ft/ft) and retained 
+Rev.1 §8 overturning fails on Rev.2 loads (0.97 < 1.50); (4) R2.1/R2.2 relief-well pumping lacks 
+hydrogeologic/redundancy design, NPDES permitting, and drawdown consolidation/downdrag check on built 
+Block B piles/mat, while R2.7 trigger (> El. 727.0) violates DBM §6.2 (FSheave = 1.48 < 1.50); and (5) open-
+cut excavation from El. 750.0 clashes with built Block B mat, pile caps, piles, and walls. Only R2.1 logged 
+groundwater values, R2.3 loading above El. 726.0 (unobstructed soil cut), R2.2 conditional arithmetic at El. 
+726.5, and component section capacities carry forward. Block B plant-room excavation is NOT released; 
+08/10/2026 start is held pending Submittal 31-SH-B Rev.3, sealed dewatering/NPDES plan, EOR/AOR 
+permanent-works interface package, and closure of Items 048, 049, and 056 (groundwater). See Verification 
+Memo dated 07/20/2026.
+Action Required: Rowan Bay Constructors, Inc. shall suspend mobilization for the 08/10/2026 
+Block B plant-room excavation and submit: (1) the EOR/AOR-coordinated permanent-structure 
+interface package; (2) Kesterline Submittal 31-SH-B Rev.3 addressing all Findings 1–8; (3) a 
+separately-sealed dewatering and relief-well design with redundancy and NPDES permit coverage; 
+and (4) a revised schedule reflecting excavation hold until Items 048, 049, and 056 (groundwater) 
+are closed in writing. Calloway Braddock and Kelbrook Geotechnical shall evaluate aquifer-
+drawdown consolidation and downdrag impacts on the built Block B foundations in coordination 
+with Item 049 closure.
+Adrian Vance
+Project Engineer (Structural/Geotechnical)
+Thelbridge Project Management Services — Owner's Representative
+07/20/2026

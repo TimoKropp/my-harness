@@ -1,0 +1,142 @@
+{
+    "id": "7f70083c-1397-4216-b7f5-9fe292a0243e",
+    "task_name": "ple/footing-settlement-verification",
+    "trial_name": "footing-settlement-verification__gAkPn7z",
+    "trial_uri": "file:///home/kropp_timo/ple/runs/opencode-plain-20261210-102204/attempt1/jobs/dev/footing-settlement-verification__gAkPn7z",
+    "task_id": {
+        "path": "/home/kropp_timo/ple/runs/opencode-plain-20261210-102204/tasks/footing-settlement-verification"
+    },
+    "source": null,
+    "task_checksum": "9f7e277592e76f86de88112105be14cca9b10844f864a95203dc59f78c149d1d",
+    "config": {
+        "task": {
+            "path": "/home/kropp_timo/ple/runs/opencode-plain-20261210-102204/tasks/footing-settlement-verification",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "footing-settlement-verification__gAkPn7z",
+        "trials_dir": "/home/kropp_timo/ple/runs/opencode-plain-20261210-102204/attempt1/jobs/dev",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": null,
+            "import_path": "kit.harbor_agent:ServeAgent",
+            "model_name": "google-cloud/gemini-4-hydrogen",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "harness": "opencode-plain",
+                "image": "plebench-serve:8e7f7769bd0b500c",
+                "serve": "/opt/harness/venv/bin/python /opt/harness/src/serve.py",
+                "allow": [],
+                "exceptions": [
+                    "host.docker.internal:4000"
+                ],
+                "run": "b025feb4e2dd",
+                "deliverables": {
+                    "lv-cable-sizing": [
+                        "/filesystem/electrical__lv_cable_sizing__blind/output/submission.zip",
+                        "/filesystem/filesystem/electrical__lv_cable_sizing__blind/output/submission.zip"
+                    ],
+                    "footing-settlement-verification": [
+                        "/filesystem/",
+                        "/app/output/",
+                        "/app/tools/.apps_data/"
+                    ]
+                },
+                "env_file": "/home/kropp_timo/.cache/plebench/.kit/private_env/2665880-e449ee427431/serve.env"
+            },
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": null,
+            "import_path": "kit.harbor_docker:KitDockerEnvironment",
+            "force_build": false,
+            "delete": true,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [
+                "/home/kropp_timo/ple/runs/opencode-plain-20261210-102204/attempt1/task-limits.yaml"
+            ],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "job_id": "3f2eac8e-5499-4377-bd2d-854799cf70d0"
+    },
+    "agent_info": {
+        "name": "plebench-serve",
+        "version": "opencode-plain (plebench-serve:8e7f7769bd0b500c)",
+        "model_info": {
+            "name": "gemini-4-hydrogen",
+            "provider": "google-cloud"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 3510505,
+        "n_cache_tokens": 2930487,
+        "n_output_tokens": 57582,
+        "cost_usd": null,
+        "rollout_details": null,
+        "metadata": {
+            "serve_status": "completed",
+            "serve_requests": 49,
+            "serve_models": [
+                "gemini-4-hydrogen"
+            ]
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.3064516129032258
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-12-10T10:58:26.521830Z",
+    "finished_at": "2026-12-10T11:19:02.092731Z",
+    "environment_setup": {
+        "started_at": "2026-12-10T10:58:26.808584Z",
+        "finished_at": "2026-12-10T10:58:35.012621Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-10T10:59:44.195552Z",
+        "finished_at": "2026-12-10T10:59:46.611118Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-10T10:59:46.611329Z",
+        "finished_at": "2026-12-10T11:16:52.306227Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-10T11:17:08.703129Z",
+        "finished_at": "2026-12-10T11:19:02.092705Z"
+    },
+    "step_results": null
+}

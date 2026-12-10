@@ -1,0 +1,69 @@
+{"t": 1796899644.679, "kind": "start", "allow": [], "exceptions": ["host.docker.internal:4000"], "forward": "serve:8765"}
+{"t": 1796899651.89, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899654.851, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899654.957, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 4398, "bytes_down": 5016}
+{"t": 1796899656.025, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 22503, "bytes_down": 3067}
+{"t": 1796899656.336, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899657.199, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 23823, "bytes_down": 3208}
+{"t": 1796899657.498, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899663.439, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 35298, "bytes_down": 8841}
+{"t": 1796899664.613, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899668.377, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 40865, "bytes_down": 5075}
+{"t": 1796899669.614, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899674.888, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 84305, "bytes_down": 8482}
+{"t": 1796899676.256, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899685.998, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 129915, "bytes_down": 5910}
+{"t": 1796899687.425, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899691.531, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 173904, "bytes_down": 5572}
+{"t": 1796899692.235, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899702.241, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 212149, "bytes_down": 14724}
+{"t": 1796899703.081, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899706.032, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 261653, "bytes_down": 5173}
+{"t": 1796899706.788, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899708.903, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 301902, "bytes_down": 3834}
+{"t": 1796899709.288, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899713.731, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 341646, "bytes_down": 7900}
+{"t": 1796899715.123, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899723.552, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 377180, "bytes_down": 9419}
+{"t": 1796899724.678, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899734.572, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 410763, "bytes_down": 6201}
+{"t": 1796899735.762, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899739.998, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 454938, "bytes_down": 6326}
+{"t": 1796899741.476, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899746.522, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 499150, "bytes_down": 6316}
+{"t": 1796899747.808, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899753.178, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 543620, "bytes_down": 7095}
+{"t": 1796899754.511, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899757.485, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 588133, "bytes_down": 7338}
+{"t": 1796899757.696, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899761.095, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 591848, "bytes_down": 5058}
+{"t": 1796899762.124, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899766.443, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 609667, "bytes_down": 4214}
+{"t": 1796899767.051, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899795.707, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 617634, "bytes_down": 51237}
+{"t": 1796899796.046, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899819.886, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 650815, "bytes_down": 54583}
+{"t": 1796899820.31, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899895.88, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 685837, "bytes_down": 126368}
+{"t": 1796899896.325, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899909.038, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 769727, "bytes_down": 15043}
+{"t": 1796899909.388, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899956.928, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 779233, "bytes_down": 109561}
+{"t": 1796899957.419, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899964.134, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 852963, "bytes_down": 4902}
+{"t": 1796899964.741, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796899969.844, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 856803, "bytes_down": 12465}
+{"t": 1796899970.761, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900170.589, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 863910, "bytes_down": 239709}
+{"t": 1796900171.172, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900174.614, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 1033876, "bytes_down": 4061}
+{"t": 1796900183.2, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900188.524, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 1036285, "bytes_down": 5754}
+{"t": 1796900189.053, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900306.78, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 3370778, "bytes_down": 64901}
+{"t": 1796900315.089, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900318.731, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 3429480, "bytes_down": 6282}
+{"t": 1796900319.392, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900325.917, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 8250615, "bytes_down": 6732}
+{"t": 1796900326.144, "kind": "allowed", "method": "POST", "host": "host.docker.internal", "port": 4000, "address": "host.docker.internal", "reason": "the evaluator's model server"}
+{"t": 1796900347.044, "kind": "closed", "host": "host.docker.internal", "port": 4000, "bytes_up": 8254321, "bytes_down": 28300}

@@ -1,0 +1,145 @@
+{
+    "id": "f4e92295-7e1f-4138-b0bd-2ec6c9ba45c6",
+    "task_name": "ple/fire-test-validation-memo",
+    "trial_name": "fire-test-validation-memo__UbVXJ85",
+    "trial_uri": "file:///home/kropp_timo/ple/runs/opencode-plain-20261210-080005/attempt1/jobs/dev/fire-test-validation-memo__UbVXJ85",
+    "task_id": {
+        "path": "/home/kropp_timo/ple/runs/opencode-plain-20261210-080005/tasks/fire-test-validation-memo"
+    },
+    "source": null,
+    "task_checksum": "c31f083c0fd87b2dbb6d398fea6369ad5817b0b4a278a4825bf6598496ed75b2",
+    "config": {
+        "task": {
+            "path": "/home/kropp_timo/ple/runs/opencode-plain-20261210-080005/tasks/fire-test-validation-memo",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "fire-test-validation-memo__UbVXJ85",
+        "trials_dir": "/home/kropp_timo/ple/runs/opencode-plain-20261210-080005/attempt1/jobs/dev",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": null,
+            "import_path": "kit.harbor_agent:ServeAgent",
+            "model_name": "google-cloud/gemini-4-hydrogen",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "harness": "opencode-plain",
+                "image": "plebench-serve:8e7f7769bd0b500c",
+                "serve": "/opt/harness/venv/bin/python /opt/harness/src/serve.py",
+                "allow": [],
+                "exceptions": [
+                    "host.docker.internal:4000"
+                ],
+                "run": "600481b30797",
+                "deliverables": {
+                    "data-hall-mep-routing-offset": [
+                        "/app/files/dc_model__hall_seed005_d100__mep_routing/output/solution.py"
+                    ],
+                    "fire-test-validation-memo": [
+                        "/app/files/"
+                    ],
+                    "roof-deck-design": [
+                        "/filesystem/final_batch4__structural_task7_roof_deck_design__blind/output/submission.zip"
+                    ],
+                    "mv-conveyance-study": [
+                        "/filesystem/final_batch4__electrical_task12_conveyance_study__blind/output/submission.zip"
+                    ]
+                },
+                "env_file": "/home/kropp_timo/.cache/plebench/.kit/private_env/2446976-9439b6260298/serve.env"
+            },
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": null,
+            "import_path": "kit.harbor_docker:KitDockerEnvironment",
+            "force_build": false,
+            "delete": true,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [
+                "/home/kropp_timo/ple/runs/opencode-plain-20261210-080005/attempt1/task-limits.yaml"
+            ],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "job_id": "c2b4680d-033d-4850-a2e1-0e3c6cbe5c37"
+    },
+    "agent_info": {
+        "name": "plebench-serve",
+        "version": "opencode-plain (plebench-serve:8e7f7769bd0b500c)",
+        "model_info": {
+            "name": "gemini-4-hydrogen",
+            "provider": "google-cloud"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 3648300,
+        "n_cache_tokens": 3260618,
+        "n_output_tokens": 90883,
+        "cost_usd": null,
+        "rollout_details": null,
+        "metadata": {
+            "serve_status": "completed",
+            "serve_requests": 46,
+            "serve_models": [
+                "gemini-4-hydrogen"
+            ]
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.5480769230769231
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-12-10T08:35:43.996480Z",
+    "finished_at": "2026-12-10T09:00:12.536834Z",
+    "environment_setup": {
+        "started_at": "2026-12-10T08:35:44.014205Z",
+        "finished_at": "2026-12-10T08:35:49.797190Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-10T08:35:49.797239Z",
+        "finished_at": "2026-12-10T08:35:53.636337Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-10T08:35:53.636567Z",
+        "finished_at": "2026-12-10T08:54:12.053738Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-10T08:54:26.488036Z",
+        "finished_at": "2026-12-10T09:00:12.536758Z"
+    },
+    "step_results": null
+}
