@@ -121,23 +121,27 @@ do not test the reading itself, or the rules the model did not think to check.
 
 ## 4. Cross-model generalizability
 
-We ran both harnesses unchanged on **gpt-oss-120b** (OpenAI family, via Vertex AI) on 24 of the paired
-dev tasks (three no longer build). Only `model_api`, the list price and the context window changed.
+Both harnesses ran unchanged (only `model_api`, price and a 131k context) on the cheap gpt-oss-120b and Gemma 4
+26B via Vertex AI, on the 24 paired dev tasks that still build.
 
-| gpt-oss-120b, 24 tasks | Baseline wrapper | Our harness |
-|---|---|---|
-| Mean score | 0.001 | 0.001 |
-| Tool calls / minutes per task | 3.2 / 0.3 | 3.0 / 1.1 |
-| Ended by a tool call written as text | 16 | 13 |
-| Ended with an empty reply (silent exit) | 7 | 10 |
-| Real final answer | 1 | 1 |
+| 24 tasks | gpt-oss baseline | gpt-oss ours | Gemma baseline | Gemma ours |
+|---|---|---|---|---|
+| Mean score | 0.001 | 0.001 | 0.015 | 0.018 |
+| Cost | $0.09 | $0.09 | $13.19 | $9.93 |
+| Tool calls per task | 3.2 | 3.0 | 83 | 63 |
+| Ended without a usable answer | 23 | 23 | 14 | 13 |
 
-- **The layers carry over without code changes**, but neither harness gets past a few tool calls.
-  gpt-oss often writes a tool call as text, which OpenCode reads as the final answer. The published
-  OpenCode harness shows the same floor (0.039).
-- **The continue gate needs a cooperating endpoint.** It resumed all 10 silent exits, but Vertex rejected
-  every resumed request: it cannot replay a session ending in an empty reply. A layer that fixes a loop
-  failure on one model cannot fix a protocol failure on another.
+Unusable: gpt-oss writes tool calls as text or replies empty; Gemma ends on a plan, a context summary or an
+endpoint error.
+
+- **Scores stay at the floor**, as for the published OpenCode harness (0.039, 0.040); the Gemma
+  difference is noise (paired p = 0.69).
+- **Fewer re-reads carry over.** On Gemma our harness repeated fewer identical calls (26 % vs 33 %) and cost
+  25 % less. The worst baseline run (footing-settlement-verification: 318 calls, $2.82) took 72 calls, $0.43.
+- **The continue gate does not.** It fires only on an empty reply, Hydrogen's failure. Gemma stops with text,
+  in 7 runs per harness the summary OpenCode writes when the context fills, which passes as an answer. Where
+  it fired (11 runs) Vertex rejected every resumed request. Such a gate must
+  check deliverables, not replies.
 - **Reproducibility:** our baseline wrapper (0.335) does **not** reproduce the 0.501 published for
   OpenCode on Hydrogen (judge, run count and budget differ). All our claims rest on our own paired run.
 
