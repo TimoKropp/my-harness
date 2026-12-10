@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1090" viewBox="0 0 1680 1090" font-family="DejaVu Sans">
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="850" viewBox="0 0 1680 850" font-family="DejaVu Sans">
 <defs>
 <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a6"/></marker>
 <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0abbf0"/></marker>
 <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00644b"/></marker>
 </defs>
-<rect width="1680" height="1090" fill="#ffffff"/>
+<rect width="1680" height="850" fill="#ffffff"/>
 <text x="40" y="48" font-size="26" font-weight="700" fill="#333333">opencode harness on the PLE benchmark: plain opencode vs. our extension</text>
-<text x="40" y="76" font-size="14" fill="#555">Same model (Gemini 4 Hydrogen), same OpenCode 1.19.6 loop, tools and cost/time limits. Grey: identical in both. Blue: added by our extension. Green: the one change with a measured score effect.</text>
-<rect x="30" y="100" width="1080" height="760" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<text x="40" y="76" font-size="14" fill="#555">Same model (Gemini 4 Hydrogen), same OpenCode 1.19.6 loop, tools and cost/time limits. Grey: identical in both. Blue: added by our extension.</text>
+<rect x="30" y="100" width="1080" height="720" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
 <text x="48" y="126" font-size="14" font-weight="700" fill="#8a94a6">SERVE CONTAINER (the harness)</text>
-<rect x="1150" y="100" width="500" height="760" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<rect x="1150" y="100" width="500" height="720" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
 <text x="1168" y="126" font-size="14" font-weight="700" fill="#8a94a6">TASK CONTAINER</text>
 <rect x="48" y="160" width="300" height="80" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="62" y="186" font-size="17" font-weight="700" fill="#333333">PLE kit</text>
@@ -20,16 +20,12 @@
 <text x="62" y="369.5" font-size="13.5" fill="#333333">cost ledger per model step</text>
 <text x="62" y="389.0" font-size="13.5" fill="#333333">soft note / hard refusal / watchdog</text>
 <text x="62" y="408.5" font-size="13.5" fill="#333333">$3.50 / $4.00 · 50 / 60 min</text>
-<rect x="64" y="440" width="288" height="94" rx="10" fill="#d8f0e8" stroke="#00644b" stroke-width="3.2"/>
-<circle cx="86" cy="461" r="13" fill="#00644b"/>
+<rect x="64" y="440" width="288" height="94" rx="10" fill="#e3f6fd" stroke="#0abbf0" stroke-width="2.2"/>
+<circle cx="86" cy="461" r="13" fill="#0abbf0"/>
 <text x="86" y="466" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">4</text>
-<text x="108" y="466" font-size="16" font-weight="700" fill="#00644b">Continue gate</text>
+<text x="108" y="466" font-size="16" font-weight="700" fill="#035a78">Continue gate</text>
 <text x="78" y="490.0" font-size="13.5" fill="#333333">no final answer: resume the same</text>
 <text x="78" y="509.5" font-size="13.5" fill="#333333">session, up to 3 times</text>
-<rect x="48" y="620" width="320" height="96" rx="10" fill="#ffffff" stroke="#b0b6c0" stroke-width="1.6" stroke-dasharray="7 5"/>
-<text x="62" y="646" font-size="15" font-weight="700" fill="#8a94a6">Skills + required-check gate</text>
-<text x="62" y="670.0" font-size="12.5" fill="#8a94a6">4 skills (orientation, signs, symbols,</text>
-<text x="62" y="688.5" font-size="12.5" fill="#8a94a6">units): in the package, switched off</text>
 <rect x="410" y="300" width="260" height="170" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="424" y="326" font-size="16" font-weight="700" fill="#333333">Preamble (prompt)</text>
 <text x="424" y="350.0" font-size="13.5" fill="#333333">plain: 7-line environment note</text>
@@ -93,27 +89,9 @@
 <line x1="1090" y1="580" x2="1166" y2="580" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <line x1="1090" y1="718" x2="1166" y2="718" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <text x="1128" y="650" font-size="12" fill="#333333" text-anchor="middle">relay</text>
-<path d="M 352 500 L 760 500 L 760 454" fill="none" stroke="#00644b" stroke-width="3" marker-end="url(#ak)"/>
-<text x="380" y="526" font-size="13" font-weight="700" fill="#00644b">OpenCode exited without a final answer:</text>
-<text x="380" y="544" font-size="13" font-weight="700" fill="#00644b">opencode run --session &lt;id&gt; "continue ..."</text>
+<path d="M 352 500 L 760 500 L 760 454" fill="none" stroke="#0abbf0" stroke-width="2.6" marker-end="url(#ab)"/>
+<text x="380" y="526" font-size="13" font-weight="700" fill="#035a78">OpenCode exited without a final answer:</text>
+<text x="380" y="544" font-size="13" font-weight="700" fill="#035a78">opencode run --session &lt;id&gt; "continue ..."</text>
 <path d="M 330 300 L 330 140 L 1130 140 L 1130 300 L 1166 300" fill="none" stroke="#0abbf0" stroke-width="2.4" stroke-dasharray="8 5" marker-end="url(#ab)"/>
 <text x="560" y="132" font-size="13" font-weight="700" fill="#035a78">prepare_task (about 20-40 s, before OpenCode starts)</text>
-<text x="40" y="901" font-size="16" font-weight="700" fill="#333333">Measured on the 25 dev tasks with model responses on both sides (1 run each, same judge and limits)</text>
-<circle cx="54" cy="924" r="12" fill="#00644b"/>
-<text x="54" y="929" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">4</text>
-<text x="76" y="929" font-size="14.5" font-weight="700" fill="#00644b">Continue gate</text>
-<text x="270" y="929" font-size="14.5" fill="#333333">final answer on 27/27 tasks vs 21/25 for plain (Fisher p = 0.047); explains the whole score lead (+0.07 overall, p = 0.23)</text>
-<circle cx="54" cy="958" r="12" fill="#0abbf0"/>
-<text x="54" y="963" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">1</text>
-<text x="76" y="963" font-size="14.5" font-weight="700" fill="#035a78">Prepared container</text>
-<text x="270" y="963" font-size="14.5" fill="#333333">share of cost spent reading inputs 26 % vs 39 %; no measurable score effect</text>
-<circle cx="54" cy="992" r="12" fill="#0abbf0"/>
-<text x="54" y="997" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">2</text>
-<text x="76" y="997" font-size="14.5" font-weight="700" fill="#035a78">Working rules</text>
-<text x="270" y="997" font-size="14.5" fill="#333333">17 .py files per task vs 0.1, first deliverable at 38 % vs 54 % of runtime; no measurable score effect</text>
-<circle cx="54" cy="1026" r="12" fill="#0abbf0"/>
-<text x="54" y="1031" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">3</text>
-<text x="76" y="1031" font-size="14.5" font-weight="700" fill="#035a78">Tool feedback</text>
-<text x="270" y="1031" font-size="14.5" fill="#333333">failed commands 2.6 vs 2.3 per task, runtime about equal; no measurable score effect</text>
-<text x="40" y="1071" font-size="12.5" fill="#777">All three non-gate layers together: cost +13 % ($2.24 vs $1.99 per task); score on the 21 tasks both answered 0.417 vs 0.430 (p = 0.82).</text>
 </svg>
