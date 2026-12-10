@@ -1,4 +1,4 @@
-"""Architecture diagram: plain opencode vs. our extension (changes highlighted).
+"""Architecture diagram: baseline wrapper vs. our harness (changes highlighted).
 
 Writes runs/charts/architecture.svg and architecture.png (rendered with resvg).
 """
@@ -57,9 +57,9 @@ def main() -> None:
                f'<path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>')
   out.append("</defs>")
   out.append(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
-  out.append(f'<text x="40" y="48" font-size="26" font-weight="700" fill="{GREY_TEXT}">opencode harness on the PLE benchmark: plain opencode vs. our extension</text>')
+  out.append(f'<text x="40" y="48" font-size="26" font-weight="700" fill="{GREY_TEXT}">OpenCode CLI on the PLE benchmark: baseline wrapper vs. our harness</text>')
   out.append(f'<text x="40" y="76" font-size="14" fill="#555">Same model (Gemini 4 Hydrogen), same OpenCode 1.19.6 loop, tools and cost/time limits. '
-             f'Grey: identical in both. Blue: added by our extension.</text>')
+             f'Grey: identical in both. Blue: added by our harness.</text>')
 
   # zones
   out.append('<rect x="30" y="100" width="1080" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>')
@@ -74,7 +74,7 @@ def main() -> None:
   box(64, 440, 288, 94, "Continue gate", ["no final answer: resume the same", "session, up to 3 times"], kind="new", badge="4", title_size=16)
 
   # column B: preamble
-  box(410, 300, 260, 170, "Preamble (prompt)", ["plain: 7-line environment note"], title_size=16)
+  box(410, 300, 260, 170, "Preamble (prompt)", ["baseline: 7-line environment note"], title_size=16)
   box(422, 366, 236, 92, "+ working rules", [".py files, edit not rewrite, batch", "reads, params.py, deliver early"],
       kind="new", badge="2", title_size=14.5, line_size=12.5)
 
@@ -104,7 +104,7 @@ def main() -> None:
   box(1186, 276, 428, 66, "Project folder  /tmp/project", ["on Python's path: params.py, results/, make_*.py"], kind="new", title_size=14, line_size=12.5)
   box(1186, 352, 428, 66, "deliver.py, pandas wheel, package probe", ["xlsx / pdf / docx helpers; packages listed"], kind="new", title_size=14, line_size=12.5)
   box(1170, 530, 460, 96, "Task files + task MCP servers", ["drawings, specs, spreadsheets, models;", "deliverables are written here"])
-  box(1170, 670, 460, 96, "Shell / Python", ["commands and scripts the model runs", "(plain: mostly inline python heredocs)"])
+  box(1170, 670, 460, 96, "Shell / Python", ["commands and scripts the model runs", "(baseline: mostly inline python heredocs)"])
 
   # flows
   arrow(198, 240, 198, 296)

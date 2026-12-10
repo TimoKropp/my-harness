@@ -1,4 +1,4 @@
-"""Score per dollar: our extension vs plain opencode vs the published dev leaderboard.
+"""Score per dollar: our harness vs the baseline wrapper vs the published dev leaderboard.
 
 A: leaderboard landscape (mean score vs mean cost per task, all model x harness pairs) with lines of
    equal score per dollar, our two runs and the published opencode + Gemini 4 Hydrogen pair.
@@ -76,12 +76,12 @@ for m, h, s, c in LB:
   ax.scatter(c, s, s=22, color=GREY, alpha=.7, lw=0, zorder=1)
 lb = next((s, c) for m, h, s, c in LB if m == "Gemini 4 Hydrogen" and h == "opencode")
 ax.scatter(lb[1], lb[0], s=110, color=GOLD, edgecolor="k", lw=.6, zorder=3,
-           label=f"opencode + Hydrogen, published ({lb[0]:.3f} at \\${lb[1]:.2f}: {lb[0]/lb[1]:.3f}/\\$)")
+           label=f"published OpenCode harness ({lb[0]:.3f} at \\${lb[1]:.2f}: {lb[0]/lb[1]:.3f}/\\$)")
 r0 = R.iloc[0]
 ax.scatter(r0.plain_usd, r0.plain_score, s=110, marker="s", color=PLAIN, edgecolor="k", lw=.6, zorder=3,
-           label=f"plain opencode, our run ({r0.plain_score:.3f} at \\${r0.plain_usd:.2f}: {r0.plain_score_per_usd:.3f}/\\$)")
+           label=f"baseline wrapper ({r0.plain_score:.3f} at \\${r0.plain_usd:.2f}: {r0.plain_score_per_usd:.3f}/\\$)")
 ax.scatter(r0.submission_usd, r0.submission_score, s=150, marker="D", color=OURS, edgecolor="k", lw=.6, zorder=4,
-           label=f"our extension ({r0.submission_score:.3f} at \\${r0.submission_usd:.2f}: {r0.submission_score_per_usd:.3f}/\\$)")
+           label=f"our harness ({r0.submission_score:.3f} at \\${r0.submission_usd:.2f}: {r0.submission_score_per_usd:.3f}/\\$)")
 ax.text(0.015, 0.80, f"our two runs: means over the {r0.n} tasks both scored", transform=ax.transAxes,
         fontsize=8, color="#555", va="top")
 ax.set_xscale("log")
@@ -97,7 +97,7 @@ ax.grid(axis="y", color="#eee")
 ax = fig.add_subplot(gs[1])
 x = np.arange(len(R))
 w = 0.36
-for off, col, key, lab in [(-w / 2, OURS, "submission", "our extension"), (w / 2, PLAIN, "plain", "plain opencode")]:
+for off, col, key, lab in [(-w / 2, OURS, "submission", "our harness"), (w / 2, PLAIN, "plain", "baseline wrapper")]:
   v = R[f"{key}_score_per_usd"]
   ax.bar(x + off, v, w, color=col, label=lab)
   ax.errorbar(x + off, v, yerr=[v - R[f"{key}_lo"], R[f"{key}_hi"] - v], fmt="none", ecolor="k", capsize=3, lw=1)
@@ -106,7 +106,7 @@ for off, col, key, lab in [(-w / 2, OURS, "submission", "our extension"), (w / 2
 for xi, r in zip(x, R.itertuples()):
   ax.text(xi, max(r.submission_hi, r.plain_hi) + 0.012,
           f"diff {r.diff:+.3f}\n95% CI\n[{r.diff_lo:+.3f}, {r.diff_hi:+.3f}]", ha="center", fontsize=7.5)
-ax.axhline(lb[0] / lb[1], color=GOLD, ls="--", lw=1.2, label=f"opencode + Hydrogen, published ({lb[0]/lb[1]:.3f})")
+ax.axhline(lb[0] / lb[1], color=GOLD, ls="--", lw=1.2, label=f"published OpenCode harness ({lb[0]/lb[1]:.3f})")
 ax.set_xticks(x, R["label"], fontsize=8.5)
 ax.set_ylim(0, 0.37)
 ax.set_ylabel("score per USD (mean score / mean cost)")
@@ -115,7 +115,7 @@ ax.legend(loc="upper left", fontsize=8.5, frameon=False)
 
 # C: money on runs without an answer
 ax = fig.add_subplot(gs[2])
-for i, (h, col, lab) in enumerate([(S, OURS, "our\nextension"), (P, PLAIN, "plain\nopencode")]):
+for i, (h, col, lab) in enumerate([(S, OURS, "our\nharness"), (P, PLAIN, "baseline\nwrapper")]):
   g = d[d.harness == h]
   wasted = g[(~g.final_answer) & (~g.no_model_response)].cost_usd.sum()
   ok = g.cost_usd.sum() - wasted
@@ -123,13 +123,13 @@ for i, (h, col, lab) in enumerate([(S, OURS, "our\nextension"), (P, PLAIN, "plai
   ax.bar(i, wasted, 0.7, bottom=ok, color="white", edgecolor=col, hatch="///")
   ax.text(i, ok / 2, f"\\${ok:.0f}\nanswered", ha="center", va="center", color="white", fontsize=8.5, fontweight="bold")
   ax.text(i, ok + wasted + 0.8, f"\\${wasted:.2f} on runs\nwithout an answer\n(score 0)", ha="center", fontsize=8.5)
-ax.set_xticks([0, 1], ["our\nextension", "plain\nopencode"])
+ax.set_xticks([0, 1], ["our\nharness", "baseline\nwrapper"])
 ax.set_xlim(-.6, 1.6)
 ax.set_ylim(0, 72)
 ax.set_ylabel(f"total cost, {len(tasks)} paired tasks (USD)")
 ax.set_title("C  Where the money went", fontsize=10.5, loc="left")
 
-fig.suptitle("Score per dollar, opencode + Gemini 4 Hydrogen on the PLE dev set "
+fig.suptitle("Score per dollar, OpenCode CLI + Gemini 4 Hydrogen on the PLE dev set "
              "(ours: 1 run, Gemini 4 Carbon judge, \\$3.50/\\$4.00 limits; published: 3 runs, Claude Opus 5.5 judge)",
              fontsize=11.5, fontweight="bold", y=0.995)
 fig.savefig(os.path.join(HERE, "score_per_dollar.png"), dpi=160, bbox_inches="tight")

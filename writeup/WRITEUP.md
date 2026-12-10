@@ -21,8 +21,8 @@ and adds four thin layers around it (Figure 1):
    - a guard that refuses, once, a full rewrite of a file of 8 kB or more.
 
    A code archive also keeps every script the model writes for later analysis; the model never sees it.
-4. **Continue gate.** If OpenCode exits without a final answer, the harness resumes the same session with
-   "continue: finish the deliverables and give your final answer", up to twice.
+4. **Continue gate.** If OpenCode exits without a final answer, the harness resumes the same session
+   ("You stopped without a final answer … Continue where you left off"), up to three times.
 
 The cost and time limits ($3.50 soft / $4.00 hard, 50 / 60 min) are the same for both harnesses.
 

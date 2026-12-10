@@ -2,7 +2,7 @@
 
 Environment (all optional; without them the scripts describe our opencode extension as before):
   MANIFEST       artifacts manifest.json of the run: its trials are the jobs, its rewards the scores
-  HARNESS_LABEL  harness name in chart titles (default "Our opencode extension")
+  HARNESS_LABEL  harness name in chart titles (default "Our harness")
   OUT_SUFFIX     appended to output file names, e.g. "_plain"
   ZEROS          comma-separated tasks whose 0 is a harness failure (no answer / no model response)
 """
@@ -13,7 +13,7 @@ import json
 import os
 
 MANIFEST = os.environ.get("MANIFEST")
-LABEL = os.environ.get("HARNESS_LABEL", "Our opencode extension")
+LABEL = os.environ.get("HARNESS_LABEL", "Our harness")
 SUFFIX = os.environ.get("OUT_SUFFIX", "")
 RUNS = os.path.expanduser("~/ple/runs")
 DEV_SET = os.path.expanduser("~/ple/eval/dev_set.yaml")

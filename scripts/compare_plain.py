@@ -43,6 +43,8 @@ DEFAULT = {
     "plain opencode": os.path.expanduser("~/ple-opencode-plain/artifacts/manifest.json"),
 }
 COLORS = {"submission": "#0abbf0", "plain opencode": "#991753"}
+# names shown in the chart (the CSV keeps the keys above)
+SHOW = {"submission": "our harness", "plain opencode": "baseline wrapper"}
 BUDGET_RE = re.compile(r"budget: (\{.*\})")
 
 
@@ -212,8 +214,8 @@ def plot(tasks, by, series, sub, pln, ok) -> None:
   for i, t in enumerate(order):
     s, p = by[(sub, t)]["score"], by[(pln, t)]["score"]
     a.plot([p, s], [i, i], color="#c8c8c8", zorder=1)
-  a.scatter([by[(pln, t)]["score"] for t in order], y, color=COLORS[pln], label=pln, zorder=2)
-  a.scatter([by[(sub, t)]["score"] for t in order], y, color=COLORS[sub], label=sub, zorder=3)
+  a.scatter([by[(pln, t)]["score"] for t in order], y, color=COLORS[pln], label=SHOW[pln], zorder=2)
+  a.scatter([by[(sub, t)]["score"] for t in order], y, color=COLORS[sub], label=SHOW[sub], zorder=3)
   a.set_yticks(y, [t[:30] + (" *" if t not in ok else "") for t in order], fontsize=7)
   a.set_xlabel("score")
   a.set_title("score per task (* = no model response on one side)")
@@ -224,7 +226,7 @@ def plot(tasks, by, series, sub, pln, ok) -> None:
   b = ax[0, 1]
   for h in (sub, pln):
     c = curve(series[h])
-    b.plot(np.arange(len(c)) + 0.5, c, color=COLORS[h], label=h)
+    b.plot(np.arange(len(c)) + 0.5, c, color=COLORS[h], label=SHOW[h])
   b.set_xlabel("minutes since start")
   b.set_ylabel("cost per minute (US$, mean over tasks)")
   b.set_title(f"cost over runtime ({len(ok)} tasks with model responses on both sides)")
@@ -236,7 +238,7 @@ def plot(tasks, by, series, sub, pln, ok) -> None:
   w = 0.38
   for k, h in enumerate((sub, pln)):
     v = [np.mean([by[(h, t)]["share " + cat] for t in ok]) for cat in cats]
-    c.bar(np.arange(len(cats)) + (k - 0.5) * w, v, w, color=COLORS[h], label=h)
+    c.bar(np.arange(len(cats)) + (k - 0.5) * w, v, w, color=COLORS[h], label=SHOW[h])
   c.set_xticks(np.arange(len(cats)), cats, fontsize=8)
   c.set_ylabel(f"share of cost (mean over {len(ok)} tasks)")
   c.set_title("where the cost goes")
@@ -245,7 +247,7 @@ def plot(tasks, by, series, sub, pln, ok) -> None:
   # (d) cost vs score
   d = ax[1, 1]
   for h in (sub, pln):
-    d.scatter([by[(h, t)]["cost_usd"] for t in ok], [by[(h, t)]["score"] for t in ok], color=COLORS[h], label=h, alpha=0.8)
+    d.scatter([by[(h, t)]["cost_usd"] for t in ok], [by[(h, t)]["score"] for t in ok], color=COLORS[h], label=SHOW[h], alpha=0.8)
   d.set_xlabel("cost per task (US$)")
   d.set_ylabel("score")
   d.set_title("cost vs score per task")

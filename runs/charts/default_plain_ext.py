@@ -35,8 +35,8 @@ RUNS = os.path.expanduser("~/ple/runs")
 N_DEV = 29
 DEFAULT = {"score": 0.501, "cost": 3.64, "minutes": 32}  # leaderboard, opencode + Hydrogen
 BUDGET_RE = re.compile(r"budget: (\{.*\})")
-COLORS = {"default opencode\n(leaderboard)": "#8a94a6", "plain opencode\n(our run)": "#991753",
-          "our extension": "#0abbf0"}
+COLORS = {"published OpenCode\nharness (leaderboard)": "#8a94a6", "baseline wrapper\n(our run)": "#991753",
+          "our harness": "#0abbf0"}
 
 
 def run_stats(manifest: str, only: set | None = None) -> dict:
@@ -64,8 +64,8 @@ def main() -> None:
   common = set(json.load(open(plain))["tasks"]) & set(json.load(open(ext))["tasks"])
   entry = run_stats(ext)  # the entry's 29 tasks, for the footnote
   plain_all = run_stats(plain)  # for the per-task panel (marks the tasks plain did not score)
-  v = {"default opencode\n(leaderboard)": {**DEFAULT, "spd": DEFAULT["score"] / DEFAULT["cost"], "n": N_DEV},
-       "plain opencode\n(our run)": run_stats(plain, common), "our extension": run_stats(ext, common)}
+  v = {"published OpenCode\nharness (leaderboard)": {**DEFAULT, "spd": DEFAULT["score"] / DEFAULT["cost"], "n": N_DEV},
+       "baseline wrapper\n(our run)": run_stats(plain, common), "our harness": run_stats(ext, common)}
   nc = len(common)
   names = list(v)
   fig = plt.figure(figsize=(15, 8.4))
@@ -78,13 +78,13 @@ def main() -> None:
     bars = ax.bar(range(3), vals, color=[COLORS[n] for n in names], width=0.62)
     for b, x in zip(bars, vals):
       ax.text(b.get_x() + b.get_width() / 2, x, fmt.format(x), ha="center", va="bottom", fontsize=10, fontweight="bold")
-    ax.set_xticks(range(3), ["leaderboard\ndefault", "our plain\nrun", "our\nextension"], fontsize=8.5)
+    ax.set_xticks(range(3), ["published\nOpenCode harness", "baseline\nwrapper", "our\nharness"], fontsize=8.5)
     ax.set_title(title, fontsize=10.5)
     ax.set_ylim(0, max(vals) * 1.22)
     ax.spines[["top", "right"]].set_visible(False)
 
   ax = fig.add_subplot(gs[1, :2])
-  p, e = v["plain opencode\n(our run)"], v["our extension"]
+  p, e = v["baseline wrapper\n(our run)"], v["our harness"]
   ps = {t: s for t, s, *_ in plain_all["rows"]}
   es = {t: s for t, s, *_ in entry["rows"]}
   order = sorted(es, key=lambda t: -(es[t] - ps.get(t, 0)))
@@ -93,15 +93,15 @@ def main() -> None:
   ax.bar(x, [0 if np.isnan(q) else q for q in d], color=["#0abbf0" if q > 0 else "#991753" for q in np.nan_to_num(d)])
   for xi, q in zip(x, d):
     if np.isnan(q):
-      ax.text(xi, 0.02, "plain: not scored", rotation=90, fontsize=7, ha="center", va="bottom", color="#888")
+      ax.text(xi, 0.02, "baseline: not scored", rotation=90, fontsize=7, ha="center", va="bottom", color="#888")
   ax.axhline(0, color="k", lw=0.8)
   ax.set_xticks(x, [t[:28] for t in order], rotation=70, ha="right", fontsize=7)
-  ax.set_ylabel("score: extension - plain")
-  ax.set_title("Per task: our extension minus our plain run (same model, judge and budgets)", fontsize=10.5)
+  ax.set_ylabel("score: our harness - baseline")
+  ax.set_title("Per task: our harness minus the baseline wrapper (same model, judge and budgets)", fontsize=10.5)
   ax.spines[["top", "right"]].set_visible(False)
 
   ax = fig.add_subplot(gs[1, 2:])
-  for n, mk, sz in (("plain opencode\n(our run)", "o", 26), ("our extension", "o", 26)):
+  for n, mk, sz in (("baseline wrapper\n(our run)", "o", 26), ("our harness", "o", 26)):
     ax.scatter([r[2] for r in v[n]["rows"]], [r[1] for r in v[n]["rows"]], s=sz, color=COLORS[n], alpha=0.55, lw=0)
   for n, mk, sz in zip(names, ("D", "P", "*"), (150, 170, 260)):
     ax.scatter(v[n]["cost"], v[n]["score"], s=sz, marker=mk, color=COLORS[n], edgecolor="k", zorder=5,
@@ -112,12 +112,12 @@ def main() -> None:
   ax.set_title(f"Score vs. cost (dots: tasks of our two runs, large markers: means over {nc} tasks)", fontsize=10.5)
   ax.legend(fontsize=8, frameon=False, loc="upper right")
   ax.spines[["top", "right"]].set_visible(False)
-  fig.suptitle("opencode + Gemini 4 Hydrogen on the PLE dev set: published default vs. our plain run vs. our extension",
+  fig.suptitle("OpenCode CLI + Gemini 4 Hydrogen on the PLE dev set: published OpenCode harness vs. our baseline wrapper vs. our harness",
                fontsize=13.5, fontweight="bold")
   both = sorted(set(ps) & set(es))
   fig.text(0.5, -0.2,
-           f"Default: PLE dev leaderboard, mean of 3 runs, judge Claude Opus 5.5. Our runs: 1 run per task, judge Gemini 4 "
-           f"Carbon; plain {plain_all['n']}/{N_DEV} tasks scored (the others failed in the evaluator's image build), extension "
+           f"Published OpenCode harness: PLE dev leaderboard, mean of 3 runs, judge Claude Opus 5.5. Our runs: 1 run per task, judge Gemini 4 "
+           f"Carbon; baseline wrapper {plain_all['n']}/{N_DEV} tasks scored (the others failed in the evaluator's image build), our harness "
            f"{entry['n']}/{N_DEV}.\nOur bars and means use the {len(both)} tasks both runs scored. The entry over all {N_DEV} tasks: "
            f"score {entry['score']:.3f} at ${entry['cost']:.2f} per task ({entry['spd']:.3f} per US$). "
            f"Cost at Hydrogen list price incl. cached reads.",

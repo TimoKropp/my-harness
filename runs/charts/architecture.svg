@@ -5,8 +5,8 @@
 <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00644b"/></marker>
 </defs>
 <rect width="1680" height="970" fill="#ffffff"/>
-<text x="40" y="48" font-size="26" font-weight="700" fill="#333333">opencode harness on the PLE benchmark: plain opencode vs. our extension</text>
-<text x="40" y="76" font-size="14" fill="#555">Same model (Gemini 4 Hydrogen), same OpenCode 1.19.6 loop, tools and cost/time limits. Grey: identical in both. Blue: added by our extension.</text>
+<text x="40" y="48" font-size="26" font-weight="700" fill="#333333">OpenCode CLI on the PLE benchmark: baseline wrapper vs. our harness</text>
+<text x="40" y="76" font-size="14" fill="#555">Same model (Gemini 4 Hydrogen), same OpenCode 1.19.6 loop, tools and cost/time limits. Grey: identical in both. Blue: added by our harness.</text>
 <rect x="30" y="100" width="1080" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
 <text x="48" y="126" font-size="14" font-weight="700" fill="#8a94a6">SERVE CONTAINER (the harness)</text>
 <rect x="1150" y="100" width="500" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
@@ -28,7 +28,7 @@
 <text x="78" y="509.5" font-size="13.5" fill="#333333">session, up to 3 times</text>
 <rect x="410" y="300" width="260" height="170" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="424" y="326" font-size="16" font-weight="700" fill="#333333">Preamble (prompt)</text>
-<text x="424" y="350.0" font-size="13.5" fill="#333333">plain: 7-line environment note</text>
+<text x="424" y="350.0" font-size="13.5" fill="#333333">baseline: 7-line environment note</text>
 <rect x="422" y="366" width="236" height="92" rx="10" fill="#e3f6fd" stroke="#0abbf0" stroke-width="2.2"/>
 <circle cx="444" cy="387" r="13" fill="#0abbf0"/>
 <text x="444" y="392" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">2</text>
@@ -83,7 +83,7 @@
 <rect x="1170" y="670" width="460" height="96" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="1184" y="696" font-size="17" font-weight="700" fill="#333333">Shell / Python</text>
 <text x="1184" y="720.0" font-size="13.5" fill="#333333">commands and scripts the model runs</text>
-<text x="1184" y="739.5" font-size="13.5" fill="#333333">(plain: mostly inline python heredocs)</text>
+<text x="1184" y="739.5" font-size="13.5" fill="#333333">(baseline: mostly inline python heredocs)</text>
 <line x1="198" y1="240" x2="198" y2="296" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <text x="208" y="274" font-size="13" fill="#333333">task</text>
 <line x1="368" y1="330" x2="406" y2="330" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
