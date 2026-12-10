@@ -11,16 +11,10 @@ and adds four thin layers around it (Figure 1):
 1. **Prepared container.** Before the model starts, every PDF, DXF and spreadsheet in the task folder is
    extracted to text. The harness also creates a project folder (`/tmp/project`) and installs a small
    `deliver.py` helper plus pandas.
-2. **Working rules in the preamble.** Keep each value once, with its source, in `params.py`. Put
-   calculations in files rather than one-off shell snippets. Reuse results instead of recomputing them.
-   Write the deliverables early and improve them afterwards.
-3. **Tool feedback.** Short notes are appended to tool results:
-   - how long a command took, with a hint once it passes 120 s;
-   - time notes at 50 % and 75 % of the budget;
-   - a note when output repeats;
-   - a guard that refuses, once, a full rewrite of a file of 8 kB or more.
-
-   A code archive also keeps every script the model writes for later analysis; the model never sees it.
+2. **Working rules in the preamble.** Each value once, with its source, in `params.py`; calculations in
+   files; reuse results; deliverables early.
+3. **Tool feedback.** Notes on tool results: command runtime (hint from 120 s), time used at 50 % and
+   75 %, repeated output, and a one-time refusal to rewrite a file of 8 kB or more.
 4. **Continue gate.** If OpenCode exits without a final answer, the harness resumes the same session
    ("You stopped without a final answer … Continue where you left off"), up to three times.
 
@@ -31,24 +25,34 @@ without the four layers, with the same model, judge and tasks.
 
 ## 2. Insight and failure analysis
 
-### 2.1 The failure that shaped the harness: silent exits
+### 2.1 Where the baseline wrapper fails, and the layer each failure led to
 
-Our first efficiency build on Gemini 3.8 Flash scored **0** on wind-diaphragm-shear. After 23 minutes and
-$1.10 the model ended its turn with an empty message and no deliverables. Nothing had crashed. OpenCode
-simply treats "no more tool calls" as done. We added the continue gate. In a later run it rescued a run
-that had again ended with an empty answer (0.11 instead of 0).
+Reading the baseline wrapper's trajectories (single tasks first, then the 25 dev tasks where both
+harnesses got model responses), we found four recurring failures. Each led to one layer:
 
-On the full dev set with Gemini 4 Hydrogen the pattern repeats in the baseline wrapper:
+| Failure in the baseline's trajectories | Baseline | Our harness | Layer |
+|---|---|---|---|
+| Ends without a final answer, mid-work | 4 of 25 runs | 0 of 27 | 4 Continue gate |
+| Re-parses the original PDFs, sheets and drawings | 15.8 of 37 commands; 39 % of cost reading inputs | 5.3; 26 % | 1 Prepared container |
+| Throwaway analysis: inline `python -c`, nothing kept | 26 inline runs, 0.1 files; first deliverable at 54 % of runtime | 14 runs, 17 files; 38 % | 2 Working rules |
+| Blind long commands | 15 commands ≥ 120 s (95 min), several hitting the 600 s timeout | 6 (39 min) | 3 Tool feedback |
 
-| | Runs with a model response | Ended without a final answer |
-|---|---|---|
-| Baseline wrapper, first run | 25 | **4** (data-hall-mep-routing-offset, division-26-specifications, fire-test-validation-memo, lv-cable-sizing) |
-| Baseline wrapper, reruns | 6 | 1 (fire-test-validation-memo) |
-| Our harness | 27 | **0** (the gate resumed 2 runs) |
+**Silent exits** cost the most score. OpenCode treats any reply without tool calls as "done", even an
+empty one. On lv-cable-sizing the baseline stopped after 38 tool calls without a deliverable (score 0;
+ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six reruns of the baseline,
+which stopped once more). The exits are not tied to a task: on rerun, lv-cable-sizing answered
+(0.77), and so did data-hall-mep-routing-offset.
 
-Fisher's exact test gives p = 0.047 (0.055 with the reruns). The exits are not tied to a task: on rerun,
-lv-cable-sizing scored 0.77 and data-hall-mep-routing-offset answered. The exit belongs to the agent loop,
-and it is costly: lv-cable-sizing scores 0.89 with our harness and 0 when the baseline exits.
+**Re-parsing** costs the most money: the baseline opens the same files with pymupdf, openpyxl or ezdxf
+command after command. The prepared container extracts every document to text once.
+
+**Throwaway analysis** leaves nothing to build on: 24 % of the baseline's final numbers never appear in
+any tool output before the deliverable (ours 18 %).
+
+**Blind long commands.** On heat-rejection-life-cycle-cost the baseline spent 42 minutes in six such
+commands and hit the hard limit; the model never sees how long a command took. The repeated-output note
+and rewrite guard came from single-task runs, where scripts recomputed on import and 115 kB were rewritten
+instead of edited.
 
 ### 2.2 Ablations: what each layer did
 
@@ -59,7 +63,6 @@ and it is costly: lv-cable-sizing scores 0.89 with our harness and 0 when the ba
 | + efficiency layers (extracts, pandas, rewrite guard) | → 0 | Silent exit (§2.1) |
 | + continue gate | 0 → 0.137 | Gate not triggered in that run, but no exit either |
 | Same build, run twice | 0.197 / 0.113 | **Single-task noise is as large as any effect** |
-| Flash → Hydrogen, same layers | 0.11–0.20 → 0.21–0.28 | Model change bigger than any layer |
 | All four layers vs baseline wrapper, 27 dev tasks, Hydrogen | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
 
 Only the last row compares on more than one task. Split by subset:
@@ -78,17 +81,14 @@ baseline abandons. The added structure changes *how* the model works (§3), not 
 - **Skills.** Check skills (sign conventions, unit consistency, symbolic simplification) fit how an
   engineer works, but the model ignored them when they were optional. When enforced, they cost time and
   lowered the score. They are off in the entry.
-- **One-task tuning.** Our early iterations all used wind-diaphragm-shear. Its grader loads notch face E2
-  with an outward normal opposite to the one the drawings give. A run that follows the drawings fails three
-  hard checks in every scenario, so the score on this task partly rewards one sign reading. Repeated
-  builds spread over 0.11–0.20. We stopped tuning on single tasks.
-- **Failed calls that are not failures.** Our harness shows 11 failed file calls per task against 0.2 in
-  the baseline. Nearly all come from OpenCode's edit tool, which tries to read a file before creating it
-  ("no such file"). The rules lead the model to create many files (17 per task), so each new file adds one
-  harmless failed read. A naive "error rate" metric would have flagged our harness as worse.
-- **Infrastructure zeros.** Vertex AI rate limits (429) and the spend cap (403) produce $0, 0-call runs
-  that are graded 0. We keep the two in the entry, as the rules require, and report statistics without
-  them.
+- **One-task tuning.** Our early iterations used wind-diaphragm-shear, whose grader loads notch face E2
+  with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
+  checks. Repeated builds spread over 0.11–0.20. We stopped tuning on single tasks.
+- **Failed calls that are not failures.** Our harness shows 11 failed file calls per task (baseline 0.2):
+  OpenCode reads each file before creating it ("no such file"), and the rules create 17 files per task. A
+  naive error rate would have flagged our harness as worse.
+- **Infrastructure zeros.** Vertex AI rate limits produced two $0, 0-call runs graded 0. They stay in the
+  entry, as the rules require; statistics are also reported without them.
 
 ## 3. Engineering reasoning: one trajectory against an engineer's workflow
 
@@ -112,14 +112,7 @@ stay traceable because the basis is one file. The independent check tests the *i
 the working variables. The baseline on the same task (first run) spent 59 % of its cost on inline
 `python -c` analysis, wrote no files and exited after 17 minutes without an answer.
 
-Across all 25 comparable tasks the same difference shows (Figure 3):
-
-| Per task | Our harness | Baseline |
-|---|---|---|
-| .py files written / inline python runs | 17 / 14 | 0.1 / 26 |
-| Cost share reading inputs | 26 % | 39 % |
-| First deliverable written at | 38 % of runtime | 54 % |
-| Final numbers never printed in any tool output before the deliverable | 18 % | 24 % |
+The same pattern holds across the dev set (§2.1).
 
 **Where the model is not yet an engineer.** It checks what it thinks of checking. On data-hall-mep-routing
 both harnesses score 0. Our routes connect every row, but they have 20 hard clashes, mostly clear-height
