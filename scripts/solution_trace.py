@@ -31,7 +31,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "runs/charts"))
-import cost_over_runtime as cor  # noqa: E402
+import cost_over_runtime as cor
+import run_config as rc  # noqa: E402
 
 import matplotlib  # noqa: E402
 
@@ -39,7 +40,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 plt.rcParams["text.parse_math"] = False
-HARNESS_ZEROS = {"division-26-specifications", "data-hall-mep-routing", "data-hall-mep-routing-offset"}
+HARNESS_ZEROS = rc.zeros({"division-26-specifications", "data-hall-mep-routing", "data-hall-mep-routing-offset"})
 NUM_RE = re.compile(r"(?<![\w.])(-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+\.\d+|-?\d{4,})(?![\w])")
 LABEL_RE = re.compile(r"([A-Za-z_][\w ()/%-]{2,40}?)\s*[:=]\s*$")
 TEXT_EXT = (".md", ".txt", ".json", ".csv", ".sql", ".eml", ".log", ".py", ".whiteboard", ".tsv", ".html", ".xml")  # geometry (dxf/ifc/svg) left out: coordinates are not results
@@ -157,6 +158,11 @@ def main() -> None:
   scores = {r["task"]: (float(r["score_judge_carbon"]), r["domain"])
             for r in csv.DictReader(open(os.path.join(ROOT, "runs/opencode_full_dev.csv")))}
   jobs = {}
+  if rc.MANIFEST:  # the trials behind a harness's claimed scores, scores from the same manifest
+    dom = rc.domains()
+    mj = rc.manifest_jobs()
+    scores = {t: (r, dom.get(t, "?")) for t, (_, r) in mj.items()}
+    jobs = {os.path.basename(j.rstrip("/")).split("__")[0]: j for j, _ in mj.values()}
   for d in sorted(sys.argv[1:]):
     for job in glob.glob(os.path.join(d, "attempt1/jobs/dev/*/")):
       if os.path.exists(os.path.join(job, "agent/egress.log")):
@@ -195,7 +201,7 @@ def main() -> None:
     if os.environ.get("SHOW_CHANGES"):
       for lab, h in tr["history"].items():
         print(f"    changed: {lab!r}: " + " -> ".join(h))
-  with open(os.path.join(ROOT, "runs/solution_trace.csv"), "w", newline="") as fh:
+  with open(os.path.join(ROOT, f"runs/solution_trace{rc.SUFFIX}.csv"), "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=list(rows[0]))
     w.writeheader()
     w.writerows(rows)
@@ -203,9 +209,23 @@ def main() -> None:
   plot(rows, curves)
 
 
+def ranks(v) -> np.ndarray:
+  """Ranks with ties sharing their average rank."""
+  v = np.asarray(v, float)
+  order = np.argsort(v, kind="mergesort")
+  r = np.empty(len(v))
+  r[order] = np.arange(len(v), dtype=float)
+  for u in np.unique(v):
+    m = v == u
+    r[m] = r[m].mean()
+  return r
+
+
 def spearman(x, y) -> float:
-  rx = np.argsort(np.argsort(x)).astype(float)
-  ry = np.argsort(np.argsort(y)).astype(float)
+  """Spearman's rho with tie handling; nan when either side is constant."""
+  rx, ry = ranks(x), ranks(y)
+  if rx.std() == 0 or ry.std() == 0:
+    return float("nan")
   return float(np.corrcoef(rx, ry)[0, 1])
 
 
@@ -227,7 +247,7 @@ def plot(rows, curves) -> None:
   clean = {t: c for t, c in curves.items() if t not in HARNESS_ZEROS and len(c[0])}
   med = np.median([c[1] for c in clean.values()])
   grid = np.linspace(0, 1, 101)
-  fig, (ax, ax2) = plt.subplots(1, 2, figsize=(15, 6), gridspec_kw={"width_ratios": [1.2, 1]})
+  fig, (ax, ax2) = plt.subplots(1, 2, figsize=(15, 7.5), gridspec_kw={"width_ratios": [1.2, 1]})
   for t, (ts, s) in clean.items():
     y = np.searchsorted(ts, grid, side="right") / len(ts)
     ax.plot(100 * grid, 100 * y, color="#00644b" if s > med else "#991753", alpha=0.25, lw=1)
@@ -258,13 +278,13 @@ def plot(rows, curves) -> None:
   ax2.set_xticklabels([r["task"][:22] for r in rs], rotation=75, ha="right", fontsize=7)
   ax2.set_ylabel("share of numbers in the final deliverables (%)")
   ax2.set_title("Origin of the numbers in the final deliverables (tasks sorted by score)", fontsize=10.5)
-  ax2.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.42), ncol=2)
+  ax2.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.5), ncol=2)
   for sp in ("top", "right"):
     ax2.spines[sp].set_visible(False)
-  fig.suptitle("Our opencode extension + Gemini 4 Hydrogen, PLE dev tasks: final deliverables vs. intermediate outputs",
+  fig.suptitle(f"{rc.LABEL} + Gemini 4 Hydrogen, PLE dev tasks: final deliverables vs. intermediate outputs",
                fontsize=13, fontweight="bold")
   fig.tight_layout()
-  out = os.path.join(ROOT, "runs/charts/solution_trace.png")
+  out = os.path.join(ROOT, f"runs/charts/solution_trace{rc.SUFFIX}.png")
   fig.savefig(out, dpi=150, bbox_inches="tight")
   print("->", out)
 

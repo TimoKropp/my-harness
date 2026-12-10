@@ -33,6 +33,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import run_config as rc  # noqa: E402
+
 plt.rcParams["text.parse_math"] = False  # labels contain "$"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -210,19 +213,26 @@ def task_domains() -> dict[str, str]:
 
 def main() -> None:
   jobs = {}
+  if rc.MANIFEST:  # the trials behind a harness's claimed scores
+    jobs = {os.path.basename(j.rstrip("/")).split("__")[0]: j for j, _ in rc.manifest_jobs().values()}
   for d in sorted(sys.argv[1:]):
     for job in glob.glob(os.path.join(d, "attempt1/jobs/dev/*/")):
       if os.path.exists(os.path.join(job, "agent/egress.log")) and os.path.exists(
           os.path.join(job, "agent/trajectory.json")):
         jobs[os.path.basename(job.rstrip("/")).split("__")[0]] = job
-  series = [task_series(j) for _, j in sorted(jobs.items())]
+  series = []
+  for _, j in sorted(jobs.items()):
+    try:
+      series.append(task_series(j))
+    except (ValueError, ZeroDivisionError):  # no model request (e.g. provider rate limits)
+      print("skipped, no model requests:", j)
   dev = task_domains()
   # trial folder names cut task ids at 32 characters
   doms = {s["task"]: next((d for t, d in dev.items() if t.startswith(s["task"])), "?") for s in series}
-  plot(series, "", "")
+  plot(series, rc.SUFFIX, "")
   for dom in sorted({doms.get(s["task"], "?") for s in series}):
     sub = [s for s in series if doms.get(s["task"]) == dom]
-    plot(sub, "_" + dom.lower(), dom)
+    plot(sub, "_" + dom.lower() + rc.SUFFIX, dom)
 
 
 def plot(series: list[dict], suffix: str, scope: str) -> None:
@@ -298,7 +308,7 @@ def plot(series: list[dict], suffix: str, scope: str) -> None:
   ax.set_ylim(0, ymax * 1.24)
   ax.set_ylabel("cumulative cost per task (US$)")
   ax.spines[["top", "right"]].set_visible(False)
-  ax.set_title(f"Our opencode extension + Gemini 4 Hydrogen, {(scope + ' engineering, ') if scope else ''}{N} PLE dev tasks: cost over runtime", fontsize=13, fontweight="bold")
+  ax.set_title(f"{rc.LABEL} + Gemini 4 Hydrogen, {(scope + ' engineering, ') if scope else ''}{N} PLE dev tasks: cost over runtime", fontsize=13, fontweight="bold")
 
   per_min = cat_cost / len(series) / (DT / 60)
   ax2.stackplot(grid, per_min, colors=[CAT_COLORS[c] for c in CATS], alpha=0.85, labels=CATS, lw=0)

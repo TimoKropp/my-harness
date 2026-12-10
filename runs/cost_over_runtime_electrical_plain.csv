@@ -1,0 +1,7 @@
+from_min,to_min,main_activity,activity_mix_by_cost,mean_usd,pct_of_mean_total,tasks_still_running_at_start
+0,5,run analysis,run analysis 88%,0.479,21.3,7
+5,10,run analysis,"run analysis 52%, produce deliverables 25%, read inputs 22%",0.554,24.7,7
+10,15,read inputs,"read inputs 56%, run analysis 32%",0.448,19.9,7
+15,20,run analysis,"run analysis 51%, read inputs 44%",0.28,12.5,5
+20,25,read inputs,"read inputs 68%, run analysis 18%, produce deliverables 11%",0.163,7.2,4
+25,60,run analysis,"run analysis 57%, read inputs 22%, produce deliverables 16%",0.321,14.3,3

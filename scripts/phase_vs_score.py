@@ -25,7 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "runs/charts"))
 sys.path.insert(0, HERE)
-import cost_over_runtime as cor  # noqa: E402
+import cost_over_runtime as cor
+import run_config as rc  # noqa: E402
 from trajectory_stats import failed  # noqa: E402
 
 import matplotlib  # noqa: E402
@@ -34,7 +35,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 plt.rcParams["text.parse_math"] = False
-HARNESS_ZEROS = {"division-26-specifications", "data-hall-mep-routing", "data-hall-mep-routing-offset"}
+HARNESS_ZEROS = rc.zeros({"division-26-specifications", "data-hall-mep-routing", "data-hall-mep-routing-offset"})
 PY_FILE_RE = re.compile(r"([\w./-]+\.py)\b")
 
 
@@ -92,9 +93,23 @@ def features(s: dict, job: str) -> dict:
   return f
 
 
+def ranks(v) -> np.ndarray:
+  """Ranks with ties sharing their average rank."""
+  v = np.asarray(v, float)
+  order = np.argsort(v, kind="mergesort")
+  r = np.empty(len(v))
+  r[order] = np.arange(len(v), dtype=float)
+  for u in np.unique(v):
+    m = v == u
+    r[m] = r[m].mean()
+  return r
+
+
 def spearman(x, y) -> float:
-  rx = np.argsort(np.argsort(x)).astype(float)
-  ry = np.argsort(np.argsort(y)).astype(float)
+  """Spearman's rho with tie handling; nan when either side is constant."""
+  rx, ry = ranks(x), ranks(y)
+  if rx.std() == 0 or ry.std() == 0:
+    return float("nan")
   return float(np.corrcoef(rx, ry)[0, 1])
 
 
@@ -109,6 +124,11 @@ def main() -> None:
   scores = {r["task"]: (float(r["score_judge_carbon"]), r["domain"])
             for r in csv.DictReader(open(os.path.join(ROOT, "runs/opencode_full_dev.csv")))}
   jobs = {}
+  if rc.MANIFEST:  # the trials behind a harness's claimed scores, scores from the same manifest
+    dom = rc.domains()
+    mj = rc.manifest_jobs()
+    scores = {t: (r, dom.get(t, "?")) for t, (_, r) in mj.items()}
+    jobs = {os.path.basename(j.rstrip("/")).split("__")[0]: j for j, _ in mj.values()}
   for d in sorted(sys.argv[1:]):
     for job in glob.glob(os.path.join(d, "attempt1/jobs/dev/*/")):
       if os.path.exists(os.path.join(job, "agent/egress.log")):
@@ -121,7 +141,7 @@ def main() -> None:
     s = cor.task_series(job)
     rows.append({"task": task, "domain": scores[task][1], "score": scores[task][0], **features(s, job), "_s": s})
   keys = [k for k in rows[0] if k not in ("task", "domain", "score", "_s")]
-  with open(os.path.join(ROOT, "runs/phase_vs_score.csv"), "w", newline="") as fh:
+  with open(os.path.join(ROOT, f"runs/phase_vs_score{rc.SUFFIX}.csv"), "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=[k for k in rows[0] if k != "_s"])
     w.writeheader()
     for r in rows:
@@ -133,6 +153,9 @@ def main() -> None:
   res = []
   med = np.median([r["score"] for r in clean])
   for k in keys:
+    if len({r[k] for r in clean}) < 2:
+      print(f"{k:38s} constant over the tasks, left out")
+      continue
     a = spearman([r[k] for r in rows], [r["score"] for r in rows])
     pa = perm_p([r[k] for r in rows], [r["score"] for r in rows])
     c = spearman([r[k] for r in clean], [r["score"] for r in clean])
@@ -213,11 +236,11 @@ def plot(rows, clean, res, med) -> None:
   ax3.set_title(f"(c) Strongest measure: {best[0]} (rho {best[3]:+.2f})", fontsize=10.5)
   for sp in ("top", "right"):
     ax3.spines[sp].set_visible(False)
-  fig.suptitle("Our opencode extension + Gemini 4 Hydrogen, 29 PLE dev tasks: run phases vs. final score",
+  fig.suptitle(f"{rc.LABEL} + Gemini 4 Hydrogen, {len(rows)} PLE dev tasks: run phases vs. final score",
                fontsize=13, fontweight="bold")
   fig.text(0.5, 0.01, "Correlation over tasks, not cause: harder tasks may both score lower and need more of one activity. "
            "Score is graded once at the end; intermediate states are not graded.", ha="center", fontsize=8.5, color="#555")
-  out = os.path.join(ROOT, "runs/charts/phase_vs_score.png")
+  out = os.path.join(ROOT, f"runs/charts/phase_vs_score{rc.SUFFIX}.png")
   fig.savefig(out, dpi=150, bbox_inches="tight")
   print("->", out)
 
