@@ -181,7 +181,7 @@ above: abandoned runs (fixed), unchecked clearance and sign bases, and judge-fac
 - One run per task; local judge Gemini 4 Carbon (leaderboard: Claude Opus 5.5).
 - Two Nextcloud tasks did not build for the baseline.
 - The stop-rate reruns of the baseline are not used for any score.
-- The per-layer ablations ran on single tasks and are noisy.
+- Per-layer ablations ran on single tasks (noisy).
 
 **Figures**
 1. Architecture: baseline wrapper vs our four layers (`runs/charts/architecture.png`)
