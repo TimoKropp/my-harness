@@ -6,7 +6,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-W, H = 1680, 850
+W, H = 1680, 970
 
 GREY_FILL, GREY_LINE, GREY_TEXT = "#f2f3f5", "#8a94a6", "#333333"
 NEW_FILL, NEW_LINE, NEW_TEXT = "#e3f6fd", "#0abbf0", "#035a78"
@@ -34,7 +34,9 @@ def box(x, y, w, h, title, lines=(), kind="shared", title_size=17, line_size=13.
     tx = x + 44
   out.append(f'<text x="{tx}" y="{ty}" font-size="{title_size}" font-weight="700" fill="{text}">{esc(title)}</text>')
   for i, l in enumerate(lines):
-    out.append(f'<text x="{x + 14}" y="{ty + 24 + i * (line_size + 6)}" font-size="{line_size}" fill="{GREY_TEXT if kind != "off" else "#8a94a6"}">{esc(l)}</text>')
+    ind = 11 if l.startswith(" ") else 0  # continuation of a bullet
+    l = l.strip()
+    out.append(f'<text x="{x + 14 + ind}" y="{ty + 24 + i * (line_size + 6)}" font-size="{line_size}" fill="{GREY_TEXT if kind != "off" else "#8a94a6"}">{esc(l)}</text>')
 
 
 def arrow(x1, y1, x2, y2, color=GREY_LINE, width=2, label=None, lx=None, ly=None, dash=False, anchor="middle", lcolor=None):
@@ -60,9 +62,9 @@ def main() -> None:
              f'Grey: identical in both. Blue: added by our extension.</text>')
 
   # zones
-  out.append('<rect x="30" y="100" width="1080" height="720" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>')
+  out.append('<rect x="30" y="100" width="1080" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>')
   out.append('<text x="48" y="126" font-size="14" font-weight="700" fill="#8a94a6">SERVE CONTAINER (the harness)</text>')
-  out.append('<rect x="1150" y="100" width="500" height="720" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>')
+  out.append('<rect x="1150" y="100" width="500" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>')
   out.append('<text x="1168" y="126" font-size="14" font-weight="700" fill="#8a94a6">TASK CONTAINER</text>')
 
   # column A: kit, serve.py (with continue gate)
@@ -80,10 +82,21 @@ def main() -> None:
   box(720, 160, 370, 80, "Model endpoint", ["Gemini 4 Hydrogen, image input on"])
   box(720, 300, 370, 150, "OpenCode CLI  (agent loop)", ["opencode run --format json",
       "built-in tools denied (bash, edit, web, ...)", "MCP client"])
-  box(720, 530, 370, 260, "task_mcp.py  (MCP server)", ["task_shell · task_read_file",
+  box(720, 530, 370, 386, "task_mcp.py  (MCP server)", ["task_shell · task_read_file",
       "task_write_file · task_edit_file", "budget notes on every result"])
-  box(736, 646, 338, 130, "+ tool feedback", ["took N s, slow-script hint", "time notes at 50 % / 75 %",
-      "repeated-output note, rewrite guard", "code archive (logging only)"], kind="new", badge="3", title_size=14.5, line_size=12.5)
+  box(736, 642, 338, 262, "+ tool feedback", [
+      "notes appended to the tool results:",
+      "• every shell result: \u201ctook N s\u201d; from 120 s",
+      "   a hint (vectorize, time one case first)",
+      "• at 50 % and 75 % of the time limit: time",
+      "   used, write every deliverable now",
+      "• output repeats an earlier command\u2019s:",
+      "   hint that a script recomputes on import",
+      "• overwrite of a file \u2265 8 kB: refused once,",
+      "   use task_edit_file instead",
+      "• code archive: each code version to the",
+      "   run log (for analysis, model sees nothing)"],
+      kind="new", badge="3", title_size=14.5, line_size=12.5)
 
   # task container
   box(1170, 160, 460, 270, "Prepared before the model starts", [], kind="new", badge="1", title_size=16)
@@ -101,8 +114,10 @@ def main() -> None:
   arrow(880, 296, 880, 244)
   arrow(930, 244, 930, 296)
   out.append(f'<text x="942" y="276" font-size="13" fill="{GREY_TEXT}">requests / replies</text>')
-  arrow(905, 450, 905, 526)
-  out.append(f'<text x="916" y="502" font-size="13" fill="{GREY_TEXT}">tool calls (MCP)</text>')
+  arrow(880, 450, 880, 526)
+  out.append(f'<text x="868" y="494" font-size="13" fill="{GREY_TEXT}" text-anchor="end">tool calls</text>')
+  arrow(960, 526, 960, 454, color=NEW_LINE, width=2.4)
+  out.append(f'<text x="972" y="494" font-size="13" font-weight="700" fill="{NEW_TEXT}">results + notes</text>')
   arrow(1090, 580, 1166, 580)
   arrow(1090, 718, 1166, 718)
   out.append(f'<text x="1128" y="650" font-size="12" fill="{GREY_TEXT}" text-anchor="middle">relay</text>')

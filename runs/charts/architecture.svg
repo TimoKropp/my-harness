@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="850" viewBox="0 0 1680 850" font-family="DejaVu Sans">
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="970" viewBox="0 0 1680 970" font-family="DejaVu Sans">
 <defs>
 <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a6"/></marker>
 <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0abbf0"/></marker>
 <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00644b"/></marker>
 </defs>
-<rect width="1680" height="850" fill="#ffffff"/>
+<rect width="1680" height="970" fill="#ffffff"/>
 <text x="40" y="48" font-size="26" font-weight="700" fill="#333333">opencode harness on the PLE benchmark: plain opencode vs. our extension</text>
 <text x="40" y="76" font-size="14" fill="#555">Same model (Gemini 4 Hydrogen), same OpenCode 1.19.6 loop, tools and cost/time limits. Grey: identical in both. Blue: added by our extension.</text>
-<rect x="30" y="100" width="1080" height="720" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<rect x="30" y="100" width="1080" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
 <text x="48" y="126" font-size="14" font-weight="700" fill="#8a94a6">SERVE CONTAINER (the harness)</text>
-<rect x="1150" y="100" width="500" height="720" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
+<rect x="1150" y="100" width="500" height="840" rx="14" fill="none" stroke="#d0d4da" stroke-width="1.5"/>
 <text x="1168" y="126" font-size="14" font-weight="700" fill="#8a94a6">TASK CONTAINER</text>
 <rect x="48" y="160" width="300" height="80" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="62" y="186" font-size="17" font-weight="700" fill="#333333">PLE kit</text>
@@ -43,19 +43,26 @@
 <text x="734" y="350.0" font-size="13.5" fill="#333333">opencode run --format json</text>
 <text x="734" y="369.5" font-size="13.5" fill="#333333">built-in tools denied (bash, edit, web, ...)</text>
 <text x="734" y="389.0" font-size="13.5" fill="#333333">MCP client</text>
-<rect x="720" y="530" width="370" height="260" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
+<rect x="720" y="530" width="370" height="386" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="734" y="556" font-size="17" font-weight="700" fill="#333333">task_mcp.py  (MCP server)</text>
 <text x="734" y="580.0" font-size="13.5" fill="#333333">task_shell · task_read_file</text>
 <text x="734" y="599.5" font-size="13.5" fill="#333333">task_write_file · task_edit_file</text>
 <text x="734" y="619.0" font-size="13.5" fill="#333333">budget notes on every result</text>
-<rect x="736" y="646" width="338" height="130" rx="10" fill="#e3f6fd" stroke="#0abbf0" stroke-width="2.2"/>
-<circle cx="758" cy="667" r="13" fill="#0abbf0"/>
-<text x="758" y="672" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">3</text>
-<text x="780" y="672" font-size="14.5" font-weight="700" fill="#035a78">+ tool feedback</text>
-<text x="750" y="696.0" font-size="12.5" fill="#333333">took N s, slow-script hint</text>
-<text x="750" y="714.5" font-size="12.5" fill="#333333">time notes at 50 % / 75 %</text>
-<text x="750" y="733.0" font-size="12.5" fill="#333333">repeated-output note, rewrite guard</text>
-<text x="750" y="751.5" font-size="12.5" fill="#333333">code archive (logging only)</text>
+<rect x="736" y="642" width="338" height="262" rx="10" fill="#e3f6fd" stroke="#0abbf0" stroke-width="2.2"/>
+<circle cx="758" cy="663" r="13" fill="#0abbf0"/>
+<text x="758" y="668" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="780" y="668" font-size="14.5" font-weight="700" fill="#035a78">+ tool feedback</text>
+<text x="750" y="692.0" font-size="12.5" fill="#333333">notes appended to the tool results:</text>
+<text x="750" y="710.5" font-size="12.5" fill="#333333">• every shell result: “took N s”; from 120 s</text>
+<text x="761" y="729.0" font-size="12.5" fill="#333333">a hint (vectorize, time one case first)</text>
+<text x="750" y="747.5" font-size="12.5" fill="#333333">• at 50 % and 75 % of the time limit: time</text>
+<text x="761" y="766.0" font-size="12.5" fill="#333333">used, write every deliverable now</text>
+<text x="750" y="784.5" font-size="12.5" fill="#333333">• output repeats an earlier command’s:</text>
+<text x="761" y="803.0" font-size="12.5" fill="#333333">hint that a script recomputes on import</text>
+<text x="750" y="821.5" font-size="12.5" fill="#333333">• overwrite of a file ≥ 8 kB: refused once,</text>
+<text x="761" y="840.0" font-size="12.5" fill="#333333">use task_edit_file instead</text>
+<text x="750" y="858.5" font-size="12.5" fill="#333333">• code archive: each code version to the</text>
+<text x="761" y="877.0" font-size="12.5" fill="#333333">run log (for analysis, model sees nothing)</text>
 <rect x="1170" y="160" width="460" height="270" rx="10" fill="#e3f6fd" stroke="#0abbf0" stroke-width="2.2"/>
 <circle cx="1192" cy="181" r="13" fill="#0abbf0"/>
 <text x="1192" y="186" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">1</text>
@@ -84,8 +91,10 @@
 <line x1="880" y1="296" x2="880" y2="244" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <line x1="930" y1="244" x2="930" y2="296" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <text x="942" y="276" font-size="13" fill="#333333">requests / replies</text>
-<line x1="905" y1="450" x2="905" y2="526" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
-<text x="916" y="502" font-size="13" fill="#333333">tool calls (MCP)</text>
+<line x1="880" y1="450" x2="880" y2="526" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
+<text x="868" y="494" font-size="13" fill="#333333" text-anchor="end">tool calls</text>
+<line x1="960" y1="526" x2="960" y2="454" stroke="#0abbf0" stroke-width="2.4" marker-end="url(#ab)"/>
+<text x="972" y="494" font-size="13" font-weight="700" fill="#035a78">results + notes</text>
 <line x1="1090" y1="580" x2="1166" y2="580" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <line x1="1090" y1="718" x2="1166" y2="718" stroke="#8a94a6" stroke-width="2" marker-end="url(#ag)"/>
 <text x="1128" y="650" font-size="12" fill="#333333" text-anchor="middle">relay</text>
