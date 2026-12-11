@@ -142,8 +142,9 @@ endpoint error.
   in 7 runs per harness the summary OpenCode writes when the context fills, which passes as an answer. Where
   it fired (11 runs) Vertex rejected every resumed request. Such a gate must
   check deliverables, not replies.
-- **Reproducibility:** our baseline wrapper (0.335) does **not** reproduce the 0.501 published for
-  OpenCode on Hydrogen (judge, run count and budget differ). All our claims rest on our own paired run.
+- **Reproducibility:** our harness (0.406 on the 27 tasks) comes near the 0.501 published for OpenCode
+  on Hydrogen: a plausible reproduction, but one run against three, with another judge, so not
+  statistically verified.
 
 ## 5. Efficiency and scaling
 
