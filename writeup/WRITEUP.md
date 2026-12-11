@@ -1,7 +1,8 @@
 # Fewer silent exits, more engineering structure: a thin extension of OpenCode for PLE
 
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
-**Dev score (local):** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices).
+**Dev score:** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices). Scored by us
+with the PLE kit, not the leaderboard: one run per task, judge Gemini 4 Carbon instead of Claude Opus 5.5.
 
 **In short.** Our engineering wrapper, four thin layers around an unchanged OpenCode (no task-specific
 logic), makes it steadier on PLE:
@@ -29,15 +30,15 @@ and adds four thin layers around it (Figure 1):
 
 The cost and time limits ($3.50 soft / $4.00 hard, 50 / 60 min) are the same for both harnesses.
 
-As reference we ran a **baseline wrapper**: the same kit wrapper of the OpenCode CLI (task tools, limits)
-without the four layers, with the same model, judge and tasks.
+As reference we ran a **baseline wrapper**: the kit's OpenCode wrapper (task tools, limits) without the
+four layers; same model, judge and tasks.
 
 ## 2. Insight and failure analysis
 
 ### 2.1 Where the baseline wrapper fails, and the layer each failure led to
 
-Reading the baseline wrapper's trajectories (25 dev tasks with model responses), we found four
-recurring failures. Each led to one layer:
+The baseline wrapper's trajectories (25 dev tasks with model responses) show four recurring
+failures, each leading to one layer:
 
 | Failure in the baseline's trajectories | Baseline | Our harness | Layer |
 |---|---|---|---|
@@ -182,7 +183,6 @@ clearance and sign bases, and judge-facing justifications.
 
 ## 6. Limitations
 
-- One run per task; local judge Gemini 4 Carbon (leaderboard: Claude Opus 5.5).
 - Two Nextcloud tasks did not build for the baseline; stop-rate reruns are not used for any score.
 - On 12 of 29 tasks the task image blocked the harness setup: no extraction or project folder.
 
