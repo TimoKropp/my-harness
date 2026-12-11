@@ -1,8 +1,7 @@
 # Fewer silent exits, more engineering structure: a thin extension of OpenCode for PLE
 
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
-**Dev score:** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices). Our own
-evaluation with the PLE kit: one run per task, judge Gemini 4 Carbon (published PLE scores use Claude Opus 5.5).
+**Dev score:** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices).
 
 **In short.** Our engineering wrapper, four thin layers around an unchanged OpenCode (no task-specific
 logic), makes it steadier on PLE:
@@ -183,6 +182,7 @@ clearance and sign bases, and judge-facing justifications.
 
 ## 6. Limitations
 
+- Our own evaluation, one run per task; judge Gemini 4 Carbon (published PLE scores: Claude Opus 5.5).
 - Two Nextcloud tasks did not build for the baseline; stop-rate reruns are not used for any score.
 - On 12 of 29 tasks the task image blocked the harness setup: no extraction or project folder.
 
