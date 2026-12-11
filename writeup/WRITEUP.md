@@ -4,7 +4,7 @@
 **Dev score (local):** 0.437 over 29 tasks at $2.13 and 22 min per task (list prices).
 
 **In short.** Four thin layers around an unchanged OpenCode (no task-specific logic) make it
-work more steadily on PLE:
+steadier on PLE:
 - **No abandoned runs.** The baseline wrapper ended 4 of 25 dev runs without an answer; ours 0 of 27
   (p = 0.047), so no budget goes to unanswered runs.
 - **Higher score at equal efficiency:** 0.406 vs 0.335 on 27 paired tasks, same score per dollar. Single
