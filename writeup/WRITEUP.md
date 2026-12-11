@@ -35,13 +35,12 @@ recurring failures. Each led to one layer:
 | Ends without a final answer, mid-work | 4 of 25 runs | 0 of 27 | 4 Continue gate |
 | Re-parses the original PDFs, sheets and drawings | 17.4 commands per task; 39 % of cost reading inputs | 4.1; 26 % | 1 Prepared container |
 | Throwaway analysis: inline `python -c`, nothing kept | 26 inline runs, 0.1 files | 13 runs, 18 files | 2 Working rules |
-| Blind long commands | 15 commands ≥ 120 s (95 min), several hitting the 600 s timeout | 6 (39 min) | 3 Tool feedback |
+| Blind long commands | 15 commands ≥ 120 s (95 min) | 6 (39 min) | 3 Tool feedback |
 
 **Silent exits** cost the most score. OpenCode treats any reply without tool calls as "done", even an
 empty one. On lv-cable-sizing the baseline stopped after 38 tool calls without a deliverable (score 0;
 ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six reruns of the baseline,
-which stopped once more). The exits are not tied to a task: on rerun, lv-cable-sizing answered
-(0.77), and so did data-hall-mep-routing-offset.
+which stopped once more). The exits are not task-bound: on rerun, lv-cable-sizing answered (0.77).
 
 **Re-parsing** costs the most money: the baseline opens the same files with pymupdf, openpyxl or ezdxf
 command after command. The prepared container extracts every document to text once.
@@ -50,9 +49,8 @@ command after command. The prepared container extracts every document to text on
 any tool output before the deliverable (ours 20 %).
 
 **Blind long commands.** On heat-rejection-life-cycle-cost the baseline spent 42 minutes in six such
-commands and hit the hard limit; the model never sees how long a command took. The repeated-output note
-and rewrite guard came from single-task runs, where scripts recomputed on import and 115 kB were rewritten
-instead of edited.
+commands and hit the hard limit; the model never sees how long a command took. The repeat note and rewrite
+guard came from single-task runs (recomputation on import; a 115 kB file rewritten).
 
 ### 2.2 Ablations: how the layers were added
 
@@ -168,10 +166,11 @@ The layers buy score at the average rate: +0.05 score for +$0.25 per task (+12 %
 The difference: the baseline spent $5.99 (12 %) on four runs that ended
 without an answer and scored 0; our harness spent nothing that way.
 
-**Plateau.** Within our limits, more compute does not buy score. Across tasks, score and cost are
+**Plateau.** More compute does not buy score. Across tasks, score and cost are
 negatively rank-correlated (Spearman −0.35), because hard tasks run long and still
 score low. Only 3 of 29 runs reached the soft limit. The binding constraint is the model's judgement,
-not the budget.
+not the budget. A 5× cheaper model does not trade off: Gemma 4 26B costs $0.41 per task in our harness
+(25 % less than the baseline) but scores 0.018.
 
 **Where the cost goes (Figure 2).** Half the cost of the first 5 minutes is reading inputs; deliverables
 take 10 % of the total.
