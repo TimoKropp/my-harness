@@ -34,7 +34,7 @@ harnesses got model responses), we found four recurring failures. Each led to on
 |---|---|---|---|
 | Ends without a final answer, mid-work | 4 of 25 runs | 0 of 27 | 4 Continue gate |
 | Re-parses the original PDFs, sheets and drawings | 15.8 of 37 commands; 39 % of cost reading inputs | 5.3; 26 % | 1 Prepared container |
-| Throwaway analysis: inline `python -c`, nothing kept | 26 inline runs, 0.1 files; first deliverable at 54 % of runtime | 14 runs, 17 files; 38 % | 2 Working rules |
+| Throwaway analysis: inline `python -c`, nothing kept | 26 inline runs, 0.1 files | 14 runs, 17 files | 2 Working rules |
 | Blind long commands | 15 commands ≥ 120 s (95 min), several hitting the 600 s timeout | 6 (39 min) | 3 Tool feedback |
 
 **Silent exits** cost the most score. OpenCode treats any reply without tool calls as "done", even an
@@ -121,27 +121,25 @@ do not test the reading itself, or the rules the model did not think to check.
 
 ## 4. Cross-model generalizability
 
-Both harnesses ran unchanged (only `model_api`, price and a 131k context) on the cheap gpt-oss-120b and Gemma 4
-26B via Vertex AI, on the 24 paired dev tasks that still build.
+We ran both harnesses unchanged on **Gemma 4 26B** (via Vertex AI) on the 24 paired dev tasks that
+still build; only `model_api`, price and a 131k context changed. Scores stay at the floor (0.015 vs 0.018,
+p = 0.69; published OpenCode: 0.040), so we compare what each layer does, on the tasks where the setup worked:
 
-| 24 tasks | gpt-oss baseline | gpt-oss ours | Gemma baseline | Gemma ours |
-|---|---|---|---|---|
-| Mean score | 0.001 | 0.001 | 0.015 | 0.018 |
-| Cost | $0.09 | $0.09 | $13.19 | $9.93 |
-| Tool calls per task | 3.2 | 3.0 | 83 | 63 |
-| Ended without a usable answer | 23 | 23 | 14 | 13 |
+| Layer, measure (per task) | Hydrogen: baseline → ours | Gemma: baseline → ours |
+|---|---|---|
+| 1: commands parsing the originals | 15.8 → 2.9 | 30.2 → 4.6 |
+| 1: cost share reading inputs | 34 % → 19 % | 59 % → 39 % |
+| 2: analysis scripts kept as files | 0.1 → 21 | 0.1 → 4 |
+| 2: runs writing `params.py` | 0 → 100 % | 0 → 12 % |
+| 3: outputs triggering the `<repeat>` note | 2.1 → 0.7 | 2.4 → 2.2 |
+| 4: runs ending with an answer | 75 % → 100 % | 88 % → 94 % |
 
-Unusable: gpt-oss writes tool calls as text or replies empty; Gemma ends on a plan, a context summary or an
-endpoint error.
-
-- **Scores stay at the floor**, as for the published OpenCode harness (0.039, 0.040); the Gemma
-  difference is noise (paired p = 0.69).
-- **Fewer re-reads carry over.** On Gemma our harness repeated fewer identical calls (26 % vs 33 %) and cost
-  25 % less. The worst baseline run (footing-settlement-verification: 318 calls, $2.82) took 72 calls, $0.43.
-- **The continue gate does not.** It fires only on an empty reply, Hydrogen's failure. Gemma stops with text,
-  in 7 runs per harness the summary OpenCode writes when the context fills, which passes as an answer. Where
-  it fired (11 runs) Vertex rejected every resumed request. Such a gate must
-  check deliverables, not replies.
+- **Layer 1 carries over.** Gemma reads the extracted text twice as often as Hydrogen; our harness costs
+  25 % less on Gemma.
+- **Layers 2 and 3 need a model that follows instructions;** Gemma ignores rules and notes.
+- **Layer 4 is Hydrogen-specific.** It fires on empty replies; Gemma stops on text (plans, or OpenCode's
+  context summary in 7 runs) that passes as an answer.
+- **gpt-oss-120b** stops after about 3 tool calls in both harnesses and tests no layer.
 - **Reproducibility:** our harness (0.406 on the 27 tasks) comes near the 0.501 published for OpenCode
   on Hydrogen: a plausible reproduction, but one run against three, with another judge, so not
   statistically verified.
@@ -154,10 +152,10 @@ endpoint error.
 | Baseline wrapper | 0.335 | 1.84 | 20.3 | 0.182 |
 | **Our harness** | **0.406** | **2.20** | **22.4** | **0.185** |
 
-Our two runs are compared on the 27 tasks both scored (the entry over all 29: 0.437 at $2.13).
+Our runs: the 27 tasks both scored (entry over 29: 0.437 at $2.13).
 
 **Score per dollar (Figure 3).** The best published pair scoring at least 0.3 reaches 0.138 (OpenCode on
-Hydrogen). Both our runs exceed it, because of the setup they share (our limits, judge and run count),
+Hydrogen). Both our runs exceed it through shared setup (limits, judge, run count),
 not our layers. Under the same conditions the two harnesses are level:
 
 | Paired tasks | Ours | Baseline | Difference, 95 % bootstrap CI |
@@ -166,11 +164,11 @@ not our layers. Under the same conditions the two harnesses are level:
 | Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
 The layers buy score at the average rate: +0.05 score for +$0.25 per task (+12 %, mostly file writes).
-The difference is *where* the money goes: the baseline spent $5.99 (12 %) on four runs that ended
+The difference: the baseline spent $5.99 (12 %) on four runs that ended
 without an answer and scored 0; our harness spent nothing that way.
 
 **Plateau.** Within our limits, more compute does not buy score. Across tasks, score and cost are
-negatively rank-correlated (Spearman −0.35; vs runtime −0.40), because hard tasks run long and still
+negatively rank-correlated (Spearman −0.35), because hard tasks run long and still
 score low. Only 3 of 29 runs reached the soft limit. The binding constraint is the model's judgement,
 not the budget.
 
@@ -178,14 +176,15 @@ not the budget.
 take 10 % of the total.
 
 **Headroom.** Per-task differences between the harnesses have a standard deviation of 0.30, so showing
-+0.05 at 80 % power needs about 280 paired task runs (≈ $1,200). The cheaper gains are the failure modes
-above: abandoned runs (fixed), unchecked clearance and sign bases, and judge-facing justifications.
++0.05 at 80 % power needs about 280 paired task runs (≈ $1,200). Cheaper gains: unchecked
+clearance and sign bases, and judge-facing justifications.
 
 ## 6. Limitations
 
 - One run per task; local judge Gemini 4 Carbon (leaderboard: Claude Opus 5.5).
 - Two Nextcloud tasks did not build for the baseline; stop-rate reruns are not used for any score.
 - Single-task ablations are noisy.
+- On 12 of 29 tasks the task image blocked the harness setup: no extraction or project folder.
 
 **Figures**
 1. Architecture: baseline wrapper vs our four layers (`runs/charts/architecture.png`)
