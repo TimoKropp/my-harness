@@ -27,14 +27,14 @@ without the four layers, with the same model, judge and tasks.
 
 ### 2.1 Where the baseline wrapper fails, and the layer each failure led to
 
-Reading the baseline wrapper's trajectories (single tasks first, then the 25 dev tasks where both
-harnesses got model responses), we found four recurring failures. Each led to one layer:
+Reading the baseline wrapper's trajectories (25 dev tasks with model responses), we found four
+recurring failures. Each led to one layer:
 
 | Failure in the baseline's trajectories | Baseline | Our harness | Layer |
 |---|---|---|---|
 | Ends without a final answer, mid-work | 4 of 25 runs | 0 of 27 | 4 Continue gate |
-| Re-parses the original PDFs, sheets and drawings | 15.8 of 37 commands; 39 % of cost reading inputs | 5.3; 26 % | 1 Prepared container |
-| Throwaway analysis: inline `python -c`, nothing kept | 26 inline runs, 0.1 files | 14 runs, 17 files | 2 Working rules |
+| Re-parses the original PDFs, sheets and drawings | 17.4 commands per task; 39 % of cost reading inputs | 4.1; 26 % | 1 Prepared container |
+| Throwaway analysis: inline `python -c`, nothing kept | 26 inline runs, 0.1 files | 13 runs, 18 files | 2 Working rules |
 | Blind long commands | 15 commands ≥ 120 s (95 min), several hitting the 600 s timeout | 6 (39 min) | 3 Tool feedback |
 
 **Silent exits** cost the most score. OpenCode treats any reply without tool calls as "done", even an
@@ -47,7 +47,7 @@ which stopped once more). The exits are not tied to a task: on rerun, lv-cable-s
 command after command. The prepared container extracts every document to text once.
 
 **Throwaway analysis** leaves nothing to build on: 24 % of the baseline's final numbers never appear in
-any tool output before the deliverable (ours 18 %).
+any tool output before the deliverable (ours 20 %).
 
 **Blind long commands.** On heat-rejection-life-cycle-cost the baseline spent 42 minutes in six such
 commands and hit the hard limit; the model never sees how long a command took. The repeated-output note
@@ -72,11 +72,14 @@ more than one task. Split by subset:
 | Subset | n | Our harness | Baseline | Difference | p |
 |---|---|---|---|---|---|
 | All tasks | 27 | 0.406 | 0.335 | +0.071 | 0.23 |
-| Without the two runs with no model response (rate limit) | 25 | 0.410 | 0.361 | +0.049 | 0.43 |
+| Without the two rate-limited runs | 25 | 0.410 | 0.361 | +0.049 | 0.43 |
 | Both gave a final answer | 21 | 0.417 | 0.430 | −0.013 | 0.82 |
+| Harness setup worked | 16 | 0.384 | 0.316 | +0.068 | 0.41 |
+| Task image blocked the setup | 9 | 0.457 | 0.443 | +0.014 | 0.92 |
 
 **When both harnesses answer, they score the same.** The measurable gain comes from the runs that the
-baseline abandons. The added structure changes *how* the model works (§3), not measurably the grade.
+baseline abandons, and from tasks where the setup ran. The added structure changes *how* the model works
+(§3), not measurably the grade.
 
 ### 2.3 Pitfalls in measuring the harness
 
@@ -84,10 +87,10 @@ baseline abandons. The added structure changes *how* the model works (§3), not 
   with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
   checks. Hydrogen builds spread over 0.21–0.28. We stopped tuning on single tasks.
 - **Failed calls that are not failures.** Our harness shows 11 failed file calls per task (baseline 0.2):
-  OpenCode reads each file before creating it ("no such file"), and the rules create 17 files per task. A
+  OpenCode reads each file before creating it ("no such file"), and the rules create 18 files per task. A
   naive error rate would have flagged our harness as worse.
 - **Infrastructure zeros.** Vertex AI rate limits produced two $0, 0-call runs graded 0. They stay in the
-  entry, as the rules require; statistics are also reported without them.
+  entry; §2.2 also reports without them.
 
 ## 3. Engineering reasoning: one trajectory against an engineer's workflow
 
@@ -110,8 +113,6 @@ The trajectory has the order of a design office: criteria, basis, method, sizing
 stay traceable because the basis is one file. The independent check tests the *issued* deliverable, not
 the working variables. The baseline on the same task (first run) spent 59 % of its cost on inline
 `python -c` analysis, wrote no files and exited after 17 minutes without an answer.
-
-The same pattern holds across the dev set (§2.1).
 
 **Where the model is not yet an engineer.** It checks what it thinks of checking. On data-hall-mep-routing
 both harnesses score 0. Our routes connect every row, but they have 20 hard clashes, mostly clear-height
