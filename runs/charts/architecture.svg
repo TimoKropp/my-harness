@@ -76,6 +76,9 @@
 <rect x="1186" y="352" width="428" height="66" rx="10" fill="#e3f6fd" stroke="#0abbf0" stroke-width="2.2"/>
 <text x="1200" y="378" font-size="14" font-weight="700" fill="#035a78">deliver.py, pandas wheel, package probe</text>
 <text x="1200" y="402.0" font-size="12.5" fill="#333333">xlsx / pdf / docx helpers; packages listed</text>
+<text x="1180" y="458" font-size="13" font-weight="700" fill="#991753">Skipped where the task image blocks writes to /opt</text>
+<text x="1180" y="477" font-size="13" fill="#991753">(12 of 29 dev tasks): no extracts, no project folder;</text>
+<text x="1180" y="496" font-size="13" fill="#991753">the rules then fall back to the reuse rule only.</text>
 <rect x="1170" y="530" width="460" height="96" rx="10" fill="#f2f3f5" stroke="#8a94a6" stroke-width="1.6"/>
 <text x="1184" y="556" font-size="17" font-weight="700" fill="#333333">Task files + task MCP servers</text>
 <text x="1184" y="580.0" font-size="13.5" fill="#333333">drawings, specs, spreadsheets, models;</text>

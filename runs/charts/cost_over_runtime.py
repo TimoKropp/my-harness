@@ -177,7 +177,8 @@ def task_series(job: str) -> dict:
   P, C, O = fm["total_prompt_tokens"], fm["total_cached_tokens"], fm["total_completion_tokens"]
   t0, reqs = requests(os.path.join(job, "agent/egress.log"))
   calls = [tc for s in t["steps"] if s["source"] == "agent" for tc in s.get("tool_calls") or []]
-  calls = [tc for tc in calls if not SETUP_RE.search(json.dumps(tc.get("arguments")))]
+  calls = [tc for tc in calls if not SETUP_RE.search(json.dumps(tc.get("arguments")))
+           and not SETUP_RE.search((tc.get("arguments") or {}).get("command") or "")]
   durs = durations(os.path.join(job, "agent"), len(calls))
   n_steps = len(calls)
   cats = align(reqs, calls, durs)
@@ -291,18 +292,22 @@ def plot(series: list[dict], suffix: str, scope: str) -> None:
   ax.plot(grid, mean_cum, color="#8a6500", lw=2.4, label=f"mean (final ${total_mean:.2f})")
   ax.plot(grid, min_cum, color="#d4a017", lw=0.8, ls=":")
   ax.plot(grid, max_cum, color="#d4a017", lw=0.8, ls=":")
-  ymax = max_cum.max() * 1.18
+  HARD_USD = 4.0
+  ax.axhline(HARD_USD, color="#991753", lw=1, ls="--", zorder=4)
+  over = max_cum.max() > HARD_USD
+  ax.text(grid[-1] * 0.56, HARD_USD - 0.08, f"hard limit ${HARD_USD:.2f}" + (f": the model step running when it is reached\nstill finishes, so a task can end slightly above (max ${max_cum.max():.2f})" if over else ""),
+          ha="left", va="top", fontsize=8, color="#991753", bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)
+  ymax = max(max_cum.max(), HARD_USD) * 1.18
   for j, (sec, row) in enumerate(zip(sections, rows)):
     x0, x1 = grid[sec["a"]], grid[min(sec["b"], nb) - 1] + DT / 60
-    c = CAT_COLORS[sec["dom"]]
+    c = "#555"
     for a_ in (ax, ax2):
-      a_.axvspan(x0, x1, color=c, alpha=0.06, lw=0)
-      a_.axvline(x0, color="#999", lw=0.8, ls="--")
+      a_.axvline(x0, color="#bbb", lw=0.8, ls="--")
     y = ymax * (1.02 if j % 2 == 0 else 0.84)
     ax.annotate("", xy=(x1, y), xytext=(x0, y), arrowprops=dict(arrowstyle="|-|", color=c, lw=1.4, shrinkA=0, shrinkB=0))
     per_min = row["mean_usd"] / (x1 - x0)
     ax.text((x0 + x1) / 2, y + ymax * 0.035,
-            f"{row['from_min']}-{row['to_min']} min: {sec['dom']}\n${row['mean_usd']:.2f} = {row['pct_of_mean_total']:.0f}% of total\n"
+            f"{row['from_min']}-{row['to_min']} min\n${row['mean_usd']:.2f} = {row['pct_of_mean_total']:.0f}% of total\n"
             f"${per_min:.3f} per min", ha="center", va="bottom", fontsize=7.8, color=c, linespacing=1.15,
             bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)
   ax.set_ylim(0, ymax * 1.24)
@@ -311,7 +316,10 @@ def plot(series: list[dict], suffix: str, scope: str) -> None:
   ax.set_title(f"{rc.LABEL} + Gemini 4 Hydrogen, {(scope + ' engineering, ') if scope else ''}{N} PLE dev tasks: cost over runtime", fontsize=13, fontweight="bold")
 
   per_min = cat_cost / len(series) / (DT / 60)
-  ax2.stackplot(grid, per_min, colors=[CAT_COLORS[c] for c in CATS], alpha=0.85, labels=CATS, lw=0)
+  share = cat_cost.sum(1) / cat_cost.sum()
+  ax2.stackplot(grid, per_min, colors=[CAT_COLORS[c] for c in CATS], alpha=0.85,
+                labels=[f"{c} ({p:.0%} of cost)" for c, p in zip(CATS, share)], lw=0)
+  print("activity shares of total cost:", {c: round(float(p), 3) for c, p in zip(CATS, share)})
   ax2.plot(grid, mean_rate, color="k", lw=0.8)
   ax2b = ax2.twinx()
   ax2b.plot(grid, n_active, color="#555", lw=1, ls="--")

@@ -21,7 +21,7 @@ and adds four thin layers around it (Figure 1):
    extracted to text. The harness also creates a project folder (`/tmp/project`) and installs a small
    `deliver.py` helper plus pandas.
 2. **Working rules in the preamble.** Each value once, with its source, in `params.py`; calculations in
-   files; reuse results; deliverables early.
+   files; batch reads; edit, not rewrite; reuse results; deliverables early.
 3. **Tool feedback.** Notes on tool results: command runtime (hint from 120 s), time used at 50 % and
    75 %, repeated output, and a one-time refusal to rewrite a file of 8 kB or more.
 4. **Continue gate.** If OpenCode exits without a final answer, the harness resumes the same session
@@ -82,15 +82,14 @@ single-task rows show what changed in the trajectories, not in the score. Split 
 | Harness setup worked | 16 | 0.384 | 0.316 | +0.068 | 0.41 |
 | Task image blocked the setup | 9 | 0.457 | 0.443 | +0.014 | 0.92 |
 
-**When both harnesses answer, they score the same.** The measurable gain comes from the runs that the
-baseline abandons, and from tasks where the setup ran. The added structure changes *how* the model works
+**When both harnesses answer, they score the same.** The measurable gain (Figure 4) comes from the runs
+the baseline abandons or loses to rate limits, and from tasks where the setup ran. The added structure changes *how* the model works
 (§3), not measurably the grade.
 
 ### 2.3 Pitfalls in measuring the harness
 
-- **One-task tuning.** Our early iterations used wind-diaphragm-shear, whose grader loads notch face E2
-  with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
-  checks. Hydrogen builds spread over 0.21–0.28. We stopped tuning on single tasks.
+- **One-task tuning.** wind-diaphragm-shear's grader loads notch face E2 opposite to the drawings, so
+  following the drawings fails three hard checks. Hydrogen builds spread over 0.21–0.28. We stopped single-task tuning.
 - **Infrastructure zeros.** Vertex AI rate limits produced two $0, 0-call runs graded 0. They stay in the
   entry; §2.2 also reports without them.
 
@@ -104,12 +103,12 @@ accept one justification (the service-entrance conductors).
 
 | Engineer's step | What the model did (101 steps, 27 min, $2.12) |
 |---|---|
-| Collect the design criteria | Read the extracted owner standard, UFC sections, general notes and power plans. Parsed run lengths from the DXF drawings and computed outdoor/roof/earth design temperatures from the NOAA 1991–2020 climate normals file |
+| Collect the design criteria | Read the extracted owner standard, UFC sections, general notes and power plans. Parsed run lengths from the DXF drawings; design temperatures from NOAA climate normals |
 | Write a design basis with sources | `params.py`: every input once, most with a source comment (e.g. "M-501-C: mechanical room 121 … 45 °C", "UFC 3-520-01 §3-6.3.2: 25 °C floor") |
 | Set up the calculation method | `model.py`: ampacity with temperature and grouping corrections, voltage drop, conduit fill and jam. First checked the documents' ampacity formula against five table values |
 | Size and optimise | `explore.py` → `optimize.py` → `solve_global.py`: per-circuit options, then a global choice under the limits on large sizes and lug sizes, revised twice |
 | Issue the deliverables | One generator script per deliverable, all reading the same `params.py`/`model.py` |
-| Independent check | `audit_submission.py` re-tests every row of the issued schedule: ampacity ≥ design current, lug and terminal limits, Al/Cu rules, conduit fill, 3 % / 5 % voltage-drop limits, row and column counts |
+| Independent check | `audit_submission.py` re-tests every row of the issued schedule: ampacity, lug limits, Al/Cu rules, conduit fill, voltage drop |
 
 The trajectory has the order of a design office: criteria, basis, method, sizing, issue, check. Values
 stay traceable because the basis is one file. The independent check tests the *issued* deliverable, not
@@ -164,8 +163,8 @@ not our layers. Under the same conditions the two harnesses are level:
 | All (27) | 0.185 | 0.182 | +0.003 [−0.050, +0.057] |
 | Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
-The layers buy score at the average rate: +0.05 score for +$0.25 per task (+12 %, mostly file writes).
-The baseline spent $5.99 (12 %) on four runs that ended without an answer;
+The layers add 0.071 score for $0.36 more per task (+20 %).
+The baseline spent $5.99, 12 % of its total, on four runs that ended without an answer;
 ours nothing (Figure 3).
 
 **Plateau.** More compute does not buy score. Across tasks, score and cost are
@@ -174,8 +173,8 @@ score low. Only 3 of 29 runs reached the soft limit. The binding constraint is t
 not the budget. A 5× cheaper model does not trade off: Gemma 4 26B costs $0.41 per task in our harness
 (25 % less than the baseline) but scores 0.018.
 
-**Where the cost goes (Figure 2).** Half the cost of the first 5 minutes is reading inputs; deliverables
-take 10 % of the total.
+**Where the cost goes (Figure 2).** Reading inputs takes 25 % of the cost (46 % in the first 5 minutes),
+writing and running analysis code 63 %, deliverables 9 %.
 
 **Headroom.** Per-task differences between the harnesses have a standard deviation of 0.30, so showing
 +0.05 at 80 % power needs about 280 paired task runs (≈ $1,200). Cheaper gains: unchecked
@@ -189,5 +188,6 @@ clearance and sign bases, and judge-facing justifications.
 
 **Figures**
 1. Architecture: baseline wrapper vs our layers (`runs/charts/architecture.png`)
-2. Cost over runtime by activity, 29 tasks (`runs/charts/cost_over_runtime.png`)
+2. Cost over runtime by activity, 29 tasks; the last step can pass the $4 limit (`runs/charts/cost_over_runtime.png`)
 3. Score per dollar: landscape, paired comparison, wasted spend (`runs/charts/score_per_dollar.png`)
+4. Where the score is lost, per harness and model (`runs/charts/failure_breakdown.png`)

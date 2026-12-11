@@ -1,7 +1,7 @@
 from_min,to_min,main_activity,activity_mix_by_cost,mean_usd,pct_of_mean_total,tasks_still_running_at_start
-0,5,read inputs,"read inputs 49%, run analysis 27%, write analysis code 22%",0.428,20.1,29
-5,10,write analysis code,"write analysis code 40%, run analysis 33%, read inputs 25%",0.43,20.2,29
-10,15,run analysis,"run analysis 35%, write analysis code 34%, read inputs 22%",0.476,22.3,29
-15,20,write analysis code,"write analysis code 31%, read inputs 29%, run analysis 26%, produce deliverables 12%",0.315,14.8,19
-20,25,write analysis code,"write analysis code 44%, produce deliverables 23%, run analysis 21%",0.28,13.1,15
-25,53,produce deliverables,"produce deliverables 40%, write analysis code 36%, run analysis 17%",0.203,9.5,10
+0,5,read inputs,"read inputs 46%, run analysis 31%, write analysis code 22%",0.428,20.1,29
+5,10,write analysis code,"write analysis code 44%, run analysis 32%, read inputs 23%",0.43,20.2,29
+10,15,run analysis,"run analysis 35%, write analysis code 31%, read inputs 23%",0.476,22.3,29
+15,20,write analysis code,"write analysis code 31%, read inputs 30%, run analysis 27%",0.315,14.8,19
+20,25,write analysis code,"write analysis code 45%, run analysis 24%, produce deliverables 20%",0.28,13.1,15
+25,53,write analysis code,"write analysis code 39%, produce deliverables 31%, run analysis 17%",0.203,9.5,10

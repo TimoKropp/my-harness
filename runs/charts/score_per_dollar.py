@@ -3,7 +3,7 @@
 A: leaderboard landscape (mean score vs mean cost per task, all model x harness pairs) with lines of
    equal score per dollar, our two runs and the published opencode + Gemini 4 Hydrogen pair.
 B: score per dollar (ratio of means) of our two runs on the same tasks, with paired bootstrap 95 % CIs
-   (20,000 resamples over tasks), for all paired tasks, without the two no-model-response tasks, and on
+   (20,000 resamples over tasks), for all paired tasks, without the two rate-limited runs, and on
    tasks where both gave a final answer.
 C: where the money went: cost on runs that gave a final answer vs runs that ended without one.
 
@@ -41,7 +41,7 @@ both = [t for t in clean if p["final_answer"][S][t] and p["final_answer"][P][t]]
 rng = np.random.default_rng(20261210)
 rows = []
 for label, ts in [(f"all paired tasks\n(n={len(tasks)})", tasks),
-                  (f"without no-model-\nresponse tasks (n={len(clean)})", clean),
+                  (f"without the two\nrate-limited runs (n={len(clean)})", clean),
                   (f"both gave a final\nanswer (n={len(both)})", both)]:
   s1, s0 = p["score"][S][ts].to_numpy(float), p["score"][P][ts].to_numpy(float)
   c1, c0 = p["cost_usd"][S][ts].to_numpy(float), p["cost_usd"][P][ts].to_numpy(float)
@@ -106,11 +106,10 @@ for off, col, key, lab in [(-w / 2, OURS, "submission", "our harness"), (w / 2, 
 for xi, r in zip(x, R.itertuples()):
   ax.text(xi, max(r.submission_hi, r.plain_hi) + 0.012,
           f"diff {r.diff:+.3f}\n95% CI\n[{r.diff_lo:+.3f}, {r.diff_hi:+.3f}]", ha="center", fontsize=7.5)
-ax.axhline(lb[0] / lb[1], color=GOLD, ls="--", lw=1.2, label=f"published OpenCode harness ({lb[0]/lb[1]:.3f})")
 ax.set_xticks(x, R["label"], fontsize=8.5)
 ax.set_ylim(0, 0.37)
 ax.set_ylabel("score per USD (mean score / mean cost)")
-ax.set_title("B  Same model, judge and limits: score per dollar", fontsize=10.5, loc="left")
+ax.set_title("B  Our two runs only (same model, judge, limits): score per dollar", fontsize=10.5, loc="left")
 ax.legend(loc="upper left", fontsize=8.5, frameon=False)
 
 # C: money on runs without an answer

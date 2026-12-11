@@ -103,6 +103,9 @@ def main() -> None:
   box(1186, 200, 428, 66, "Document extracts  /tmp/doc_extract", ["PDF, xlsx, docx, DXF, IFC to text; index in prompt"], kind="new", title_size=14, line_size=12.5)
   box(1186, 276, 428, 66, "Project folder  /tmp/project", ["on Python's path: params.py, results/, make_*.py"], kind="new", title_size=14, line_size=12.5)
   box(1186, 352, 428, 66, "deliver.py, pandas wheel, package probe", ["xlsx / pdf / docx helpers; packages listed"], kind="new", title_size=14, line_size=12.5)
+  out.append(f'<text x="1180" y="458" font-size="13" font-weight="700" fill="#991753">Skipped where the task image blocks writes to /opt</text>')
+  out.append(f'<text x="1180" y="477" font-size="13" fill="#991753">(12 of 29 dev tasks): no extracts, no project folder;</text>')
+  out.append(f'<text x="1180" y="496" font-size="13" fill="#991753">the rules then fall back to the reuse rule only.</text>')
   box(1170, 530, 460, 96, "Task files + task MCP servers", ["drawings, specs, spreadsheets, models;", "deliverables are written here"])
   box(1170, 670, 460, 96, "Shell / Python", ["commands and scripts the model runs", "(baseline: mostly inline python heredocs)"])
 
