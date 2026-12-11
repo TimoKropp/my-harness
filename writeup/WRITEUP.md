@@ -129,7 +129,7 @@ p = 0.69; published OpenCode: 0.040), so we compare what each layer does, on the
 | Layer, measure (per task) | Hydrogen: baseline → ours | Gemma: baseline → ours |
 |---|---|---|
 | 1: commands parsing the originals | 15.8 → 2.9 | 30.2 → 4.6 |
-| 1: cost share reading inputs | 34 % → 19 % | 59 % → 39 % |
+| 1: cost share reading inputs | 34 % → 20 % | 59 % → 43 % |
 | 2: analysis scripts kept as files | 0.1 → 21 | 0.1 → 4 |
 | 2: runs writing `params.py` | 0 → 100 % | 0 → 12 % |
 | 3: outputs triggering the `<repeat>` note | 2.1 → 0.7 | 2.4 → 2.2 |

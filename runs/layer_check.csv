@@ -1,31 +1,31 @@
 model,harness,task,score,cost_usd,minutes,tool_calls,final_answer,continue_rounds,no_model_response,failed_exec_calls,failed_file_calls,inline_python_runs,py_files_written,share read inputs,share write analysis code,share run analysis,share produce deliverables,first deliverable (% of runtime),first analysis run (% of runtime),code revisions: fix,code revisions: improve,improve revisions in 2nd half,final_numbers,pct_from_inputs,pct_computed_printed,pct_never_printed,results_changed_on_the_way,prepare_ok,raw_doc_parsing,extract_reads,params_py,deliver_used,deliverable_files,first_deliv_pct_calls,long_cmds,long_min,repeat_notes,time_notes,end
 hydrogen,our harness,backfeed-energization-reply,0.754098,1.4,22.1,53,True,0,False,3,17,12,16,0.079,0.249,0.673,0.0,1.0,0.174,0,0,0,26,7.7,88.5,3.8,0,False,5,0,False,False,2,86.0,1,5.4,1,0,final message
-hydrogen,our harness,cooling-water-flush-plan,0.258333,2.357,28.8,53,True,0,False,2,10,7,17,0.012,0.829,0.089,0.058,0.032,0.057,2,3,3,329,8.5,49.5,41.9,5,True,2,15,True,False,1,98.8,0,0.0,0,1,final message
-hydrogen,our harness,data-center-site-model,1.0,1.098,12.1,33,True,0,False,1,7,4,16,0.166,0.392,0.385,0.057,0.021,0.141,1,6,5,0,,,,0,True,0,0,True,False,2,,0,0.0,0,0,final message
-hydrogen,our harness,data-hall-device-takeoff,0.243478,3.276,53.0,175,True,0,False,1,27,16,29,0.255,0.392,0.328,0.019,0.021,0.052,0,0,0,87,5.7,43.7,50.6,0,True,0,2,True,False,1,99.6,3,17.7,0,2,final message
-hydrogen,our harness,data-hall-mep-routing,0.0,1.841,29.0,57,True,2,False,5,4,25,11,0.321,0.119,0.526,0.025,0.009,0.022,2,2,2,52,0.0,100.0,0.0,1,True,0,0,True,False,2,72.0,0,0.0,0,1,final message
-hydrogen,our harness,data-hall-mep-routing-offset,0.0,2.57,33.4,67,True,0,False,2,9,23,17,0.289,0.23,0.382,0.091,0.009,0.057,2,1,0,93,0.0,95.7,4.3,0,True,0,1,True,False,2,75.3,0,0.0,1,1,final message
-hydrogen,our harness,division-26-specifications,0.0,4.122,28.4,87,True,0,False,6,20,23,30,0.199,0.417,0.295,0.077,0.038,0.103,2,2,2,0,,,,0,True,4,16,True,False,0,,0,0.0,2,1,final message
+hydrogen,our harness,cooling-water-flush-plan,0.258333,2.357,28.8,53,True,0,False,2,10,7,17,0.015,0.773,0.135,0.066,0.592,0.057,2,3,3,329,8.5,49.5,41.9,5,True,2,15,True,False,1,98.8,0,0.0,0,1,final message
+hydrogen,our harness,data-center-site-model,1.0,1.098,12.1,33,True,0,False,1,7,4,16,0.15,0.364,0.412,0.053,0.021,0.141,1,6,5,0,,,,0,True,0,0,True,False,2,,0,0.0,0,0,final message
+hydrogen,our harness,data-hall-device-takeoff,0.243478,3.276,53.0,175,True,0,False,1,27,16,29,0.291,0.287,0.415,0.007,0.997,0.052,0,0,0,87,5.7,43.7,50.6,0,True,0,2,True,False,1,99.6,3,17.7,0,2,final message
+hydrogen,our harness,data-hall-mep-routing,0.0,1.841,29.0,57,True,2,False,5,4,25,11,0.322,0.094,0.553,0.022,0.01,0.022,2,2,2,52,0.0,100.0,0.0,1,True,0,0,True,False,2,72.0,0,0.0,0,1,final message
+hydrogen,our harness,data-hall-mep-routing-offset,0.0,2.57,33.4,67,True,0,False,2,9,23,17,0.096,0.256,0.545,0.095,0.01,0.051,2,1,0,93,0.0,95.7,4.3,0,True,0,1,True,False,2,75.3,0,0.0,1,1,final message
+hydrogen,our harness,division-26-specifications,0.0,4.122,28.4,87,True,0,False,6,20,23,30,0.19,0.487,0.276,0.047,0.59,0.097,2,2,2,0,,,,0,True,4,16,True,False,0,,0,0.0,2,1,final message
 hydrogen,our harness,emergency-spillway-check,0.459459,3.06,23.5,51,True,0,False,2,8,8,10,0.475,0.289,0.204,0.0,1.0,0.27,0,3,3,79,17.7,74.7,7.6,1,False,6,0,False,False,2,63.4,0,0.0,0,0,final message
 hydrogen,our harness,engineers-estimate-check,1.0,2.649,23.2,53,True,1,False,1,17,3,19,0.218,0.551,0.211,0.0,1.0,0.149,0,3,3,125,0.0,95.2,4.8,0,False,1,0,False,False,2,66.3,0,0.0,0,0,final message
-hydrogen,our harness,eor-review-corrections,0.334902,2.808,17.7,84,True,0,False,4,11,45,24,0.186,0.161,0.388,0.25,0.042,0.123,0,3,2,30,43.3,56.7,0.0,0,True,12,26,True,False,1,67.2,0,0.0,3,0,final message
+hydrogen,our harness,eor-review-corrections,0.334902,2.808,17.7,84,True,0,False,4,11,45,24,0.232,0.221,0.329,0.202,0.75,0.119,0,3,2,30,43.3,56.7,0.0,0,True,12,26,True,False,1,67.2,0,0.0,3,0,final message
 hydrogen,our harness,fill-compaction-acceptance,0.240741,1.244,10.2,52,True,0,False,3,11,4,18,0.476,0.281,0.243,0.0,1.0,0.048,3,5,5,34,0.0,88.2,11.8,0,False,2,0,False,False,2,66.3,0,0.0,0,0,final message
 hydrogen,our harness,fire-solve-convergence,0.426357,1.314,11.7,54,True,0,False,2,10,2,18,0.464,0.461,0.075,0.0,1.0,0.052,0,9,9,58,29.3,44.8,25.9,0,False,0,0,False,False,2,50.5,0,0.0,0,0,final message
-hydrogen,our harness,fire-test-validation-memo,0.596154,1.136,13.9,30,True,0,False,1,4,9,11,0.33,0.266,0.009,0.372,0.018,0.036,0,5,5,40,65.0,27.5,7.5,0,True,1,4,True,True,2,63.0,0,0.0,0,0,final message
+hydrogen,our harness,fire-test-validation-memo,0.596154,1.136,13.9,30,True,0,False,1,4,9,11,0.339,0.248,0.009,0.381,0.317,0.036,0,5,5,40,65.0,27.5,7.5,0,True,1,4,True,True,2,63.0,0,0.0,0,0,final message
 hydrogen,our harness,footing-settlement-verification,0.387097,1.583,10.6,61,True,0,False,3,11,13,20,0.213,0.462,0.233,0.0,1.0,0.064,1,9,9,44,0.0,86.4,13.6,0,False,11,0,False,False,2,54.9,0,0.0,0,0,final message
-hydrogen,our harness,foundation-strategy,0.340625,2.935,33.1,87,True,0,False,2,12,12,19,0.45,0.23,0.192,0.114,0.068,0.334,1,1,1,282,34.0,56.7,9.2,3,True,3,41,True,True,1,90.1,0,0.0,0,1,final message
-hydrogen,our harness,frame-extension-method,0.4258,1.14,15.8,38,True,0,False,0,10,4,16,0.07,0.468,0.323,0.123,0.025,0.186,0,4,4,174,12.6,31.0,56.3,0,True,0,0,True,False,1,91.7,0,0.0,1,0,final message
-hydrogen,our harness,heat-rejection-life-cycle-cost,0.385714,2.998,29.1,78,True,0,False,7,14,28,20,0.286,0.177,0.3,0.225,0.056,0.073,1,1,1,1701,18.8,12.5,68.7,11,True,7,16,True,False,1,98.2,1,10.0,1,1,final message
-hydrogen,our harness,landscape-sheet-revision,0.74026,1.447,13.7,47,True,0,False,0,3,7,11,0.156,0.198,0.324,0.321,0.02,0.267,0,6,6,45,53.3,42.2,4.4,0,True,3,11,True,True,2,52.3,0,0.0,0,0,final message
+hydrogen,our harness,foundation-strategy,0.340625,2.935,33.1,87,True,0,False,2,12,12,19,0.447,0.25,0.192,0.098,0.646,0.329,1,1,1,282,34.0,56.7,9.2,3,True,3,41,True,True,1,90.1,0,0.0,0,1,final message
+hydrogen,our harness,frame-extension-method,0.4258,1.14,15.8,38,True,0,False,0,10,4,16,0.059,0.436,0.357,0.13,0.139,0.186,0,4,4,174,12.6,31.0,56.3,0,True,0,0,True,False,1,91.7,0,0.0,1,0,final message
+hydrogen,our harness,heat-rejection-life-cycle-cost,0.385714,2.998,29.1,78,True,0,False,7,14,28,20,0.28,0.246,0.308,0.153,0.429,0.071,1,1,1,1701,18.8,12.5,68.7,11,True,7,16,True,False,1,98.2,1,10.0,1,1,final message
+hydrogen,our harness,landscape-sheet-revision,0.74026,1.447,13.7,47,True,0,False,0,3,7,11,0.242,0.386,0.088,0.283,0.372,0.243,0,6,6,45,53.3,42.2,4.4,0,True,3,11,True,True,2,52.3,0,0.0,0,0,final message
 hydrogen,our harness,les-mesh-resolution,0.292683,0.802,11.1,31,True,0,False,3,2,19,1,0.31,0.031,0.61,0.0,1.0,0.096,0,0,0,43,0.0,100.0,0.0,4,False,10,0,False,False,2,66.7,0,0.0,0,0,final message
-hydrogen,our harness,lv-cable-sizing,0.891188,2.124,27.3,52,True,0,False,1,12,13,20,0.033,0.338,0.445,0.17,0.019,0.044,2,3,3,340,15.6,48.5,35.9,0,True,2,10,True,False,1,81.8,0,0.0,0,1,final message
-hydrogen,our harness,mv-conveyance-study,0.343183,3.304,24.1,75,True,0,False,4,8,26,21,0.153,0.317,0.286,0.224,0.067,0.115,0,11,11,952,18.2,17.1,64.7,0,True,10,16,True,False,1,48.2,0,0.0,0,0,final message
+hydrogen,our harness,lv-cable-sizing,0.891188,2.124,27.3,52,True,0,False,1,12,13,20,0.046,0.388,0.419,0.147,0.715,0.037,2,3,3,340,15.6,48.5,35.9,0,True,2,10,True,False,1,81.8,0,0.0,0,1,final message
+hydrogen,our harness,mv-conveyance-study,0.343183,3.304,24.1,75,True,0,False,4,8,26,21,0.158,0.359,0.284,0.179,0.5,0.111,0,11,11,952,18.2,17.1,64.7,0,True,10,16,True,False,1,48.2,0,0.0,0,0,final message
 hydrogen,our harness,permission-to-operate-memo,0.477273,2.239,17.8,56,True,0,False,1,2,11,1,0.487,0.264,0.223,0.0,1.0,0.085,0,0,0,33,39.4,60.6,0.0,0,False,12,0,False,False,2,72.7,0,0.0,2,0,final message
 hydrogen,our harness,pre-application-capacity-response,0.230769,1.494,19.6,40,True,0,False,1,2,5,1,0.694,0.266,0.005,0.0,1.0,0.125,0,0,0,11,27.3,72.7,0.0,0,False,11,0,False,False,2,78.8,1,5.5,0,0,final message
-hydrogen,our harness,roof-deck-design,0.271429,3.595,31.6,89,True,0,False,8,27,9,42,0.119,0.451,0.184,0.246,0.019,0.041,0,1,0,112,42.9,56.2,0.9,5,True,1,11,True,False,1,,0,0.0,3,1,final message
-hydrogen,our harness,seismic-diaphragm-shear,0.305882,3.279,23.9,58,True,0,False,2,14,18,20,0.156,0.367,0.244,0.221,0.026,0.152,1,3,2,179,24.0,54.2,21.8,5,True,5,12,True,True,1,79.8,0,0.0,0,0,final message
+hydrogen,our harness,roof-deck-design,0.271429,3.595,31.6,89,True,0,False,8,27,9,42,0.1,0.378,0.296,0.227,0.377,0.037,0,1,0,112,42.9,56.2,0.9,5,True,1,11,True,False,1,,0,0.0,3,1,final message
+hydrogen,our harness,seismic-diaphragm-shear,0.305882,3.279,23.9,58,True,0,False,2,14,18,20,0.14,0.369,0.306,0.185,0.757,0.146,1,3,2,179,24.0,54.2,21.8,5,True,5,12,True,True,1,79.8,0,0.0,0,0,final message
 hydrogen,our harness,shoring-design-verification,0.270492,1.545,10.8,61,True,0,False,2,19,6,21,0.361,0.34,0.265,0.0,1.0,0.129,1,2,2,85,5.9,90.6,3.5,3,False,4,0,False,False,2,81.7,0,0.0,0,0,final message
-hydrogen,our harness,wind-diaphragm-shear,0.277778,1.935,28.3,67,True,0,False,3,16,4,35,0.092,0.402,0.175,0.312,0.022,0.3,2,14,13,542,13.7,25.1,61.3,5,True,0,7,True,False,1,,0,0.0,1,1,final message
+hydrogen,our harness,wind-diaphragm-shear,0.277778,1.935,28.3,67,True,0,False,3,16,4,35,0.266,0.32,0.198,0.199,0.583,0.209,2,14,13,542,13.7,25.1,61.3,5,True,0,7,True,False,1,,0,0.0,1,1,final message
 hydrogen,baseline wrapper,backfeed-energization-reply,0.540984,1.41,13.9,58,True,,False,2,0,22,0,0.42,0.0,0.319,0.228,0.589,0.031,0,0,0,27,22.2,63.0,14.8,0,True,19,0,False,False,2,89.1,0,0.0,0,0,final message
 hydrogen,baseline wrapper,cooling-water-flush-plan,0.269444,2.566,23.7,53,True,,False,5,0,24,0,0.676,0.0,0.257,0.058,0.714,0.012,0,0,0,279,32.6,27.6,39.8,0,True,24,0,False,False,1,,0,0.0,5,0,final message
 hydrogen,baseline wrapper,data-center-site-model,1.0,0.745,7.8,17,True,,False,0,0,2,0,0.351,0.0,0.521,0.103,0.028,0.061,0,0,0,0,,,,0,True,0,0,False,False,2,,0,0.0,3,0,final message
@@ -51,30 +51,30 @@ hydrogen,baseline wrapper,pre-application-capacity-response,0.974359,1.624,26.2,
 hydrogen,baseline wrapper,roof-deck-design,0.285714,3.396,33.6,50,True,,False,3,0,37,0,0.016,0.0,0.696,0.174,0.782,0.012,0,0,0,117,0.9,94.0,5.1,5,True,17,0,False,False,1,84.4,0,0.0,0,1,final message
 hydrogen,baseline wrapper,seismic-diaphragm-shear,0.270588,3.003,22.5,62,True,,False,4,0,25,0,0.541,0.0,0.372,0.072,0.851,0.035,0,0,0,167,33.5,29.3,37.1,0,True,13,0,False,False,1,94.7,0,0.0,5,0,final message
 hydrogen,baseline wrapper,shoring-design-verification,0.303279,1.502,14.5,49,True,,False,2,0,23,0,0.475,0.0,0.525,0.0,1.0,0.061,0,0,0,86,50.0,41.9,8.1,2,True,30,0,False,False,2,82.7,0,0.0,0,0,final message
-gemma,our harness,cooling-water-flush-plan,0.0,0.876,17.2,97,True,0,False,2,0,93,2,0.154,0.0,0.762,0.081,0.066,0.081,0,0,0,0,,,,0,True,1,0,False,False,0,,0,0.0,5,0,context summary taken as answer
-gemma,our harness,data-center-site-model,0.0,0.167,14.3,41,True,0,False,2,4,5,22,0.093,0.449,0.151,0.281,0.021,0.023,2,7,4,0,,,,0,True,0,0,True,False,2,,0,0.0,0,0,final message
-gemma,our harness,data-hall-device-takeoff,0.0,0.27,50.3,50,True,0,False,2,0,37,2,0.532,0.0,0.448,0.007,0.015,0.024,0,0,0,0,,,,0,True,1,4,False,False,0,,5,34.8,2,2,final message
-gemma,our harness,data-hall-mep-routing-offset,0.0,0.116,5.3,64,True,0,False,14,0,57,2,0.168,0.0,0.678,0.137,0.05,0.066,0,0,0,0,,,,0,True,0,0,False,False,2,93.8,0,0.0,5,0,final message
-gemma,our harness,data-hall-mep-routing,0.0,0.111,6.2,55,True,0,False,6,5,26,14,0.029,0.215,0.324,0.414,0.036,0.042,3,3,3,0,,,,0,True,0,0,True,False,0,,0,0.0,0,0,final message
-gemma,our harness,division-26-specifications,0.0,1.0,50.9,131,True,0,False,8,0,44,2,0.193,0.439,0.108,0.244,0.025,0.029,0,0,0,0,,,,0,True,5,0,False,False,0,,0,0.0,5,2,final message
+gemma,our harness,cooling-water-flush-plan,0.0,0.876,17.2,97,True,0,False,2,0,93,2,0.172,0.0,0.818,0.0,1.0,0.079,0,0,0,0,,,,0,True,1,0,False,False,0,,0,0.0,5,0,context summary taken as answer
+gemma,our harness,data-center-site-model,0.0,0.167,14.3,41,True,0,False,2,4,5,22,0.076,0.488,0.181,0.229,0.244,0.021,2,7,4,0,,,,0,True,0,0,True,False,2,,0,0.0,0,0,final message
+gemma,our harness,data-hall-device-takeoff,0.0,0.27,50.3,50,True,0,False,2,0,37,2,0.057,0.0,0.926,0.0,1.0,0.021,0,0,0,0,,,,0,True,1,4,False,False,0,,5,34.8,2,2,final message
+gemma,our harness,data-hall-mep-routing-offset,0.0,0.116,5.3,64,True,0,False,14,0,57,2,0.266,0.0,0.693,0.025,0.818,0.062,0,0,0,0,,,,0,True,0,0,False,False,2,93.8,0,0.0,5,0,final message
+gemma,our harness,data-hall-mep-routing,0.0,0.111,6.2,55,True,0,False,6,5,26,14,0.124,0.315,0.402,0.139,0.329,0.036,3,3,3,0,,,,0,True,0,0,True,False,0,,0,0.0,0,0,final message
+gemma,our harness,division-26-specifications,0.0,1.0,50.9,131,True,0,False,8,0,44,2,0.227,0.44,0.109,0.206,0.153,0.029,0,0,0,0,,,,0,True,5,0,False,False,0,,0,0.0,5,2,final message
 gemma,our harness,emergency-spillway-check,0.13513513513513514,0.269,6.8,67,True,0,False,4,2,62,1,0.083,0.0,0.903,0.0,1.0,0.065,0,0,0,2,0.0,100.0,0.0,0,False,36,0,False,False,2,98.6,0,0.0,3,0,final message
 gemma,our harness,engineers-estimate-check,0.06521739130434782,0.199,7.0,45,True,0,False,5,2,42,1,0.108,0.006,0.869,0.0,1.0,0.036,0,0,0,0,,,,0,False,8,0,False,False,2,93.9,0,0.0,0,0,final message
-gemma,our harness,eor-review-corrections,0.0,0.76,14.6,89,True,0,False,6,1,80,2,0.103,0.0,0.8,0.076,0.051,0.067,0,0,0,0,,,,0,True,10,0,False,False,0,,0,0.0,1,0,context summary taken as answer
+gemma,our harness,eor-review-corrections,0.0,0.76,14.6,89,True,0,False,6,1,80,2,0.165,0.0,0.806,0.0,1.0,0.064,0,0,0,0,,,,0,True,10,0,False,False,0,,0,0.0,1,0,context summary taken as answer
 gemma,our harness,fill-compaction-acceptance,0.027777777777777776,0.023,1.2,19,True,0,False,2,3,11,2,0.315,0.028,0.615,0.0,1.0,0.288,0,0,0,7,0.0,100.0,0.0,0,False,5,0,False,False,3,83.3,0,0.0,0,0,final message
 gemma,our harness,fire-solve-convergence,0.0,0.287,5.5,30,True,0,False,5,2,5,1,0.888,0.014,0.016,0.0,1.0,0.054,0,0,0,0,,,,0,False,3,0,False,False,0,,0,0.0,0,0,context summary taken as answer
-gemma,our harness,fire-test-validation-memo,0.0,0.026,1.0,12,False,3,False,2,0,3,2,0.933,0.0,0.0,0.029,0.259,1.0,0,0,0,0,,,,0,True,0,4,False,False,0,,0,0.0,0,0,"endpoint rejected request (grayscale image, HTTP 400)"
+gemma,our harness,fire-test-validation-memo,0.0,0.026,1.0,12,False,3,False,2,0,3,2,0.959,0.0,0.0,0.0,1.0,1.0,0,0,0,0,,,,0,True,0,4,False,False,0,,0,0.0,0,0,"endpoint rejected request (grayscale image, HTTP 400)"
 gemma,our harness,footing-settlement-verification,0.0,0.432,9.2,70,True,0,False,3,2,68,1,0.014,0.0,0.96,0.0,1.0,0.032,0,0,0,0,,,,0,False,0,0,False,False,0,,0,0.0,5,0,final message
-gemma,our harness,foundation-strategy,0.0,0.366,8.8,71,True,0,False,5,0,46,2,0.327,0.02,0.454,0.188,0.198,0.218,0,0,0,0,,,,0,True,30,11,False,False,0,,0,0.0,5,0,final message
-gemma,our harness,frame-extension-method,0.0,0.798,26.7,83,True,0,False,4,0,50,2,0.273,0.0,0.523,0.192,0.016,0.065,0,0,0,0,,,,0,True,0,0,False,False,0,,0,0.0,0,1,context summary taken as answer
-gemma,our harness,heat-rejection-life-cycle-cost,0.0,0.19,6.2,38,True,0,False,6,2,5,2,0.595,0.162,0.012,0.219,0.209,0.638,0,0,0,0,,,,0,True,0,13,False,True,0,,0,0.0,1,0,final message
-gemma,our harness,landscape-sheet-revision,0.1038961038961039,0.076,2.5,50,True,0,False,17,0,3,2,0.587,0.161,0.0,0.235,0.098,1.0,0,0,0,1,100.0,0.0,0.0,0,True,0,43,False,False,3,,0,0.0,1,0,final message
+gemma,our harness,foundation-strategy,0.0,0.366,8.8,71,True,0,False,5,0,46,2,0.408,0.027,0.533,0.021,0.419,0.214,0,0,0,0,,,,0,True,30,11,False,False,0,,0,0.0,5,0,final message
+gemma,our harness,frame-extension-method,0.0,0.798,26.7,83,True,0,False,4,0,50,2,0.345,0.0,0.52,0.11,0.055,0.063,0,0,0,0,,,,0,True,0,0,False,False,0,,0,0.0,0,1,context summary taken as answer
+gemma,our harness,heat-rejection-life-cycle-cost,0.0,0.19,6.2,38,True,0,False,6,2,5,2,0.757,0.139,0.034,0.059,0.536,0.628,0,0,0,0,,,,0,True,0,13,False,True,0,,0,0.0,1,0,final message
+gemma,our harness,landscape-sheet-revision,0.1038961038961039,0.076,2.5,50,True,0,False,17,0,3,2,0.776,0.161,0.0,0.046,0.655,1.0,0,0,0,1,100.0,0.0,0.0,0,True,0,43,False,False,3,,0,0.0,1,0,final message
 gemma,our harness,les-mesh-resolution,0.0,0.04,1.1,11,True,0,False,2,3,6,2,0.725,0.028,0.218,0.0,1.0,0.271,0,0,0,3,100.0,0.0,0.0,0,False,1,0,False,False,3,81.2,0,0.0,0,0,final message
-gemma,our harness,lv-cable-sizing,0.0,0.769,15.7,104,True,0,False,18,0,39,2,0.592,0.006,0.152,0.242,0.031,0.163,0,0,0,0,,,,0,True,0,79,False,False,0,,0,0.0,2,0,context summary taken as answer
-gemma,our harness,mv-conveyance-study,0.07104964001515726,0.721,15.9,88,True,0,False,15,2,12,4,0.759,0.054,0.022,0.16,0.101,0.785,0,0,0,72,9.7,9.7,80.6,0,True,0,74,False,False,1,,0,0.0,5,0,final message
-gemma,our harness,roof-deck-design,0.0,1.435,23.4,171,True,0,False,8,0,5,2,0.816,0.029,0.08,0.075,0.026,0.054,0,0,0,0,,,,0,True,0,164,False,False,0,,0,0.0,5,0,context summary taken as answer
-gemma,our harness,seismic-diaphragm-shear,0.0,0.191,4.7,30,True,0,False,2,0,24,2,0.186,0.0,0.644,0.079,0.126,0.19,0,0,0,0,,,,0,True,21,4,False,False,0,,0,0.0,0,0,final message
+gemma,our harness,lv-cable-sizing,0.0,0.769,15.7,104,True,0,False,18,0,39,2,0.657,0.04,0.153,0.137,0.315,0.16,0,0,0,0,,,,0,True,0,79,False,False,0,,0,0.0,2,0,context summary taken as answer
+gemma,our harness,mv-conveyance-study,0.07104964001515726,0.721,15.9,88,True,0,False,15,2,12,4,0.849,0.034,0.023,0.09,0.106,0.768,0,0,0,72,9.7,9.7,80.6,0,True,0,74,False,False,1,,0,0.0,5,0,final message
+gemma,our harness,roof-deck-design,0.0,1.435,23.4,171,True,0,False,8,0,5,2,0.96,0.034,0.002,0.0,1.0,0.053,0,0,0,0,,,,0,True,0,164,False,False,0,,0,0.0,5,0,context summary taken as answer
+gemma,our harness,seismic-diaphragm-shear,0.0,0.191,4.7,30,True,0,False,2,0,24,2,0.215,0.0,0.646,0.0,1.0,0.182,0,0,0,0,,,,0,True,21,4,False,False,0,,0,0.0,0,0,final message
 gemma,our harness,shoring-design-verification,0.040983606557377046,0.404,8.3,67,True,0,False,3,3,61,1,0.204,0.084,0.686,0.0,1.0,0.028,0,0,0,28,0.0,100.0,0.0,0,False,7,0,False,False,4,,0,0.0,3,0,final message
-gemma,our harness,wind-diaphragm-shear,0.0,0.394,7.5,39,True,0,False,2,1,28,3,0.364,0.083,0.324,0.084,0.069,0.11,0,0,0,0,,,,0,True,11,0,False,False,0,,0,0.0,0,0,context summary taken as answer
+gemma,our harness,wind-diaphragm-shear,0.0,0.394,7.5,39,True,0,False,2,1,28,3,0.364,0.027,0.458,0.0,1.0,0.099,0,0,0,0,,,,0,True,11,0,False,False,0,,0,0.0,0,0,context summary taken as answer
 gemma,baseline wrapper,cooling-water-flush-plan,0.0,0.522,11.2,70,True,,False,1,0,0,0,0.98,0.0,0.0,0.0,1.0,1.0,0,0,0,0,,,,0,True,0,0,False,False,0,,0,0.0,5,0,final message
 gemma,baseline wrapper,data-center-site-model,0.0,0.077,12.1,23,True,,False,1,0,11,0,0.316,0.0,0.388,0.102,0.022,0.028,0,0,0,0,,,,0,True,0,0,False,False,2,95.2,0,0.0,1,0,final message
 gemma,baseline wrapper,data-hall-device-takeoff,0.0,0.034,1.8,15,False,,False,0,0,0,0,0.773,0.0,0.0,0.0,1.0,1.0,0,0,0,0,,,,0,True,0,0,False,False,0,,0,0.0,0,0,"endpoint rejected request (5th image, HTTP 400)"

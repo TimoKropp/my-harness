@@ -18,7 +18,7 @@ Per task means; "ok" = tasks where the setup worked, "failed" = where it did not
 |---|---|---|---|---|---|
 | 1 | commands parsing the originals | 15.8 → 2.9 | 20.2 → 6.2 | 30.2 → 4.6 | 8.4 → 8.6 |
 | 1 | reads of the extracted text | 0 → 11.1 | 0 → 0 | 0 → 23.3 | 0 → 0 |
-| 1 | share of cost reading inputs | 34 % → 19 % | 48 % → 38 % | 59 % → 39 % | 65 % → 33 % |
+| 1 | share of cost reading inputs | 34 % → 20 % | 48 % → 38 % | 59 % → 43 % | 65 % → 33 % |
 | 2 | analysis scripts written as files | 0.1 → 21.1 | 0 → 12.5 | 0.1 → 4.1 | 0 → 1.3 |
 | 2 | inline `python -c` runs | 28.1 → 16.1 | 22.8 → 8.3 | 26.6 → 32.8 | 12.7 → 36.4 |
 | 2 | `params.py` written | – → 100 % | – | – → 12 % | – |
@@ -34,7 +34,7 @@ task in both harnesses, so layers 1–3 never come into play; only the gate fire
 Findings:
 - **Layer 1 works the same on Gemma.** Where the setup ran, Gemma reads the extracted text (23 reads per task, twice
   Hydrogen's) and parses the originals 85 % less (Hydrogen 82 % less); its share of cost on reading drops by
-  20 points as on Hydrogen (15). Where the setup failed, Gemma's parsing does not drop at all.
+  16 points (Hydrogen 14). Where the setup failed, Gemma's parsing does not drop at all.
 - **Layer 2 mostly does not carry over.** Hydrogen follows the rules: 21 script files per task, `params.py` in every
   run with a project folder, half the inline runs. Gemma writes 4 files, still runs more inline Python than the
   baseline, writes `params.py` in 2 of 17 runs, and writes deliverables later, not earlier.
@@ -51,4 +51,5 @@ Measurement fix: `cost_over_runtime` counts the harness's setup probe `cd / && p
 model's first deliverable step (its SETUP_RE is matched against the JSON of the arguments, so the anchored pattern
 misses). In runs where the setup worked, "first deliverable (% of runtime)" is therefore ~3 %, in the others 100 %;
 the 38 % in the write-up (§2.1) is the mean of the two. `layer_check.py` measures the first write of a delivered file
-instead (% of tool calls): baseline 81 %, ours 74 % on Hydrogen.
+instead (% of tool calls): baseline 81 %, ours 74 % on Hydrogen. With the setup probe filtered (fixed
+2026-12-11), the runtime-based measure gives ours 65 %, baseline 54 %: our harness writes its first deliverable later.

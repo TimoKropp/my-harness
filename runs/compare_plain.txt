@@ -17,12 +17,12 @@ failed_file_calls                          11.240           0.240
 inline_python_runs                         14.000          26.160
 py_files_written                           17.240           0.080
 final_answer                                1.000           0.840
-share read inputs                           0.260           0.390
-share write analysis code                   0.323           0.000
-share run analysis                          0.295           0.466
-share produce deliverables                  0.104           0.096
-first deliverable (% of runtime)            0.380           0.543
-first analysis run (% of runtime)           0.118           0.083
+share read inputs                           0.257           0.390
+share write analysis code                   0.331           0.000
+share run analysis                          0.304           0.466
+share produce deliverables                  0.091           0.096
+first deliverable (% of runtime)            0.649           0.543
+first analysis run (% of runtime)           0.115           0.083
 code revisions: fix                         0.760           0.000
 code revisions: improve                     2.960           0.040
 final_numbers                             195.840         177.280
