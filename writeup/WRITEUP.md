@@ -1,4 +1,4 @@
-# A wrapper for OpenCode: engineering workflow layers for a CLI agent
+# A reliable wrapper for OpenCode: engineering workflow layers for a CLI agent
 
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
 **Dev score:** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices).
