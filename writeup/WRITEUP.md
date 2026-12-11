@@ -3,6 +3,14 @@
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
 **Dev score (local):** 0.437 over 29 tasks at $2.13 and 22 min per task (list prices).
 
+**In short.** Four thin layers around an unchanged OpenCode raise the paired dev score from 0.335 to
+0.406 (27 tasks, p = 0.23, not significant) at equal score per dollar.
+- **The gain comes from abandoned runs.** The baseline ended 4 of 25 runs without an answer, wasting 12 %
+  of its spend; ours none (p = 0.047). When both answer, they score the same.
+- **Extracting documents once** cuts re-parsing fourfold, and carries over to Gemma 4 26B (25 % cheaper).
+- **Rules, notes and the continue gate are model-specific:** Gemma ignores the rules and stops in ways the
+  gate does not catch.
+
 ## 1. What we built, and what we compared it with
 
 OpenCode is a general coding agent that works until it decides it is done. Our harness keeps it unchanged
@@ -39,8 +47,7 @@ recurring failures. Each led to one layer:
 
 **Silent exits** cost the most score. OpenCode treats any reply without tool calls as "done", even an
 empty one. On lv-cable-sizing the baseline stopped after 38 tool calls without a deliverable (score 0;
-ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six reruns of the baseline,
-which stopped once more). The exits are not task-bound: on rerun, lv-cable-sizing answered (0.77).
+ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six baseline reruns). The exits are not task-bound: on rerun, lv-cable-sizing answered (0.77).
 
 **Re-parsing** costs the most money: the baseline opens the same files with pymupdf, openpyxl or ezdxf
 command after command. The prepared container extracts every document to text once.
@@ -64,8 +71,7 @@ We added the layers step by step on wind-diaphragm-shear with Gemini 4 Hydrogen:
 | All four layers vs baseline wrapper, 27 dev tasks | 0.335 → 0.406 | +0.071, paired sign-flip p = 0.23 |
 
 The same build scored 0.260 and 0.213: **single-task noise is as large as any layer's effect**, so the
-single-task rows show what changed in the trajectories, not in the score. Only the dev-set row compares
-more than one task. Split by subset:
+single-task rows show what changed in the trajectories, not in the score. Split by subset:
 
 | Subset | n | Our harness | Baseline | Difference | p |
 |---|---|---|---|---|---|
@@ -84,9 +90,6 @@ baseline abandons, and from tasks where the setup ran. The added structure chang
 - **One-task tuning.** Our early iterations used wind-diaphragm-shear, whose grader loads notch face E2
   with the outward normal opposite to the drawings, so a run that follows the drawings fails three hard
   checks. Hydrogen builds spread over 0.21–0.28. We stopped tuning on single tasks.
-- **Failed calls that are not failures.** Our harness shows 11 failed file calls per task (baseline 0.2):
-  OpenCode reads each file before creating it ("no such file"), and the rules create 18 files per task. A
-  naive error rate would have flagged our harness as worse.
 - **Infrastructure zeros.** Vertex AI rate limits produced two $0, 0-call runs graded 0. They stay in the
   entry; §2.2 also reports without them.
 
@@ -115,8 +118,7 @@ the working variables. The baseline on the same task (first run) spent 59 % of i
 **Where the model is not yet an engineer.** It checks what it thinks of checking. On data-hall-mep-routing
 both harnesses score 0. Our routes connect every row, but they have 20 hard clashes, mostly clear-height
 violations (16). Clash and clearance checking is the step a coordinating engineer would never skip, and
-the model did not do it. Self-checks test consistency with the model's own reading of the criteria. They
-do not test the reading itself, or the rules the model did not think to check.
+the model did not do it. Self-checks test consistency with the model's own reading of the criteria, not the reading itself.
 
 ## 4. Cross-model generalizability
 
@@ -133,8 +135,7 @@ p = 0.69; published OpenCode: 0.040), so we compare what each layer does, on the
 | 3: outputs triggering the `<repeat>` note | 2.1 → 0.7 | 2.4 → 2.2 |
 | 4: runs ending with an answer | 75 % → 100 % | 88 % → 94 % |
 
-- **Layer 1 carries over.** Gemma reads the extracted text twice as often as Hydrogen; our harness costs
-  25 % less on Gemma.
+- **Layer 1 carries over;** Gemma reads the extracted text twice as often as Hydrogen.
 - **Layers 2 and 3 need a model that follows instructions;** Gemma ignores rules and notes.
 - **Layer 4 is Hydrogen-specific.** It fires on empty replies; Gemma stops on text (plans, or OpenCode's
   context summary in 7 runs) that passes as an answer.
@@ -163,8 +164,8 @@ not our layers. Under the same conditions the two harnesses are level:
 | Both answered (21) | 0.190 | 0.207 | −0.017 [−0.067, +0.023] |
 
 The layers buy score at the average rate: +0.05 score for +$0.25 per task (+12 %, mostly file writes).
-The difference: the baseline spent $5.99 (12 %) on four runs that ended
-without an answer and scored 0; our harness spent nothing that way.
+The baseline spent $5.99 (12 %) on four runs that ended without an answer;
+ours nothing (Figure 3).
 
 **Plateau.** More compute does not buy score. Across tasks, score and cost are
 negatively rank-correlated (Spearman −0.35), because hard tasks run long and still
@@ -183,10 +184,9 @@ clearance and sign bases, and judge-facing justifications.
 
 - One run per task; local judge Gemini 4 Carbon (leaderboard: Claude Opus 5.5).
 - Two Nextcloud tasks did not build for the baseline; stop-rate reruns are not used for any score.
-- Single-task ablations are noisy.
 - On 12 of 29 tasks the task image blocked the harness setup: no extraction or project folder.
 
 **Figures**
-1. Architecture: baseline wrapper vs our four layers (`runs/charts/architecture.png`)
+1. Architecture: baseline wrapper vs our layers (`runs/charts/architecture.png`)
 2. Cost over runtime by activity, 29 tasks (`runs/charts/cost_over_runtime.png`)
-3. Score per dollar: leaderboard landscape, paired comparison, money on runs without an answer (`runs/charts/score_per_dollar.png`)
+3. Score per dollar: landscape, paired comparison, wasted spend (`runs/charts/score_per_dollar.png`)
