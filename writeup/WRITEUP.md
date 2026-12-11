@@ -3,14 +3,16 @@
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
 **Dev score:** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices).
 
-**In short.** Our engineering wrapper, four thin layers around an unchanged OpenCode (no task-specific
-logic), makes it steadier on PLE:
-- **No abandoned runs.** The baseline wrapper ended 4 of 25 dev runs without an answer; ours 0 of 27
-  (p = 0.047), so no budget goes to unanswered runs.
-- **Higher score than the baseline at the same score per dollar.** The baseline ran only 27 of the 29
-  tasks; on those, ours 0.406 vs 0.335. Single runs vary as much as the gain (p = 0.23).
-- **The core mechanism transfers:** extracting documents once cuts re-parsing fourfold on Hydrogen and
-  Gemma 4 26B.
+**Highlights.** Our engineering wrapper adds four thin layers around an unchanged OpenCode (no
+task-specific logic):
+- **Continue gate: no abandoned runs.** 0 of 27 runs end without an answer, vs 4 of 25 for the baseline
+  wrapper (p = 0.047).
+- **Prepared container: less re-parsing.** Parsing commands drop from 17.4 to 4.1 per task, reading cost
+  from 39 % to 26 %; this carries over to Gemma 4 26B (30.2 to 4.6).
+- **Working rules: reusable analysis.** 18 saved scripts per task instead of 0.1; inline `python -c` halved.
+- **Tool feedback: fewer blind long commands.** 6 instead of 15 (39 vs 95 min).
+- **Result:** the baseline ran 27 of the 29 tasks; on those, 0.406 vs 0.335 at the same score per dollar.
+  Single runs vary as much as the gain (p = 0.23).
 
 ## 1. What we built, and what we compared it with
 
@@ -51,7 +53,7 @@ empty one. On lv-cable-sizing the baseline stopped after 38 tool calls without a
 ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six baseline reruns). The exits are not task-bound: on rerun, lv-cable-sizing answered (0.77).
 
 **Re-parsing** costs the most money: the baseline opens the same files with pymupdf, openpyxl or ezdxf
-command after command. The prepared container extracts every document to text once.
+command after command.
 
 **Throwaway analysis** leaves nothing to build on: 24 % of the baseline's final numbers never appear in
 any tool output before the deliverable (ours 20 %).
@@ -62,7 +64,7 @@ guard came from single-task runs (recomputation on import; a 115 kB file rewritt
 
 ### 2.2 Ablations: how the layers were added
 
-We added the layers step by step on wind-diaphragm-shear with Gemini 4 Hydrogen:
+Layers were added step by step on wind-diaphragm-shear:
 
 | Build (wind-diaphragm-shear) | Score | Reading |
 |---|---|---|
@@ -89,9 +91,9 @@ the baseline abandons or loses to rate limits, and from tasks where the setup ra
 ### 2.3 Pitfalls in measuring the harness
 
 - **One-task tuning.** wind-diaphragm-shear's grader loads notch face E2 opposite to the drawings, so
-  following the drawings fails three hard checks. Hydrogen builds spread over 0.21–0.28. We stopped single-task tuning.
-- **Infrastructure zeros.** Vertex AI rate limits produced two $0, 0-call runs graded 0. They stay in the
-  entry; §2.2 also reports without them.
+  following the drawings fails three hard checks. We stopped single-task tuning.
+- **Infrastructure zeros.** Vertex AI rate limits produced two $0, 0-call runs graded 0. They stay in;
+  §2.2 also reports without them.
 
 ## 3. Engineering reasoning: one trajectory against an engineer's workflow
 
@@ -117,8 +119,8 @@ the working variables. The baseline on the same task (first run) spent 59 % of i
 
 **Where the model is not yet an engineer.** It checks what it thinks of checking. On data-hall-mep-routing
 both harnesses score 0. Our routes connect every row, but they have 20 hard clashes, mostly clear-height
-violations (16). Clash and clearance checking is the step a coordinating engineer would never skip, and
-the model did not do it. Self-checks test consistency with the model's own reading of the criteria, not the reading itself.
+violations (16). Clash and clearance checking is the step a coordinating engineer would never skip; the
+model skipped it. Self-checks test consistency with the model's own reading of the criteria, not the reading itself.
 
 ## 4. Cross-model generalizability
 
