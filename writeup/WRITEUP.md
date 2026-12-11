@@ -1,4 +1,4 @@
-# A reliable wrapper for OpenCode: engineering workflow layers for a CLI agent
+# Lean by engineering workflow: a wrapper for the OpenCode CLI, a harness that finishes what it starts
 
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
 **Dev score:** 0.437, mean over all 29 dev tasks, at $2.13 and 22 min per task (list prices).
@@ -17,7 +17,7 @@ task-specific logic):
 ## 1. What we built, and what we compared it with
 
 OpenCode is a general coding agent that works until it decides it is done. Our harness keeps it unchanged
-and adds four thin layers around it (Figure 1):
+and adds four thin layers (Figure 1):
 
 1. **Prepared container.** Before the model starts, every PDF, DXF and spreadsheet in the task folder is
    extracted to text. The harness also creates a project folder (`/tmp/project`) and installs a small
@@ -50,7 +50,7 @@ failures, each leading to one layer:
 
 **Silent exits** cost the most score. OpenCode treats any reply without tool calls as "done", even an
 empty one. On lv-cable-sizing the baseline stopped after 38 tool calls without a deliverable (score 0;
-ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six baseline reruns). The exits are not task-bound: on rerun, lv-cable-sizing answered (0.77).
+ours 0.89). Fisher's exact test gives p = 0.047 for 4/25 vs 0/27 (0.055 with six baseline reruns). Not task-bound: on rerun, lv-cable-sizing answered (0.77).
 
 **Re-parsing** costs the most money: the baseline opens the same files with pymupdf, openpyxl or ezdxf
 command after command.
