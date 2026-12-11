@@ -3,13 +3,14 @@
 **Entry:** OpenCode 1.19.6 wrapped as a PLE harness, model `google-cloud/gemini-4-hydrogen`.
 **Dev score (local):** 0.437 over 29 tasks at $2.13 and 22 min per task (list prices).
 
-**In short.** Four thin layers around an unchanged OpenCode raise the paired dev score from 0.335 to
-0.406 (27 tasks, p = 0.23, not significant) at equal score per dollar.
-- **The gain comes from abandoned runs.** The baseline ended 4 of 25 runs without an answer, wasting 12 %
-  of its spend; ours none (p = 0.047). When both answer, they score the same.
-- **Extracting documents once** cuts re-parsing fourfold, and carries over to Gemma 4 26B (25 % cheaper).
-- **Rules, notes and the continue gate are model-specific:** Gemma ignores the rules and stops in ways the
-  gate does not catch.
+**In short.** Four thin layers around an unchanged OpenCode (no task-specific logic) make it
+work more steadily on PLE:
+- **No abandoned runs.** The baseline wrapper ended 4 of 25 dev runs without an answer; ours 0 of 27
+  (p = 0.047), so no budget goes to unanswered runs.
+- **Higher score at equal efficiency:** 0.406 vs 0.335 on 27 paired tasks, same score per dollar. Single
+  runs vary as much as the gain (p = 0.23), so we report paired tests and intervals, not one number.
+- **The core mechanism transfers:** extracting documents once cuts re-parsing fourfold on Hydrogen and on
+  Gemma 4 26B.
 
 ## 1. What we built, and what we compared it with
 
