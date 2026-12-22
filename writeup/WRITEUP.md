@@ -1,7 +1,7 @@
 # Lean by engineering workflow: an OpenCode harness that finishes what it starts
 
-- Repo: https://github.com/TimoKropp/ple-opencode-entry (analysis, scripts and figures: https://github.com/TimoKropp/my-harness)
-- Commit SHA: 0bbbdf551fc10761aacf6557369e3d67a38b1a66 (tag `submission-v1`)
+- Repo: https://github.com/TimoKropp/my-harness (harness: `harnesses/opencode`)
+- Commit SHA: 12c313a72ebef482903e1f17f741bf66b85cfd3c (tag `submission-v1`; same harness tree as entry commit 0bbbdf5)
 - Primary model_api: google-cloud/gemini-4-hydrogen
 - Other models tested: google-cloud/gemma-4-26b, google-cloud/gpt-oss-120b
 - Dev score (29 tasks): 0.437 | $2.13/task | 22 min/task
@@ -58,7 +58,7 @@ we classify outcomes instead.
 | + all four layers, same 27 tasks | 0.406 | 0.297 | 0.540 | 0.420 | 0.280 | 2.20 |
 | **Submitted** (all 29) | **0.437** | 0.297 | 0.540 | 0.517 | 0.280 | 2.13 |
 
-The baseline did not run the two solar (electrical) tasks; the submission scored 0.81 and 0.91 there.
+The baseline missed the two solar (electrical) tasks; ours scored 0.81 and 0.91.
 Gains sit in structural, electrical and mechanical; civil is slightly lower. The layers were added one by one on
 wind-diaphragm-shear, but the same build scored 0.260 and 0.213 there: **single-task noise is as large as
 any layer's effect**, so per-layer score rows would mislead. Paired subsets:
@@ -168,16 +168,16 @@ because the plateau shows no return on longer runs. Figure 4 shows where the mon
 
 ## 5. Reproducibility
 
-- On commit 0bbbdf5, `uv run python -m kit check` passes ("ready to submit") and `uv run python -m kit artifacts` reports 28 of 29 tasks usable. division-26-specifications is empty: no file the grader reads (score 0).
+- On the entry commit, `uv run python -m kit check` passes ("ready to submit") and `uv run python -m kit artifacts` reports 28 of 29 tasks usable. division-26-specifications is empty: no file the grader reads (score 0).
 - `artifacts/manifest.json` records no commit (the kit warns): the 29 tasks were merged from seven runs
-  of the entry harness. Each task's trajectory is in `artifacts/`.
+  of the entry harness. Each task's trajectory is in `harnesses/opencode/artifacts/`.
 - Our own evaluation, one run per task, judge Gemini 4 Carbon (published scores use Claude Opus 5.5). Our
   0.406 comes near the 0.501 published for OpenCode on Hydrogen: plausible, not statistically verified.
 - On 12 of 29 tasks the task image blocked the harness setup (no extraction, no project folder). Two
   Nextcloud tasks did not build for the baseline. Two baseline runs were rate-limited ($0, 0 calls) and stay
   in as 0.
 - Scripts: `scripts/compare_plain.py`, `scripts/layer_check.py`, `scripts/cross_model_table.py`,
-  `runs/charts/*.py` in the analysis repo.
+  `runs/charts/*.py` in this repo.
 
 **Figures**
 1. Failure breakdown: run outcomes and lost score per harness, Gemma run endings (`writeup/figures/fig1_failure_breakdown.png`)
