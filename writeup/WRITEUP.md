@@ -1,7 +1,7 @@
 # Lean by engineering workflow: an OpenCode harness that finishes what it starts
 
-- Repo: https://github.com/TimoKropp/my-harness (harness: `harnesses/opencode`)
-- Commit SHA: 12c313a72ebef482903e1f17f741bf66b85cfd3c (tag `submission-v1`; same harness tree as entry commit 0bbbdf5)
+- Repo: https://github.com/TimoKropp/ple-opencode-entry (analysis, runs, figures: https://github.com/TimoKropp/my-harness)
+- Commit SHA: 0bbbdf551fc10761aacf6557369e3d67a38b1a66 (tag `submission-v1`)
 - Primary model_api: google-cloud/gemini-4-hydrogen
 - Other models tested: google-cloud/gemma-4-26b, google-cloud/gpt-oss-120b
 - Dev score (29 tasks): 0.437 | $2.13/task | 22 min/task
@@ -180,13 +180,13 @@ because the plateau shows no return on longer runs. Figure 4 shows where the mon
 
 ## 5. Reproducibility
 
-- On the entry commit, `uv run python -m kit check` passes ("ready to submit") and `uv run python -m kit artifacts` reports 28 of 29 tasks usable. division-26-specifications is empty: no file the grader reads (score 0).
+- On this commit, `uv run python -m kit check` passes ("ready to submit") and `uv run python -m kit artifacts` reports 28 of 29 tasks usable. division-26-specifications is empty: no file the grader reads (score 0).
 - `artifacts/manifest.json` records no commit (the kit warns): the 29 tasks were merged from seven runs
-  of the entry harness. Each task's trajectory is in `harnesses/opencode/artifacts/`.
+  of the entry harness. Each task's trajectory is in `artifacts/`.
 - Our own evaluation, one run per task, judge Gemini 4 Carbon (published scores use Claude Opus 5.5). Our
   0.406 comes near the 0.501 published for OpenCode on Hydrogen: plausible, not statistically verified.
 - On 12 of 29 tasks the task image blocked the harness setup (no extraction, no project folder). Two
   Nextcloud tasks did not build for the baseline. Two baseline runs were rate-limited ($0, 0 calls) and stay
   in as 0.
 - Scripts: `scripts/compare_plain.py`, `scripts/layer_check.py`, `scripts/cross_model_table.py`,
-  `runs/charts/*.py` in this repo.
+  `runs/charts/*.py` in the analysis repo.
