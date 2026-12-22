@@ -1,0 +1,4 @@
+model_api,tasks,baseline,ours,delta,tokens_in_m,tokens_out_k,cached_m,usd_per_task
+google-cloud/gemini-4-hydrogen,27,0.335,0.406,0.071,8.25,110.2,7.72,2.2
+google-cloud/gemma-4-26b,24,0.015,0.019,0.004,2.89,15.9,0.22,0.41
+google-cloud/gpt-oss-120b,24,0.001,0.001,0.0,0.04,1.8,0.0,0.0

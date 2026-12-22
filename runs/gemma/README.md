@@ -13,7 +13,7 @@ final result).
 
 | 24 tasks | Baseline wrapper | Our harness |
 |---|---|---|
-| Mean score | 0.015 | 0.018 (paired diff +0.004, sign-flip p = 0.69) |
+| Mean score | 0.015 | 0.019 (0.0185; paired diff +0.004, sign-flip p = 0.69) |
 | Tasks scoring > 0 | 6 | 6 |
 | Cost | $13.19 | $9.93 |
 | Tool calls / minutes per task | 83 / 12.3 | 63 / 12.9 |
