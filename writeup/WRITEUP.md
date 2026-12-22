@@ -50,6 +50,9 @@ Figure 1 splits the outcomes. Ours has no unanswered or rate-limited run; partia
 The graders are task-specific, so failures cannot be typed uniformly (drawing misread, clause error);
 we classify outcomes instead.
 
+![Figure 1](https://raw.githubusercontent.com/TimoKropp/my-harness/master/writeup/figures/fig1_failure_breakdown.png)
+*Figure 1. Run outcomes and lost score per harness; Gemma run endings.*
+
 ### 1.2 Ablations
 
 | Config | Dev (29) | Str (4) | Civ (9) | Elec (9) | Mech (7) | $/task |
@@ -81,6 +84,9 @@ opposite to the drawings, so following the drawings fails three hard checks.
 
 Figure 2 shows the harness. `serve.py` speaks the PLE WebSocket protocol and runs `opencode run` against a
 local MCP server (`task_mcp.py`) whose tools relay exec, read and write into the task container.
+
+![Figure 2](https://raw.githubusercontent.com/TimoKropp/my-harness/master/writeup/figures/fig2_architecture.png)
+*Figure 2. Baseline wrapper vs our four layers.*
 
 - **Control loop.** OpenCode's own agent loop; when it exits without a final answer, the continue gate
   resumes the same session (at most three rounds, only below the soft limits).
@@ -158,6 +164,9 @@ judge, run count), not our layers. Under the same conditions the harnesses are l
 CIs). The layers add 0.071 score for $0.36 more per task (+20 %). The baseline spent $5.99, 12 % of its
 total, on four runs that ended without an answer; ours nothing.
 
+![Figure 3](https://raw.githubusercontent.com/TimoKropp/my-harness/master/writeup/figures/fig3_score_vs_cost.png)
+*Figure 3. Score vs cost: landscape, paired comparison, wasted spend.*
+
 **Plateau.** More compute does not buy score: score and cost are negatively rank-correlated across tasks
 (Spearman −0.35), because hard tasks run long and still score low. Only 3 of 29 runs reached the soft
 limit. A 5× cheaper model does not trade off either: Gemma costs $0.41 per task and scores 0.019.
@@ -165,6 +174,9 @@ limit. A 5× cheaper model does not trade off either: Gemma costs $0.41 per task
 **The 6 h limit.** We use about a sixth of it on purpose: 50 / 60 min and $3.50 / $4.00 soft and hard,
 because the plateau shows no return on longer runs. Figure 4 shows where the money goes: reading inputs
 25 % (46 % in the first 5 minutes), writing and running analysis code 63 %, deliverables 9 %.
+
+![Figure 4](https://raw.githubusercontent.com/TimoKropp/my-harness/master/writeup/figures/fig4_cost_over_runtime.png)
+*Figure 4. Cost over runtime by activity, 29 tasks; the last step can pass the $4 limit.*
 
 ## 5. Reproducibility
 
@@ -178,9 +190,3 @@ because the plateau shows no return on longer runs. Figure 4 shows where the mon
   in as 0.
 - Scripts: `scripts/compare_plain.py`, `scripts/layer_check.py`, `scripts/cross_model_table.py`,
   `runs/charts/*.py` in this repo.
-
-**Figures**
-1. Failure breakdown: run outcomes and lost score per harness, Gemma run endings (`writeup/figures/fig1_failure_breakdown.png`)
-2. Architecture: baseline wrapper vs our layers (`writeup/figures/fig2_architecture.png`)
-3. Score vs cost: landscape, paired comparison, wasted spend (`writeup/figures/fig3_score_vs_cost.png`)
-4. Cost over runtime by activity, 29 tasks; the last step can pass the $4 limit (`writeup/figures/fig4_cost_over_runtime.png`)
